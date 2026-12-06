@@ -1,0 +1,10 @@
+{
+  "extends": "@workdesk/config/typescript",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "declaration": true,
+    "noEmitOnError": true
+  },
+  "include": ["src/**/*.ts"]
+}

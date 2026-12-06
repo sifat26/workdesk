@@ -1,0 +1,9 @@
+node_modules/
+.git/
+.turbo/
+dist/
+build/
+coverage/
+.next/
+.env*
+pnpm-lock.yaml

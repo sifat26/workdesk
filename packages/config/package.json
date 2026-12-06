@@ -1,0 +1,25 @@
+{
+  "name": "@workdesk/config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "exports": {
+    "./eslint": "./eslint.config.mjs",
+    "./prettier": "./prettier.config.mjs",
+    "./typescript": "./tsconfig.base.json"
+  },
+  "peerDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "prettier": "^3.10.2",
+    "typescript": ">=6.0.3 <6.1.0",
+    "typescript-eslint": "^8.74.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4"
+  }
+}

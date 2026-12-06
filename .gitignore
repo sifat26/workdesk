@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs and caches
+.turbo/
+**/.next/
+**/dist/
+**/build/
+**/coverage/
+**/out/
+**/.cache/
+*.tsbuildinfo
+*.log
+
+# Local environment files and registry credentials
+.env
+.env.*
+!.env.example
+!.env.*.example
+/.npmrc
+
+# Editor and operating-system state
+.idea/
+.history/
+.DS_Store
+Thumbs.db

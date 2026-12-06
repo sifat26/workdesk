@@ -1,0 +1,32 @@
+{
+  "name": "workdesk",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.7.0",
+  "engines": {
+    "node": ">=24.16.0 <25"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "format": "prettier --write \"**/*.{js,mjs,cjs,ts,tsx,mts,cts,json,yaml,yml}\"",
+    "format:check": "prettier --check \"**/*.{js,mjs,cjs,ts,tsx,mts,cts,json,yaml,yml}\"",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck:tooling": "tsc --project tsconfig.json",
+    "typecheck": "pnpm typecheck:tooling && turbo run typecheck",
+    "test": "turbo run test",
+    "test:db:local": "pnpm build && pnpm --filter @workdesk/api test:db:prepare && node apps/api/build/harness/postgres-test.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.4",
+    "@workdesk/config": "workspace:*",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.1.9",
+    "prettier": "3.10.2",
+    "turbo": "2.11.13",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0"
+  }
+}
