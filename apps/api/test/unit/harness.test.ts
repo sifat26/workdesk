@@ -8,10 +8,233 @@ import {
   assertLocalContext,
   assertNoDockerOverrides,
   dockerOverrideKeys,
+  HarnessError,
   platformContract,
   restrictedEnvironment,
 } from '../../scripts/harness-platform.js';
 import { OwnedProcessError, OwnedProcesses } from '../../scripts/owned-process.js';
+import { childDigest, digest, image, validateOwned } from '../../scripts/harness-metadata.js';
+import {
+  cleanupFailure,
+  failureCategory,
+  withProjectCleanup,
+} from '../../scripts/harness-diagnostics.js';
+
+test('Docker ownership requires matching names, labels, image, storage and network', () => {
+  const run = 'synthetic';
+  const project = `workdesk-m1-test-${run}`;
+  const config = `sha256:${'a'.repeat(64)}`;
+  const labels = { 'io.workdesk.test-run': run, 'com.docker.compose.project': project };
+  const mount = { Type: 'volume', Name: `${project}_data`, Destination: '/var/lib/postgresql' };
+  const networks = { [`${project}_default`]: {} };
+  const ports = { '5432/tcp': [{ HostIp: '127.0.0.1', HostPort: '54321' }] };
+  const names = {
+    container: `${project}-postgres-1`,
+    network: `${project}_default`,
+    volume: mount.Name,
+  };
+  for (const kind of ['container', 'network', 'volume'] as const) {
+    const name = names[kind];
+    const lines = (
+      kind === 'container'
+        ? [`/${name}`, labels, [mount], networks, ports, config, image]
+        : [name, labels]
+    ).map((value) => JSON.stringify(value));
+    const check = (input: string[]) => validateOwned(kind, input, run, project, name, config);
+    assert.deepEqual(check(lines), kind === 'container' ? ports : undefined);
+    const reject = (index: number, value: unknown) => {
+      assert.throws(() => check(lines.with(index, JSON.stringify(value))), assert.AssertionError);
+    };
+    reject(0, `${name}-other`);
+    reject(1, { ...labels, 'io.workdesk.test-run': 'other' });
+    reject(1, { ...labels, 'com.docker.compose.project': 'other' });
+    reject(1, {});
+    reject(1, null);
+    assert.throws(() => check(lines.with(1, '{')), SyntaxError);
+    if (kind !== 'container') continue;
+    for (const id of [childDigest, digest])
+      assert.deepEqual(check(lines.with(5, JSON.stringify(id))), ports);
+    assert.deepEqual(check(lines.with(4, 'null')), {});
+    reject(5, `sha256:${'b'.repeat(64)}`);
+    reject(6, 'postgres:18.7-bookworm');
+    reject(2, []);
+    reject(2, [mount, mount]);
+    reject(2, [{ ...mount, Type: 'bind' }]);
+    reject(2, [{ ...mount, Name: 'other' }]);
+    reject(2, [{ ...mount, Destination: '/other' }]);
+    reject(3, { other: {} });
+    reject(3, { ...networks, other: {} });
+    reject(4, []);
+  }
+});
+
+test('cleanup refuses failed inspections and distinguishes missing verification from remaining resources', async () => {
+  const resources = ['container', 'network', 'volume'];
+  for (const target of resources) {
+    for (const scenario of ['inspection', 'verification', 'remaining']) {
+      const checked = new Set<string>();
+      const rechecked: string[] = [];
+      const changes: string[] = [];
+      let stage = 'database';
+      const attempt = withProjectCleanup(() => Promise.resolve(), {
+        stage: () => stage,
+        setStage: (value) => {
+          stage = value;
+        },
+        settle: () => Promise.resolve(),
+        assertClosed: () => undefined,
+        discover: (kind) => {
+          if (!checked.has(kind)) {
+            checked.add(kind);
+            return Promise.resolve([`synthetic-${kind}`]);
+          }
+          rechecked.push(kind);
+          if (kind === target && scenario === 'verification')
+            return Promise.reject(new HarnessError('private Docker output'));
+          return Promise.resolve(
+            kind === target && scenario === 'remaining' ? ['private identifier'] : [],
+          );
+        },
+        inspect: (kind, id) => {
+          if (scenario === 'inspection' && kind === target) assert.fail(`owner mismatch for ${id}`);
+          return Promise.resolve();
+        },
+        stop: (id) => {
+          changes.push(`stop ${id}`);
+          return Promise.resolve();
+        },
+        remove: (kind, id) => {
+          changes.push(`remove ${kind} ${id}`);
+          return Promise.resolve();
+        },
+        removeEnv: () => Promise.resolve(),
+        removeDirectory: () => Promise.resolve(),
+        verified: () => assert.fail('Incomplete cleanup reported success'),
+      });
+      const issue =
+        scenario === 'inspection'
+          ? `${target} inspection: validation failed`
+          : scenario === 'verification'
+            ? `${target} verification: command failed`
+            : `remaining ${target}`;
+      await assert.rejects(attempt, { message: `Owned cleanup failed: ${issue}` });
+      assert.equal(stage, 'project cleanup');
+      assert.deepEqual(rechecked, resources);
+      const allowed = resources.filter((kind) => scenario !== 'inspection' || kind !== target);
+      assert.deepEqual(changes, [
+        ...(allowed.includes('container') ? ['stop synthetic-container'] : []),
+        ...allowed.map((kind) => `remove ${kind} synthetic-${kind}`),
+      ]);
+    }
+  }
+});
+
+test('project cleanup preserves database failure across refused, failed and clean teardown', async () => {
+  for (const scenario of ['refused', 'failed', 'clean']) {
+    let stage = 'startup';
+    const calls: string[] = [];
+    const failure = new OwnedProcessError('timeout', scenario !== 'refused');
+    failure.message = 'synthetic private output';
+    const attempt = withProjectCleanup(
+      () => {
+        stage = 'bounded database test process';
+        return Promise.reject(failure);
+      },
+      {
+        stage: () => stage,
+        setStage: (value) => {
+          stage = value;
+        },
+        settle: () => Promise.resolve(),
+        assertClosed: () => {
+          if (scenario === 'refused') throw new Error('synthetic private path');
+        },
+        discover: (kind) => {
+          stage = `${kind} ownership discovery`;
+          calls.push(kind);
+          return Promise.resolve(scenario === 'clean' ? [] : ['synthetic private id']);
+        },
+        inspect: (kind) => {
+          calls.push(`inspect ${kind}`);
+          return Promise.resolve();
+        },
+        stop: () => {
+          calls.push('stop');
+          return Promise.reject(new OwnedProcessError('timeout', true));
+        },
+        remove: (kind) => {
+          calls.push(`remove ${kind}`);
+          return Promise.reject(new Error('private'));
+        },
+        removeEnv: () => {
+          calls.push('env');
+          return Promise.resolve();
+        },
+        removeDirectory: () => {
+          calls.push('directory');
+          return scenario === 'failed' ? Promise.reject(new Error('private')) : Promise.resolve();
+        },
+        verified: () => {
+          calls.push('verified');
+        },
+      },
+    );
+    const checks = ['container', 'network', 'volume'];
+    if (scenario === 'clean') {
+      await assert.rejects(attempt, (error: unknown) => error === failure);
+      assert.equal(stage, 'bounded database test process');
+      assert.deepEqual(calls, [...checks, ...checks, 'env', 'directory', 'verified']);
+      continue;
+    }
+    const refused = scenario === 'refused';
+    const issues = refused
+      ? checks.map((kind) => `${kind} closure gate: details withheld`)
+      : [
+          'container stop: timeout closed',
+          'network removal: details withheld',
+          'volume removal: details withheld',
+        ];
+    issues.push(
+      ...checks.map((kind) => `remaining ${kind}`),
+      `temporary ${refused ? 'closure gate' : 'directory removal'}: details withheld`,
+    );
+    await assert.rejects(attempt, {
+      message: `bounded database test process: timeout ${refused ? 'unverified' : 'closed'}. Owned cleanup failed: ${issues.join('; ')}`,
+    });
+    assert.equal(stage, 'project cleanup');
+    assert.deepEqual(
+      calls,
+      refused
+        ? checks
+        : [
+            'container',
+            'inspect container',
+            'stop',
+            'network',
+            'inspect network',
+            'remove network',
+            'volume',
+            'inspect volume',
+            'remove volume',
+            ...checks,
+            'env',
+            'directory',
+          ],
+    );
+  }
+});
+
+test('cleanup retains the primary stage and withholds arbitrary error text', () => {
+  const error = new OwnedProcessError('closure', false, 'verifier-timeout');
+  error.message = 'private child output';
+  const primary = `database process: ${failureCategory(error)}`;
+  const issue = `container inspection: ${failureCategory(new Error('private path'))}`;
+  assert.equal(
+    cleanupFailure(primary, [issue, 'remaining volume']).message,
+    'database process: closure unverified verifier-timeout. Owned cleanup failed: container inspection: details withheld; remaining volume',
+  );
+  assert.equal(cleanupFailure(undefined, ['x'.repeat(2048)]).message.length, 1024);
+});
 
 const environment = restrictedEnvironment(
   platformContract(process.platform, process.arch),
@@ -218,7 +441,7 @@ test(
         ...options,
         env: { ...environment, SystemRoot: join(tmpdir(), 'workdesk-missing-system-root') },
       }),
-      { message: 'Owned process closure failed; closure unverified' },
+      { message: 'Owned process closure failed; closure unverified', detail: 'verifier-start' },
     );
     assert.throws(() => processes.assertClosed(), /resource removal refused/);
   },

@@ -1,0 +1,398 @@
+{
+    "version":  24,
+    "status":  "PARTIAL",
+    "canonicalAuthority":  "No reconciled canonical source-obligation manifest established; historical IDs retained solely as unresolved traceability",
+    "fullSourceAttestation":  false,
+    "allDiagnosticSinksBounded":  false,
+    "runtimeAuthorized":  false,
+    "runnableCandidate":  false,
+    "integrated":  false,
+    "correctedProducerMappings":  [
+                                      {
+                                          "function":  "Assert-AdapterShape24",
+                                          "claim":  "Fixed ETS descriptors checked without Value; rejects unsupported receivers. Trusted built-in type data required.",
+                                          "obligations":  [
+                                                              "ob-01",
+                                                              "ob-12"
+                                                          ]
+                                      },
+                                      {
+                                          "function":  "Assert-AdapterLimit24",
+                                          "claim":  "Exact int limits validated before conversions and body dispatch.",
+                                          "obligations":  [
+                                                              "ob-01",
+                                                              "ob-12"
+                                                          ]
+                                      },
+                                      {
+                                          "function":  "Get-BoundedString24",
+                                          "claim":  "4096 UTF16 input hard cap; finite scan; validates full UTF16; suffix within byte budget; no byte encoding.",
+                                          "obligations":  [
+                                                              "ob-01",
+                                                              "ob-12"
+                                                          ]
+                                      },
+                                      {
+                                          "function":  "Assert-BoundedAllocation24",
+                                          "claim":  "Length and UTF8 bounds checked without encoding.",
+                                          "obligations":  [
+                                                              "ob-01",
+                                                              "ob-12"
+                                                          ]
+                                      },
+                                      {
+                                          "function":  "Get-BoundedArray24",
+                                          "claim":  "Reference SZ array only; length \u003c=128 before indexed element validation; primitive values; clone after validation.",
+                                          "obligations":  [
+                                                              "ob-01",
+                                                              "ob-12"
+                                                          ]
+                                      },
+                                      {
+                                          "function":  "Get-RedactedDiagnostic24",
+                                          "claim":  "Positive finite key/value allowlist; no arbitrary value diagnostics.",
+                                          "obligations":  [
+                                                              "ob-01",
+                                                              "ob-12"
+                                                          ]
+                                      },
+                                      {
+                                          "function":  "Convert-BoundedResult24",
+                                          "claim":  "Exact positional bool/bool/int record; no property bag projection; 0..16 secondary count.",
+                                          "obligations":  [
+                                                              "ob-01",
+                                                              "ob-12"
+                                                          ]
+                                      },
+                                      {
+                                          "function":  "Merge-BoundedFailure24",
+                                          "claim":  "Primary presence preserved through 100 tested secondary increments; no exception object/callback execution.",
+                                          "obligations":  [
+                                                              "ob-12"
+                                                          ]
+                                      },
+                                      {
+                                          "function":  "Convert-BoundedJson24",
+                                          "claim":  "Finite ASCII grammar; 500-byte reservation before construction; exact maximum 482 bytes including LF over 68 states.",
+                                          "obligations":  [
+                                                              "ob-12"
+                                                          ]
+                                      },
+                                      {
+                                          "function":  "Get-BoundedFallback24",
+                                          "claim":  "Valid fixed JSON exactly 126 bytes including LF; no substring fallback.",
+                                          "obligations":  [
+                                                              "ob-12"
+                                                          ]
+                                      },
+                                      {
+                                          "function":  "Get-AdapterEnvelope24",
+                                          "claim":  "Logical one-call data allowances only; 65536 ordinary + 16384 cleanup; no global heap, repetition or inherited aggregate guarantee.",
+                                          "obligations":  [
+                                                              "ob-12"
+                                                          ]
+                                      }
+                                  ],
+    "historicalObligations":  [
+                                  {
+                                      "id":  "ob-01",
+                                      "historicalSource":  "preparation|DiagnosticsProjection-v21.ps1:6",
+                                      "historicalExpression":  "$Value.PSObject.Properties[$Name]",
+                                      "category":  "REFLECTION_GETTER",
+                                      "property":  "REJECT_UNPROVED",
+                                      "adapterCoverage":  "LOCAL_DERIVATIVE_ONLY_NOT_INTEGRATED",
+                                      "remaining":  "Original producer, receiver dispatch, transitive effects, allocation/privacy and cleanup not corrected or verified by standalone adapters"
+                                  },
+                                  {
+                                      "id":  "ob-02",
+                                      "historicalSource":  "evidence|NativeBindings-v5.cs:13,19",
+                                      "historicalExpression":  "GetMethod(\u0027Force\u0027) / GetMethod(\u0027Write\u0027) / Invoke",
+                                      "category":  "REFLECTION_GETTER",
+                                      "property":  "REJECT_UNPROVED",
+                                      "adapterCoverage":  "NONE",
+                                      "remaining":  "Original producer, receiver dispatch, transitive effects, allocation/privacy and cleanup not corrected or verified by standalone adapters"
+                                  },
+                                  {
+                                      "id":  "ob-03",
+                                      "historicalSource":  "evidence|CapturePipe-v5.cs:54,62",
+                                      "historicalExpression":  "GetMethod(\u0027Write\u0027) / GetMethod(\u0027Stop\u0027) / Invoke",
+                                      "category":  "REFLECTION_GETTER",
+                                      "property":  "REJECT_UNPROVED",
+                                      "adapterCoverage":  "NONE",
+                                      "remaining":  "Original producer, receiver dispatch, transitive effects, allocation/privacy and cleanup not corrected or verified by standalone adapters"
+                                  },
+                                  {
+                                      "id":  "ob-04",
+                                      "historicalSource":  "preparation|Preflight-Browser104-v21.ps1:18,23,54",
+                                      "historicalExpression":  "Get-Item, FileAttributes, EnumerateFileSystemEntries, $source variable in scriptblock",
+                                      "category":  "GENERATED_MUTABLE",
+                                      "property":  "REJECT_UNPROVED",
+                                      "adapterCoverage":  "NONE",
+                                      "remaining":  "Original producer, receiver dispatch, transitive effects, allocation/privacy and cleanup not corrected or verified by standalone adapters"
+                                  },
+                                  {
+                                      "id":  "ob-05",
+                                      "historicalSource":  "evidence|RawAccounting-v5.cs:25",
+                                      "historicalExpression":  "File.GetAttributes / Directory.EnumerateFileSystemEntries / Measure()",
+                                      "category":  "GENERATED_MUTABLE",
+                                      "property":  "REJECT_UNPROVED",
+                                      "adapterCoverage":  "NONE",
+                                      "remaining":  "Original producer, receiver dispatch, transitive effects, allocation/privacy and cleanup not corrected or verified by standalone adapters"
+                                  },
+                                  {
+                                      "id":  "ob-06",
+                                      "historicalSource":  "preparation|Host.browser104-v21.mjs:4-6",
+                                      "historicalExpression":  "import { readFileSync } from \u0027node:fs\u0027; import { pathToFileURL } from \u0027node:url\u0027",
+                                      "category":  "STATIC_IMPORT",
+                                      "property":  "REJECT_UNPROVED",
+                                      "adapterCoverage":  "NONE",
+                                      "remaining":  "Original producer, receiver dispatch, transitive effects, allocation/privacy and cleanup not corrected or verified by standalone adapters"
+                                  },
+                                  {
+                                      "id":  "ob-07",
+                                      "historicalSource":  "preparation|Host.browser104-v21.mjs:41",
+                                      "historicalExpression":  "await import(\u0027data:text/javascript;base64,\u0027 + Buffer.from(source).toString(\u0027base64\u0027))",
+                                      "category":  "STATIC_IMPORT",
+                                      "property":  "REJECT_UNPROVED",
+                                      "adapterCoverage":  "NONE",
+                                      "remaining":  "Original producer, receiver dispatch, transitive effects, allocation/privacy and cleanup not corrected or verified by standalone adapters"
+                                  },
+                                  {
+                                      "id":  "ob-08",
+                                      "historicalSource":  "preparation|Host.control-v9.mjs:4-6; 19; 107",
+                                      "historicalExpression":  "import static / process.env / JSON.parse / JSON.stringify(value)",
+                                      "category":  "STATIC_IMPORT",
+                                      "property":  "REJECT_UNPROVED",
+                                      "adapterCoverage":  "NONE",
+                                      "remaining":  "Original producer, receiver dispatch, transitive effects, allocation/privacy and cleanup not corrected or verified by standalone adapters"
+                                  },
+                                  {
+                                      "id":  "ob-09",
+                                      "historicalSource":  "evidence|ControlTransport-v9.mjs:29,45",
+                                      "historicalExpression":  "socket.write(frame) / response.end()",
+                                      "category":  "WRITE_BEFORE_BOUNDS",
+                                      "property":  "REJECT_UNPROVED",
+                                      "adapterCoverage":  "NONE",
+                                      "remaining":  "Original producer, receiver dispatch, transitive effects, allocation/privacy and cleanup not corrected or verified by standalone adapters"
+                                  },
+                                  {
+                                      "id":  "ob-10",
+                                      "historicalSource":  "evidence|BrowserControl-v8.mjs:30",
+                                      "historicalExpression":  "throw new Error(reason)",
+                                      "category":  "WRITE_BEFORE_BOUNDS",
+                                      "property":  "REJECT_UNPROVED",
+                                      "adapterCoverage":  "NONE",
+                                      "remaining":  "Original producer, receiver dispatch, transitive effects, allocation/privacy and cleanup not corrected or verified by standalone adapters"
+                                  },
+                                  {
+                                      "id":  "ob-11",
+                                      "historicalSource":  "evidence|OutputBroker-integrated-v6.cs:112,155,177,191-192",
+                                      "historicalExpression":  "input.Clone() before slot check; public Stop(reason); byte[] bytes=(byte[])input.Clone()",
+                                      "category":  "SERIALIZE_BEFORE_BOUNDS",
+                                      "property":  "REJECT_UNPROVED",
+                                      "adapterCoverage":  "NONE",
+                                      "remaining":  "Original producer, receiver dispatch, transitive effects, allocation/privacy and cleanup not corrected or verified by standalone adapters"
+                                  },
+                                  {
+                                      "id":  "ob-12",
+                                      "historicalSource":  "preparation|WriterBindings-v21.ps1:34,54-56",
+                                      "historicalExpression":  "ConvertTo-Json on arbitrary $Value / generic JSON before broker limits",
+                                      "category":  "SERIALIZE_BEFORE_BOUNDS",
+                                      "property":  "REJECT_UNPROVED",
+                                      "adapterCoverage":  "LOCAL_DERIVATIVE_ONLY_NOT_INTEGRATED",
+                                      "remaining":  "Original producer, receiver dispatch, transitive effects, allocation/privacy and cleanup not corrected or verified by standalone adapters"
+                                  },
+                                  {
+                                      "id":  "ob-13",
+                                      "historicalSource":  "preparation|Browser104-v21.pending.txt:77-78",
+                                      "historicalExpression":  "$job.Observe() member/event checks post-$job.Observe",
+                                      "category":  "EVENT_ACCUMULATION",
+                                      "property":  "REJECT_UNPROVED",
+                                      "adapterCoverage":  "NONE",
+                                      "remaining":  "Original producer, receiver dispatch, transitive effects, allocation/privacy and cleanup not corrected or verified by standalone adapters"
+                                  },
+                                  {
+                                      "id":  "ob-14",
+                                      "historicalSource":  "evidence|runner-0af24d4f...\\Job.error5-diagnostic-v1.cs:118,236,288,297,367-374",
+                                      "historicalExpression":  "Events.Add / Members.Add / SecondaryErrors / Failure string accumulation",
+                                      "category":  "EVENT_ACCUMULATION",
+                                      "property":  "REJECT_UNPROVED",
+                                      "adapterCoverage":  "NONE",
+                                      "remaining":  "Original producer, receiver dispatch, transitive effects, allocation/privacy and cleanup not corrected or verified by standalone adapters"
+                                  },
+                                  {
+                                      "id":  "ob-15",
+                                      "historicalSource":  "evidence|runner-0af24d4f...\\Operator.cs:23; Deadline.integrated-v5.cs:53-54,152-154,225",
+                                      "historicalExpression":  "Operator status (2,048 UTF-16 units); exception accumulation; bridge event count",
+                                      "category":  "EVENT_ACCUMULATION",
+                                      "property":  "REJECT_UNPROVED",
+                                      "adapterCoverage":  "NONE",
+                                      "remaining":  "Original producer, receiver dispatch, transitive effects, allocation/privacy and cleanup not corrected or verified by standalone adapters"
+                                  }
+                              ],
+    "inspectedSourceAnchors":  [
+                                   {
+                                       "path":  "reports/milestones/evidence/2026-12-08-m2-1b-next-attempt/integration-preparation-20261211-v21-6a93f2c8-r3/DiagnosticsProjection-v21.ps1",
+                                       "bytes":  5403,
+                                       "sha256":  "82d6ad97e23b90bbddcb7bf7f3101fce922d3cc18ebe0d02e81105bd7d6887e0"
+                                   },
+                                   {
+                                       "path":  "reports/milestones/evidence/2026-12-08-m2-1b-next-attempt/integration-preparation-20261211-v21-6a93f2c8-r3/WriterBindings-v21.ps1",
+                                       "bytes":  4606,
+                                       "sha256":  "0222e5d2dd489b5825e14665ca603872f938a347e854fffaba644f41a865e9fd"
+                                   },
+                                   {
+                                       "path":  "reports/milestones/evidence/2026-12-08-m2-1b-next-attempt/CapturePipe-v5.cs",
+                                       "bytes":  4338,
+                                       "sha256":  "aa8e99ba96796349a4cbc4ee93d740a2ba2bee43a22878fa47a98f47a7a27578"
+                                   },
+                                   {
+                                       "path":  "reports/milestones/evidence/2026-12-08-m2-1b-next-attempt/RawAccounting-v5.cs",
+                                       "bytes":  2692,
+                                       "sha256":  "b48feb5adb2675596cd545b32fc6a549cbac0fdb5e2b45ad27be09313d900eff"
+                                   },
+                                   {
+                                       "path":  "reports/milestones/evidence/2026-12-08-m2-1b-next-attempt/obligations-adapters-v23-0ac7b3c9/AdapterPrealloc-v23.ps1",
+                                       "bytes":  9580,
+                                       "sha256":  "757d4a2d0da1feaf73c064d53c137360e570d29c80381214135664dc3686a3d3"
+                                   },
+                                   {
+                                       "path":  "reports/milestones/evidence/2026-12-08-m2-1b-next-attempt/obligations-adapters-v23-0ac7b3c9/Obligations-v23.json",
+                                       "bytes":  8673,
+                                       "sha256":  "224d93e2823bf4aeea9da48c4ea7c2ca261bac161c4c4412eda3a7b8c3b3e15a"
+                                   },
+                                   {
+                                       "path":  "reports/milestones/evidence/2026-12-08-m2-1b-next-attempt/obligations-adapters-v24-20261212-a1/AdapterPrealloc-v24.ps1",
+                                       "bytes":  8962,
+                                       "sha256":  "ead75a6408b6dcc2146769cab9c11c972bbbc6944b3f6f1933ed0c13fb3a01be"
+                                   }
+                               ],
+    "sourceCorrections":  [
+                              "CapturePipe-v5.cs Read and Submit payload maximum is 262144, not 1048576; receiver dispatch and framing remain unresolved",
+                              "Inherited fallback must be measured per source; v24 standalone fallback is 126 including LF; no historical fallback promoted",
+                              "No broker Clone/Stop, writer serialization/cleanup, native events/members/history/error, generated JS or reflection receiver proof promoted"
+                          ],
+    "unknownDynamicEffects":  "REJECT_UNPROVED",
+    "supportedEnvironment":  "Trusted PowerShell 5.1/.NET standard built-in commands/type data. No hostile concurrent input mutation during invocation.",
+    "bounds":  {
+                   "arrayElements":  128,
+                   "actualClrHeap":  "UNPROVED",
+                   "inheritedAggregate":  "REJECT_UNPROVED",
+                   "arrayStringUtf8":  128,
+                   "secondaryMax":  16,
+                   "logicalCleanup":  16384,
+                   "stringInputUtf16":  4096,
+                   "fallbackIncludingLF":  126,
+                   "jsonReservation":  500,
+                   "jsonMaxIncludingLF":  482,
+                   "logicalOrdinary":  65536,
+                   "logicalTotal":  81920
+               },
+    "embeddedHistoricalRows":  [
+                                   {
+                                       "embeddedOrdinal":  1,
+                                       "historicalSource":  "preparation|DiagnosticsProjection-v21.ps1:6",
+                                       "historicalExpression":  "$Value.PSObject.Properties[$Name]",
+                                       "property":  "REJECT_UNPROVED",
+                                       "note":  "Historical embedded-only/split row retained separately; no completeness or source-verified mapping claimed"
+                                   },
+                                   {
+                                       "embeddedOrdinal":  2,
+                                       "historicalSource":  "preparation|DiagnosticsProjection-v21.ps1:6",
+                                       "historicalExpression":  ".Value member access",
+                                       "property":  "REJECT_UNPROVED",
+                                       "note":  "Historical embedded-only/split row retained separately; no completeness or source-verified mapping claimed"
+                                   },
+                                   {
+                                       "embeddedOrdinal":  3,
+                                       "historicalSource":  "evidence|NativeBindings-v5.cs:13,19",
+                                       "historicalExpression":  "GetMethod / Invoke",
+                                       "property":  "REJECT_UNPROVED",
+                                       "note":  "Historical embedded-only/split row retained separately; no completeness or source-verified mapping claimed"
+                                   },
+                                   {
+                                       "embeddedOrdinal":  4,
+                                       "historicalSource":  "evidence|CapturePipe-v5.cs:54,62",
+                                       "historicalExpression":  "GetMethod / Invoke",
+                                       "property":  "REJECT_UNPROVED",
+                                       "note":  "Historical embedded-only/split row retained separately; no completeness or source-verified mapping claimed"
+                                   },
+                                   {
+                                       "embeddedOrdinal":  5,
+                                       "historicalSource":  "preparation|Preflight-Browser104-v21.ps1:18,23,54",
+                                       "historicalExpression":  "filesystem enumeration + mutable snapshot",
+                                       "property":  "REJECT_UNPROVED",
+                                       "note":  "Historical embedded-only/split row retained separately; no completeness or source-verified mapping claimed"
+                                   },
+                                   {
+                                       "embeddedOrdinal":  6,
+                                       "historicalSource":  "evidence|RawAccounting-v5.cs:25",
+                                       "historicalExpression":  "File.GetAttributes / EnumerateFileSystemEntries",
+                                       "property":  "REJECT_UNPROVED",
+                                       "note":  "Historical embedded-only/split row retained separately; no completeness or source-verified mapping claimed"
+                                   },
+                                   {
+                                       "embeddedOrdinal":  7,
+                                       "historicalSource":  "preparation|Host.browser104-v21.mjs:4-6",
+                                       "historicalExpression":  "static node: import statements",
+                                       "property":  "REJECT_UNPROVED",
+                                       "note":  "Historical embedded-only/split row retained separately; no completeness or source-verified mapping claimed"
+                                   },
+                                   {
+                                       "embeddedOrdinal":  8,
+                                       "historicalSource":  "preparation|Host.browser104-v21.mjs:41",
+                                       "historicalExpression":  "await import(\u0027data:text/javascript;base64,\u0027)",
+                                       "property":  "REJECT_UNPROVED",
+                                       "note":  "Historical embedded-only/split row retained separately; no completeness or source-verified mapping claimed"
+                                   },
+                                   {
+                                       "embeddedOrdinal":  9,
+                                       "historicalSource":  "evidence|Host.control-v9.mjs:4-6",
+                                       "historicalExpression":  "import static / process.env / JSON.parse",
+                                       "property":  "REJECT_UNPROVED",
+                                       "note":  "Historical embedded-only/split row retained separately; no completeness or source-verified mapping claimed"
+                                   },
+                                   {
+                                       "embeddedOrdinal":  10,
+                                       "historicalSource":  "evidence|Host.control-v9.mjs:19",
+                                       "historicalExpression":  "JSON.stringify(value) before size test",
+                                       "property":  "REJECT_UNPROVED",
+                                       "note":  "Historical embedded-only/split row retained separately; no completeness or source-verified mapping claimed"
+                                   },
+                                   {
+                                       "embeddedOrdinal":  11,
+                                       "historicalSource":  "evidence|Host.control-v9.mjs:107",
+                                       "historicalExpression":  "dynamic error callbacks / stderr failures",
+                                       "property":  "REJECT_UNPROVED",
+                                       "note":  "Historical embedded-only/split row retained separately; no completeness or source-verified mapping claimed"
+                                   },
+                                   {
+                                       "embeddedOrdinal":  12,
+                                       "historicalSource":  "evidence|ControlTransport-v9.mjs:29,45",
+                                       "historicalExpression":  "socket.write / response.end()",
+                                       "property":  "REJECT_UNPROVED",
+                                       "note":  "Historical embedded-only/split row retained separately; no completeness or source-verified mapping claimed"
+                                   },
+                                   {
+                                       "embeddedOrdinal":  13,
+                                       "historicalSource":  "evidence|BrowserControl-v8.mjs:30",
+                                       "historicalExpression":  "throw new Error(reason)",
+                                       "property":  "REJECT_UNPROVED",
+                                       "note":  "Historical embedded-only/split row retained separately; no completeness or source-verified mapping claimed"
+                                   },
+                                   {
+                                       "embeddedOrdinal":  14,
+                                       "historicalSource":  "evidence|OutputBroker-integrated-v6.cs:112,155,177,191-192",
+                                       "historicalExpression":  "input.Clone() before slot checks / public Stop(reason)",
+                                       "property":  "REJECT_UNPROVED",
+                                       "note":  "Historical embedded-only/split row retained separately; no completeness or source-verified mapping claimed"
+                                   },
+                                   {
+                                       "embeddedOrdinal":  15,
+                                       "historicalSource":  "preparation|WriterBindings-v21.ps1:34,54-56",
+                                       "historicalExpression":  "ConvertTo-Json / generic JSON before broker limits",
+                                       "property":  "REJECT_UNPROVED",
+                                       "note":  "Historical embedded-only/split row retained separately; no completeness or source-verified mapping claimed"
+                                   }
+                               ]
+}

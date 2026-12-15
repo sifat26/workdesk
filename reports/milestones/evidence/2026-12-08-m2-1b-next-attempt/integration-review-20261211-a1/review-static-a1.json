@@ -1,0 +1,37 @@
+{
+    "outcome":  "PASS",
+    "passed":  11,
+    "checks":  [
+                   "attestor-pin",
+                   "current-binding-predicate",
+                   "candidate-selection-mutant",
+                   "candidate-adapter-mutant",
+                   "preflight-selection-mutant",
+                   "preflight-verifier-mutant",
+                   "host-selection-mutant",
+                   "host-root-mutant",
+                   "job-start-ast-and-runtime-token-variable",
+                   "pending-flags-retained",
+                   "coordinated-omission-limitation-reproduced"
+               ],
+    "bindingChecks":  7,
+    "closureCounterexample":  {
+                                  "result":  "ACCEPTED under deliberately revised caller manifest anchor",
+                                  "omitted":  "Classify.integrated-v21.pending.txt",
+                                  "remainingNodes":  113,
+                                  "originalAnchorBypassed":  false,
+                                  "conclusion":  "Declared byte integrity does not establish independently anchored semantic closure"
+                              },
+    "jobStartAst":  {
+                        "count":  2,
+                        "arguments":  [
+                                          4,
+                                          4
+                                      ],
+                        "tokenVariableReferences":  1,
+                        "literalRedactionPresent":  false
+                    },
+    "runtimeAuthorized":  false,
+    "candidateEvaluated":  false,
+    "nativeCompiled":  false
+}

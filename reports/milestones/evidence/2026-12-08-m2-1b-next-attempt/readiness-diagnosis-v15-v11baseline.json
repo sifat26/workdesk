@@ -1,0 +1,31 @@
+{
+  "mode": "no-chrome-readiness-diagnosis-v15",
+  "hostFile": "Host.browser104-v11.mjs",
+  "port": 14795,
+  "checks": [
+    {
+      "name": "A-listener-identity",
+      "result": "PASS",
+      "detail": "frame.pid=18932 child.pid=18932 port=14795 host=127.0.0.1"
+    },
+    {
+      "name": "C-http-head-contract",
+      "result": "PASS",
+      "detail": "status=200 ctype=text/html; charset=utf-8 nosniff=nosniff cspConnectSrc=true ms=18"
+    },
+    {
+      "name": "D-plain-GET",
+      "result": "PASS",
+      "detail": "status=200 bytes=1449 ms=8"
+    }
+  ],
+  "hostStarted": true,
+  "browserStarted": false,
+  "cleanup": "VERIFIED",
+  "hostPid": 18932,
+  "cspHead": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; worker-src 'self'; connect-src http://127.0.0.1:14795/broker-control/ http://127.0.0.1:14795/broker-bootstrap/; style-src 'self'; img-src 'none'; frame-src 'self'; base-uri 'none'; form-action 'none';",
+  "outcome": "READINESS-ASSERTIONS-PASS",
+  "readinessTrace": "",
+  "childExit": null,
+  "portFreeAfter": true
+}

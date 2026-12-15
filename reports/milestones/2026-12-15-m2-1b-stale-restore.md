@@ -1,0 +1,7 @@
+# M2.1b v62 stale-restore authority experiment
+
+Added one disposable PostgreSQL experiment in `database.test.ts`: `a restored stale authority re-admits a fenced owner, so restore alone cannot extend recovery`. It issues one approval, commits a replacement to `successor` (generation 2, revision 2, hold), then restores the earlier snapshot by deleting and reinserting its rows. The restored copy still satisfies the original owner's guarded replacement, which commits `second` at generation 2 revision 2. Two locally consistent histories therefore share a generation and revision, so a restored ledger alone cannot establish the latest spend. This reproduces the v50 disqualifier for relying on restore alone and supports keeping controllers on hold until an authority outside the restore boundary confirms current history.
+
+Correction: v61's TAP child passed 30/30, but the harness acceptance check failed because the expected count was not updated; v62 fixes the expected counts. The final v62 run passed 31/31 with pg 12/12, migrations 8/8, authority experiment 11/11, 8 identity tests and 5/5 cleanup projects.
+
+Validation: prettier, targeted eslint with `--max-warnings 0` and API typecheck passed; `pnpm test:db:local` ran three times (the first two exposed the stale expected count). The restore is synthetic inside one disposable database; it does not test real backup/restore, a separate authority, Linux or browsers. No decision was selected, and M2.1b remains PARTIAL.

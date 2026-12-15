@@ -17,31 +17,22 @@ import {
 } from './harness-platform.js';
 import type { PlatformContract } from './harness-platform.js';
 import { OwnedProcessError, OwnedProcesses } from './owned-process.js';
+import { kinds, withProjectCleanup, failureCategory } from './harness-diagnostics.js';
 
-const digest = 'sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35';
-const childDigest = 'sha256:e7213419f07ddec4185ba84d357ab644cf19c52e7ef95ac59ff37cb6c8e1c763';
-const image = `postgres:18.7-bookworm@${digest}`;
+import {
+  childDigest,
+  digest,
+  image,
+  ownerLabel,
+  json,
+  record,
+  text,
+  validateOwned,
+} from './harness-metadata.js';
 const apiRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const composeFile = resolve(apiRoot, '../../infrastructure/docker/compose.postgres.yml');
-const ownerLabel = 'io.workdesk.test-run';
-const kinds = ['container', 'network', 'volume'] as const;
 type Kind = (typeof kinds)[number];
 type Mode = 'success' | 'failed-test' | 'failed-migration' | 'partial-start';
-
-function record(input: unknown): Record<string, unknown> {
-  assert.ok(
-    typeof input === 'object' && input !== null && !Array.isArray(input),
-    'Expected structured metadata',
-  );
-  return input as Record<string, unknown>;
-}
-function json(input: string): unknown {
-  return JSON.parse(input);
-}
-function text(input: unknown): string {
-  assert.equal(typeof input, 'string', 'Expected metadata string');
-  return String(input);
-}
 
 const processes = new OwnedProcesses();
 let platform: PlatformContract;
@@ -256,41 +247,7 @@ async function inspectOwned(
   const lines = (
     await docker([kind, 'inspect', id, '--format', format], `${kind} ownership inspection`)
   ).split(/\r?\n/);
-  assert.equal(
-    text(json(lines[0] ?? '')).replace(/^\//, ''),
-    name,
-    `${kind} name collision; removal refused`,
-  );
-  const labels = record(json(lines[1] ?? ''));
-  assert.equal(labels[ownerLabel], run, `${kind} ownership mismatch; removal refused`);
-  assert.equal(
-    labels['com.docker.compose.project'],
-    project,
-    `${kind} project mismatch; removal refused`,
-  );
-  if (kind !== 'container') return undefined;
-  assert.ok(
-    [configDigest, childDigest, digest].includes(text(json(lines[5] ?? ''))),
-    'Container image mismatch; removal refused',
-  );
-  assert.equal(json(lines[6] ?? ''), image, 'Container image reference mismatch; removal refused');
-  const mounts = json(lines[2] ?? '');
-  assert.ok(
-    Array.isArray(mounts) && mounts.length === 1,
-    'Unexpected container storage; removal refused',
-  );
-  const mount = record(mounts[0]);
-  assert.equal(mount.Type, 'volume');
-  assert.equal(mount.Name, `${project}_data`);
-  assert.equal(mount.Destination, '/var/lib/postgresql');
-  const networks = record(json(lines[3] ?? ''));
-  assert.deepEqual(
-    Object.keys(networks),
-    [`${project}_default`],
-    'Unexpected external network; removal refused',
-  );
-  const ports = json(lines[4] ?? 'null');
-  return ports === null ? {} : record(ports);
+  return validateOwned(kind, lines, run, project, name, configDigest);
 }
 
 async function runProject(
@@ -337,8 +294,7 @@ async function runProject(
     project,
   ];
   let failure: unknown;
-  const cleanupErrors: string[] = [];
-  try {
+  async function executeProject(): Promise<void> {
     console.log(`Owned run ${label}: ${project}`);
     if (mode === 'partial-start') {
       await docker(
@@ -434,7 +390,10 @@ async function runProject(
           0,
           'Database acceptance failed; raw child diagnostics withheld to protect credentials',
         );
-        assert.match(result.stdout, new RegExp(`# tests ${suite === 'identity' ? 8 : 20}\\r?\\n`));
+        const expected = suite === 'identity' ? 8 : 31;
+        for (const metric of ['tests', 'pass']) {
+          assert.match(result.stdout, new RegExp(`# ${metric} ${String(expected)}\\r?\\n`));
+        }
         assert.match(result.stdout, /# fail 0\r?\n/);
         assert.equal(
           result.stderr,
@@ -444,7 +403,7 @@ async function runProject(
         console.log(
           suite === 'identity'
             ? 'Product identity acceptance: 8/8; checked-in SQL and emitted command; uncached.'
-            : 'Database acceptance: pg regressions 12/12; migration acceptance 8/8; uncached.',
+            : 'Database acceptance: pg 12/12, migrations 8/8, authority experiment 11/11, uncached.',
         );
       } else {
         assert.equal(
@@ -470,46 +429,25 @@ async function runProject(
         );
       }
     }
-  } catch (error: unknown) {
-    failure = error;
-  } finally {
-    await delay(300);
-    for (const kind of kinds) {
-      try {
-        processes.assertClosed();
-        for (const id of await ids(kind, run, project, names[kind])) {
-          await inspectOwned(kind, id, run, project, names[kind], configDigest);
-          if (kind === 'container')
-            await docker(['container', 'stop', '--time', '5', id], 'owned container stop', 15000);
-          await docker([kind, 'rm', id], `owned ${kind} removal`, 20000);
-        }
-      } catch {
-        cleanupErrors.push(`${kind}: ${names[kind]}`);
-      }
-    }
-    for (const kind of kinds) {
-      try {
-        if ((await ids(kind, run, project, names[kind])).length !== 0)
-          cleanupErrors.push(`remaining ${kind}: ${names[kind]}`);
-      } catch {
-        cleanupErrors.push(`unverified ${kind}: ${names[kind]}`);
-      }
-    }
-    try {
-      processes.assertClosed();
-      await rm(emptyEnv);
-      await rmdir(directory);
-    } catch {
-      cleanupErrors.push(`temporary directory: ${directory}`);
-    }
-    if (cleanupErrors.length === 0)
+  }
+  await withProjectCleanup(executeProject, {
+    stage: () => stage,
+    setStage: (value) => {
+      stage = value;
+    },
+    settle: () => delay(300),
+    assertClosed: () => processes.assertClosed(),
+    discover: (kind) => ids(kind, run, project, names[kind]),
+    inspect: (kind, id) => inspectOwned(kind, id, run, project, names[kind], configDigest),
+    stop: (id) => docker(['container', 'stop', '--time', '5', id], 'owned container stop', 15000),
+    remove: (kind, id) => docker([kind, 'rm', id], `owned ${kind} removal`, 20000),
+    removeEnv: () => rm(emptyEnv),
+    removeDirectory: () => rmdir(directory),
+    verified: () =>
       console.log(
         `Cleanup verified ${label}: ${project}; containers/networks/volumes 0/0/0; test child closed`,
-      );
-  }
-  if (cleanupErrors.length > 0)
-    throw new HarnessError(`Owned cleanup failed: ${cleanupErrors.join('; ')}`);
-  if (mode === 'success' && failure) throw failure;
+      ),
+  });
   if (mode !== 'success') {
     assert.ok(
       failure instanceof Error &&
@@ -538,9 +476,11 @@ try {
   );
 } catch (error: unknown) {
   const message =
-    error instanceof HarnessError || error instanceof OwnedProcessError
-      ? error.message
-      : 'Database harness validation failed; raw diagnostics withheld';
+    error instanceof OwnedProcessError
+      ? failureCategory(error)
+      : error instanceof HarnessError
+        ? error.message
+        : 'Database harness validation failed; raw diagnostics withheld';
   process.stderr.write(`${stage}: ${message}\n`);
   process.exitCode = 1;
 }

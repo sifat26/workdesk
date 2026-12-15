@@ -1,0 +1,56 @@
+{
+    "mode":  "host-start-wait-loop-v20",
+    "budgetMs":  20000,
+    "port":  14795,
+    "listenerFrameSeen":  false,
+    "listenerAtMs":  null,
+    "rootExitedBeforeFrame":  true,
+    "firstExitCheckMs":  97,
+    "exitCode":  1,
+    "hostPid":  17768,
+    "events":  [
+                   {
+                       "event":  "job-created",
+                       "atMs":  9
+                   },
+                   {
+                       "event":  "host-started",
+                       "atMs":  81
+                   },
+                   {
+                       "event":  "first-root-exited-check",
+                       "atMs":  97
+                   },
+                   {
+                       "event":  "root-exited",
+                       "atMs":  184
+                   },
+                   {
+                       "event":  "final-stdout-bytes",
+                       "atMs":  189,
+                       "bytes":  0
+                   },
+                   {
+                       "event":  "cleanup-begin",
+                       "atMs":  190
+                   }
+               ],
+    "cleanup":  "VERIFIED",
+    "sessionWritable":  true,
+    "stdoutPrefixLength":  0,
+    "pipes":  [
+                  {
+                      "name":  "stdout-0",
+                      "bytes":  0,
+                      "eof":  true,
+                      "closed":  false
+                  },
+                  {
+                      "name":  "stderr-1",
+                      "bytes":  756,
+                      "eof":  true,
+                      "closed":  false
+                  }
+              ],
+    "listenersAfterCleanup":  0
+}

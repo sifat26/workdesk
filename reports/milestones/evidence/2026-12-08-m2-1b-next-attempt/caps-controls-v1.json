@@ -1,0 +1,89 @@
+{
+    "runId":  "0af24d4f-aa30-4657-bfc1-134a9784efbf",
+    "outcome":  "PASS",
+    "failure":  null,
+    "controls":  [
+                     {
+                         "name":  "all-proposed-output-slots-and-total-loaded",
+                         "outcome":  "PASS"
+                     },
+                     {
+                         "name":  "exact-utf8-byte-limit-and-full-content-preserved",
+                         "outcome":  "PASS"
+                     },
+                     {
+                         "name":  "one-byte-over-refused-before-file-create-cleanup-receipt-saved",
+                         "outcome":  "PASS"
+                     },
+                     {
+                         "name":  "limit-failure-latches-and-no-automatic-retry",
+                         "outcome":  "PASS"
+                     },
+                     {
+                         "name":  "aggregate-limit-retains-emergency-reservation",
+                         "outcome":  "PASS"
+                     },
+                     {
+                         "name":  "unlisted-and-traversal-path-refused",
+                         "outcome":  "PASS"
+                     },
+                     {
+                         "name":  "reserved-cleanup-slot-cannot-be-used-as-normal-output",
+                         "outcome":  "PASS"
+                     },
+                     {
+                         "name":  "one-shot-evidence-never-overwritten",
+                         "outcome":  "PASS"
+                     },
+                     {
+                         "name":  "concurrent-writers-share-one-atomic-total",
+                         "outcome":  "PASS"
+                     },
+                     {
+                         "name":  "external-growth-blocks-before-protected-reserve",
+                         "outcome":  "PASS"
+                     },
+                     {
+                         "name":  "io-failure-preserves-reservation-and-explicit-cleanup-record",
+                         "outcome":  "PASS"
+                     },
+                     {
+                         "name":  "real-output-overflow-stops-only-owned-job-and-saves-cleanup",
+                         "outcome":  "PASS"
+                     },
+                     {
+                         "name":  "owned-output-pipes-closed-after-limit-stop",
+                         "outcome":  "PASS"
+                     }
+                 ],
+    "ownedProcess":  [
+                         {
+                             "Pid":  23348,
+                             "Creation":  "134412272631141308",
+                             "Image":  "C:\\Users\\sifat\\AppData\\Local\\nvm\\v24.16.0\\node.exe"
+                         }
+                     ],
+    "ownedCleanup":  "VERIFIED",
+    "ownedPipes":  [
+                       {
+                           "Name":  "stdout-0",
+                           "Bytes":  0,
+                           "Eof":  true,
+                           "Completed":  true,
+                           "Closed":  true,
+                           "ReaderError":  null
+                       },
+                       {
+                           "Name":  "stderr-1",
+                           "Bytes":  0,
+                           "Eof":  true,
+                           "Completed":  true,
+                           "Closed":  true,
+                           "ReaderError":  null
+                       }
+                   ],
+    "maximumBytes":  3054596,
+    "legacyProducerIntegration":  "NOT COMPLETE",
+    "browserStarted":  false,
+    "pid15348Cause":  "UNRESOLVED"
+}

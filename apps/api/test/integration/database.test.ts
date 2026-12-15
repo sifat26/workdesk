@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { copyFile, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createServer, type Socket } from 'node:net';
+import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test, { after } from 'node:test';
@@ -557,4 +558,450 @@ test('emitted migration failures withhold credentials and raw diagnostics and cl
   }).closed;
   assert.deepEqual(rejected, { code: 1, stdout: '', stderr: 'Migration connection failed\n' });
   await migrationSessions(database, 0);
+});
+
+// Shared only by sessions in the harness-owned disposable regression database.
+async function authorityFixture(context: test.TestContext) {
+  const database = service(context);
+  await database.transaction(async (client) => {
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS authority_probe (
+        approval text PRIMARY KEY, attempt text UNIQUE NOT NULL, request_id text UNIQUE NOT NULL,
+        owner_id text NOT NULL, generation integer NOT NULL, revision integer NOT NULL,
+        phase text NOT NULL DEFAULT 'issued'
+      );
+      DELETE FROM authority_probe`);
+  });
+  return database;
+}
+
+const issue = `INSERT INTO authority_probe (approval, attempt, request_id, owner_id, generation, revision)
+  VALUES ('approval', $1, $2, 'original', 1, 1) ON CONFLICT DO NOTHING`;
+const replace = `UPDATE authority_probe SET owner_id=$1, generation=generation+1,
+  revision=revision+1, phase='hold' WHERE attempt='first' AND owner_id='original'
+  AND generation=1 AND revision=1 AND phase='issued'`;
+
+async function contend(database: DatabaseService, sql: string, first: string[], second: string[]) {
+  await database.withClient(async (winner) => {
+    await database.withClient(async (waiter) => {
+      const pid = await waiter.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
+      await winner.query('BEGIN');
+      assert.equal((await winner.query(sql, first)).rowCount, 1);
+      // Observe real contention before releasing the first transaction's locks.
+      const pending = Promise.allSettled([waiter.query(sql, second)]);
+      try {
+        const deadline = performance.now() + 1200;
+        for (;;) {
+          const locks = await winner.query<{ blocked: boolean }>(
+            'SELECT pg_backend_pid() = ANY(pg_blocking_pids($1)) AS blocked',
+            [pid.rows[0]?.pid],
+          );
+          if (locks.rows[0]?.blocked) break;
+          assert.ok(performance.now() < deadline, 'Expected a blocked second session');
+          await delay(10);
+        }
+        await winner.query('COMMIT');
+      } finally {
+        const [result] = await pending;
+        assert.equal(result.status, 'fulfilled');
+        assert.equal(result.value.rowCount, 0);
+      }
+    });
+  });
+}
+
+test('one approval admits only one concurrent issuance', async (context) => {
+  const database = await authorityFixture(context);
+  await contend(database, issue, ['first', 'r1'], ['second', 'r2']);
+  await database.withClient(async (client) => {
+    assert.deepEqual((await client.query('SELECT attempt FROM authority_probe')).rows, [
+      { attempt: 'first' },
+    ]);
+  });
+});
+
+test('concurrent replacement fences the old owner and preserves the hold', async (context) => {
+  const database = await authorityFixture(context);
+  await database.withClient((client) => client.query(issue, ['first', 'r1']));
+  await contend(database, replace, ['successor'], ['other']);
+  await database.withClient(async (client) => {
+    assert.equal((await client.query(replace, ['late'])).rowCount, 0);
+    const state = await client.query(
+      'SELECT owner_id, generation, revision, phase FROM authority_probe',
+    );
+    assert.deepEqual(state.rows, [
+      { owner_id: 'successor', generation: 2, revision: 2, phase: 'hold' },
+    ]);
+  });
+});
+
+test('disconnect before commit releases the unspent approval', async (context) => {
+  const database = await authorityFixture(context);
+  const writer = await database.pool.connect();
+  try {
+    await writer.query('BEGIN');
+    assert.equal((await writer.query(issue, ['first', 'r1'])).rowCount, 1);
+  } finally {
+    writer.release(true);
+  }
+  await database.withClient(async (client) => {
+    assert.equal((await client.query(issue, ['second', 'r2'])).rowCount, 1);
+  });
+});
+
+test('lost PostgreSQL commit acknowledgement resolves by request without a second issuance', async (context) => {
+  const database = await authorityFixture(context);
+  await database.withClient(async (observer) => {
+    const writer = await database.pool.connect();
+    try {
+      await writer.query('BEGIN');
+      assert.equal((await writer.query(issue, ['first', 'r1'])).rowCount, 1);
+      // Keep writes flowing but prevent pg from reading the commit response.
+      const socket = writer.connection.stream;
+      let disconnected = false;
+      writer.once('error', (error: Error) => {
+        disconnected = /connection terminated/i.test(error.message);
+      });
+      socket.pause();
+      const commit = Promise.allSettled([writer.query('COMMIT')]);
+      try {
+        const deadline = performance.now() + 1200;
+        while (!(await observer.query('SELECT 1 FROM authority_probe')).rowCount) {
+          assert.ok(performance.now() < deadline, 'Commit did not become visible');
+          await delay(10);
+        }
+      } finally {
+        socket.destroy();
+      }
+      const [outcome] = await commit;
+      assert.equal(outcome.status, 'rejected');
+      assert.match(String(outcome.reason), /connection terminated/i);
+      assert.ok(disconnected);
+    } finally {
+      writer.release(true);
+    }
+    const result = await observer.query(
+      'SELECT approval, attempt FROM authority_probe WHERE request_id=$1',
+      ['r1'],
+    );
+    assert.deepEqual(result.rows, [{ approval: 'approval', attempt: 'first' }]);
+    assert.equal((await observer.query(issue, ['first', 'r1'])).rowCount, 0);
+    // Change both other unique fields to isolate the request ID constraint.
+    const rebound = await observer.query(
+      `INSERT INTO authority_probe (approval, attempt, request_id, owner_id, generation, revision)
+       VALUES ('other', 'second', 'r1', 'original', 1, 1) ON CONFLICT (request_id) DO NOTHING`,
+    );
+    assert.equal(rebound.rowCount, 0);
+    assert.deepEqual(
+      (await observer.query('SELECT approval, attempt FROM authority_probe')).rows,
+      result.rows,
+    );
+  });
+});
+
+function authorityWorkers(context: test.TestContext, client: PoolClient) {
+  const fixture = fileURLToPath(new URL('../fixtures/authority-worker.js', import.meta.url));
+  function start(mode: string, ...binding: string[]) {
+    const child = spawn(process.execPath, [fixture, mode, ...binding], {
+      env: {
+        SystemRoot: process.env.SystemRoot,
+        NODE_ENV: 'test',
+        WORKDESK_TEST_RUN: process.env.WORKDESK_TEST_RUN,
+        WORKDESK_TEST_PORT: process.env.WORKDESK_TEST_PORT,
+        WORKDESK_DISPOSABLE_TEST: process.env.WORKDESK_DISPOSABLE_TEST,
+        TEST_DATABASE_URL: databaseUrl,
+      },
+      stdio: 'ignore',
+      timeout: 5000,
+      killSignal: 'SIGKILL',
+    });
+    const closed = new Promise<number | null>((resolve) => {
+      child.once('error', () => resolve(-1));
+      child.once('close', (code) => resolve(code));
+    });
+    context.after(async () => {
+      if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+      await closed;
+    });
+    return { child, closed };
+  }
+  async function waitFor(sql: string) {
+    const deadline = performance.now() + 1800;
+    do {
+      if ((await client.query(sql)).rowCount === 1) return;
+      await delay(10);
+    } while (performance.now() < deadline);
+    assert.fail('Worker database state timed out');
+  }
+  async function interrupt(worker: ReturnType<typeof start>) {
+    assert.equal(worker.child.killed, false);
+    assert.ok(worker.child.kill('SIGKILL'));
+    assert.equal(await worker.closed, null);
+    assert.equal(worker.child.signalCode, 'SIGKILL');
+  }
+  const waitForClosure = () =>
+    waitFor(
+      `SELECT 1 WHERE NOT EXISTS (SELECT FROM pg_stat_activity WHERE application_name LIKE 'authority-%')`,
+    );
+  return { start, waitFor, interrupt, waitForClosure };
+}
+
+test('a restored stale authority re-admits a fenced owner, so restore alone cannot extend recovery', async (context) => {
+  const database = await authorityFixture(context);
+  const snapshot = await database.transaction(async (client) => {
+    await client.query(issue, ['first', 'r1']);
+    return (await client.query('SELECT * FROM authority_probe')).rows;
+  });
+  const acknowledged = await database.transaction(async (client) => {
+    assert.equal((await client.query(replace, ['successor'])).rowCount, 1);
+    return (await client.query('SELECT * FROM authority_probe')).rows;
+  });
+  assert.equal(acknowledged[0].owner_id, 'successor');
+  // Restoring the snapshot rewinds the ledger; the pre-replacement owner is current again.
+  await database.transaction(async (client) => {
+    await client.query('DELETE FROM authority_probe');
+    for (const row of snapshot) {
+      await client.query(
+        `INSERT INTO authority_probe (approval, attempt, request_id, owner_id, generation, revision, phase)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [
+          row.approval,
+          row.attempt,
+          row.request_id,
+          row.owner_id,
+          row.generation,
+          row.revision,
+          row.phase,
+        ],
+      );
+    }
+    assert.equal(
+      (await client.query(replace, ['second'])).rowCount,
+      1,
+      'Stale promotion succeeded: restored history cannot prove the latest commit',
+    );
+    const promoted = await client.query(
+      'SELECT owner_id, generation, revision FROM authority_probe',
+    );
+    assert.deepEqual(promoted.rows, [{ owner_id: 'second', generation: 2, revision: 2 }]);
+  });
+  await database.withClient(async (client) => {
+    const final = await client.query('SELECT owner_id, generation, revision FROM authority_probe');
+    assert.deepEqual(final.rows, [{ owner_id: 'second', generation: 2, revision: 2 }]);
+  });
+});
+
+test('independent controller processes serialize issuance and reject stale restart', async (context) => {
+  const database = await authorityFixture(context);
+  await database.withClient(async (client) => {
+    const { start, waitFor, interrupt, waitForClosure } = authorityWorkers(context, client);
+    const holder = start('hold');
+    await waitFor(
+      `SELECT 1 FROM pg_stat_activity WHERE application_name='authority-hold' AND state='idle in transaction' AND query LIKE 'INSERT INTO authority_probe%'`,
+    );
+    const issuer = start('issue');
+    await waitFor(
+      `SELECT 1 FROM pg_stat_activity h JOIN pg_stat_activity i ON h.pid=ANY(pg_blocking_pids(i.pid)) WHERE h.application_name='authority-hold' AND i.application_name='authority-issue'`,
+    );
+    await interrupt(holder);
+    assert.equal(await issuer.closed, 0);
+    const rows = async () => (await client.query('SELECT * FROM authority_probe')).rows;
+    const issued = {
+      approval: 'process-approval',
+      attempt: 'issue',
+      request_id: 'issue-request',
+      owner_id: 'process-a',
+      generation: 1,
+      revision: 1,
+      phase: 'issued',
+    };
+    assert.deepEqual(await rows(), [issued]);
+    assert.equal(await start('replace').closed, 0);
+    const replaced = [
+      { ...issued, owner_id: 'process-b', generation: 2, revision: 2, phase: 'hold' },
+    ];
+    assert.deepEqual(await rows(), replaced);
+    assert.equal(await start('stale').closed, 0);
+    assert.deepEqual(await rows(), replaced);
+    await waitForClosure();
+  });
+});
+
+test('fresh processes recover status after lost commit acknowledgement without reissuing', async (context) => {
+  const database = await authorityFixture(context);
+  await database.withClient(async (client) => {
+    const { start, waitFor, interrupt, waitForClosure } = authorityWorkers(context, client);
+    const writer = start('lost');
+    await waitFor(`SELECT 1 FROM authority_probe WHERE request_id='issue-request'`);
+    await interrupt(writer);
+    await waitForClosure();
+    const rows = async () =>
+      (await client.query('SELECT xmin::text AS version, * FROM authority_probe')).rows;
+    const committed = await rows();
+    assert.equal(committed.length, 1);
+    const recover = (request: string, approval: string, attempt: string) =>
+      start('recover', request, approval, attempt).closed;
+    const recorded = 40,
+      mismatch = 41,
+      missing = 42,
+      duplicate = 43;
+    assert.equal(await recover('issue-request', 'process-approval', 'issue'), recorded);
+    assert.equal(await recover('issue-request', 'other', 'issue'), mismatch);
+    assert.equal(await recover('issue-request', 'process-approval', 'other'), mismatch);
+    assert.equal(await recover('missing', 'process-approval', 'issue'), missing);
+    assert.equal(await start('retry').closed, duplicate);
+    assert.equal(await recover('issue-request', 'process-approval', 'issue'), recorded);
+    await waitForClosure();
+    assert.deepEqual(await rows(), committed);
+  });
+});
+
+test('replacement preserves recovery hold after lost issuance acknowledgement', async (context) => {
+  const database = await authorityFixture(context);
+  await database.withClient(async (client) => {
+    const { start, waitFor, interrupt, waitForClosure } = authorityWorkers(context, client);
+    const writer = start('lost');
+    await waitFor(`SELECT 1 FROM authority_probe WHERE request_id='issue-request'`);
+    await interrupt(writer);
+    await waitForClosure();
+    assert.equal(await start('replace').closed, 0);
+    const rows = async () =>
+      (await client.query('SELECT xmin::text AS version, * FROM authority_probe')).rows;
+    const held = await rows();
+    assert.deepEqual(held, [
+      {
+        version: held[0]?.version,
+        approval: 'process-approval',
+        attempt: 'issue',
+        request_id: 'issue-request',
+        owner_id: 'process-b',
+        generation: 2,
+        revision: 2,
+        phase: 'hold',
+      },
+    ]);
+    const recover = (attempt: string) =>
+      start('recover', 'issue-request', 'process-approval', attempt).closed;
+    const mismatch = 41,
+      duplicate = 43,
+      recoveryHold = 44,
+      denied = 45;
+    assert.equal(await recover('issue'), recoveryHold);
+    assert.equal(await recover('other'), mismatch);
+    assert.equal(await start('reclaim').closed, denied);
+    assert.equal(await start('release').closed, denied);
+    assert.equal(await start('retry').closed, duplicate);
+    assert.equal(await recover('issue'), recoveryHold);
+    await waitForClosure();
+    assert.deepEqual(await rows(), held);
+  });
+});
+
+test('interrupted replacement rolls back before fresh recovery and retry', async (context) => {
+  const database = await authorityFixture(context);
+  await database.withClient(async (client) => {
+    const { start, waitFor, interrupt, waitForClosure } = authorityWorkers(context, client);
+    const rows = async () =>
+      (await client.query('SELECT xmin::text AS version, * FROM authority_probe')).rows;
+    const recover = () => start('recover', 'issue-request', 'process-approval', 'issue').closed;
+    const recorded = 40,
+      duplicate = 43,
+      recoveryHold = 44;
+    assert.equal(await start('issue').closed, 0);
+    const original = await rows();
+    assert.equal(original.length, 1);
+    const replacement = start('pause-replace');
+    await waitFor(`SELECT 1 FROM pg_stat_activity WHERE application_name='authority-replaced-uncommitted'
+      AND state='idle in transaction' AND backend_xid IS NOT NULL`);
+    assert.deepEqual(await rows(), original);
+    await interrupt(replacement);
+    await waitForClosure();
+    assert.equal(await recover(), recorded);
+    assert.equal(await start('retry').closed, duplicate);
+    assert.deepEqual(await rows(), original);
+
+    assert.equal(await start('replace').closed, 0);
+    assert.equal(await recover(), recoveryHold);
+    await waitForClosure();
+    assert.equal((await rows()).length, 1);
+  });
+});
+
+test('lost replacement acknowledgement preserves the committed successor across retries', async (context) => {
+  const database = await authorityFixture(context);
+  await database.withClient(async (client) => {
+    const { start, waitFor, interrupt, waitForClosure } = authorityWorkers(context, client);
+    const rows = async () =>
+      (await client.query('SELECT xmin::text AS version, * FROM authority_probe')).rows;
+    const recover = () => start('recover', 'issue-request', 'process-approval', 'issue').closed;
+    const duplicate = 43,
+      recoveryHold = 44,
+      denied = 45;
+    assert.equal(await start('issue').closed, 0);
+    const replacement = start('lost-replace');
+    await waitFor(`SELECT 1 FROM authority_probe WHERE request_id='issue-request'
+      AND owner_id='process-b' AND generation=2 AND revision=2 AND phase='hold'`);
+    const committed = await rows();
+    assert.equal(committed.length, 1);
+    await interrupt(replacement);
+    await waitForClosure();
+
+    assert.equal(await recover(), recoveryHold);
+    assert.equal(await start('retry-replace').closed, duplicate);
+    assert.equal(await start('reclaim').closed, denied);
+    assert.equal(await start('release').closed, denied);
+    assert.equal(await start('retry').closed, duplicate);
+    assert.equal(await recover(), recoveryHold);
+    await waitForClosure();
+    assert.deepEqual(await rows(), committed);
+  });
+});
+
+test('competing replacements serialize on one spend without reopening the attempt', async (context) => {
+  const database = await authorityFixture(context);
+  await database.withClient(async (client) => {
+    const { start, waitFor, interrupt, waitForClosure } = authorityWorkers(context, client);
+    const rows = async () =>
+      (await client.query('SELECT xmin::text AS version, * FROM authority_probe')).rows;
+    const recover = () => start('recover', 'issue-request', 'process-approval', 'issue').closed;
+    const recoveryHold = 44,
+      denied = 45;
+    assert.equal(await start('issue').closed, 0);
+
+    // First contender holds the row lock; a second replacement must block, not duplicate the spend.
+    const contender = start('contend-replace');
+    await waitFor(`SELECT 1 FROM pg_stat_activity WHERE application_name='authority-replaced-uncommitted'
+      AND state='idle in transaction' AND backend_xid IS NOT NULL`);
+    const second = start('replace');
+    await waitFor(`SELECT 1 FROM pg_stat_activity s JOIN pg_stat_activity c ON c.pid=ANY(pg_blocking_pids(s.pid))
+      WHERE c.application_name='authority-replaced-uncommitted' AND s.application_name='authority-replace'`);
+    await interrupt(contender);
+    assert.equal(await second.closed, 0);
+    await waitForClosure();
+
+    const committed = await rows();
+    assert.equal(committed.length, 1);
+    const { version: _version, ...survivor } = committed[0] as Record<string, unknown>;
+    void _version;
+    assert.deepEqual(
+      survivor,
+      {
+        approval: 'process-approval',
+        attempt: 'issue',
+        request_id: 'issue-request',
+        owner_id: 'process-b',
+        generation: 2,
+        revision: 2,
+        phase: 'hold',
+      },
+      'Exactly one successor spend must survive two competing replacements',
+    );
+    assert.equal(await recover(), recoveryHold);
+    assert.equal(await start('retry-replace').closed, 43);
+    assert.equal(await start('reclaim').closed, denied);
+    assert.equal(await start('release').closed, denied);
+    assert.equal(await recover(), recoveryHold);
+    await waitForClosure();
+    assert.deepEqual(await rows(), committed);
+  });
 });

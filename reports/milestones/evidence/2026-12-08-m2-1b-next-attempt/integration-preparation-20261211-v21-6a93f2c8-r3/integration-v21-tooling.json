@@ -1,0 +1,31 @@
+{
+    "files":  [
+                  {
+                      "name":  "Attest-Integration-v21.ps1",
+                      "bytes":  6010,
+                      "sha256":  "986c9a3160252b86c5837ea37dacd883507b41ba46733ec962fd0d1100ca35f3"
+                  },
+                  {
+                      "name":  "Build-Integration-v21.ps1",
+                      "bytes":  19632,
+                      "sha256":  "aac3fca409911366297b38ec5606b56e50ee18af0ab4b4340d7d72a6d89d5435"
+                  },
+                  {
+                      "name":  "DiagnosticsProjection-v21.ps1",
+                      "bytes":  5403,
+                      "sha256":  "82d6ad97e23b90bbddcb7bf7f3101fce922d3cc18ebe0d02e81105bd7d6887e0"
+                  },
+                  {
+                      "name":  "Test-Integration-v21.ps1",
+                      "bytes":  22970,
+                      "sha256":  "7d1a7abb40fa89916c0872fb867fe8eafbc9a0395110524263d543753358241d"
+                  },
+                  {
+                      "name":  "TransformClosure-v21.ps1",
+                      "bytes":  11183,
+                      "sha256":  "5205a504840fcb1261201d4f0a4ff10c8f60574bb3846ed7233756c7a97836cc"
+                  }
+              ],
+    "version":  21,
+    "trust":  "Caller-reviewed tooling anchor independent of generated manifest"
+}

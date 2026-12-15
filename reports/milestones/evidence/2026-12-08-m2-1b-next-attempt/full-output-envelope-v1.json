@@ -1,0 +1,387 @@
+{
+    "runId":  "0af24d4f-aa30-4657-bfc1-134a9784efbf",
+    "kind":  "NO-BROWSER DRY-RUN PROPOSAL ONLY",
+    "browserStarted":  false,
+    "historicalPid15348Cause":  "UNRESOLVED",
+    "currentRunnerFiniteCompleteMaximum":  "NOT PROVEN",
+    "baselineRawBeforeThisAudit":  93587884,
+    "baselineUsableIncludingReceipt":  1832532,
+    "inputAvailableAfterReceipt":  1828436,
+    "currentRawBeforeAuditResult":  93597287,
+    "currentUsableIncludingReceipt":  1823129,
+    "nativeThreeFileCeilings":  786432,
+    "controllerFourCompactFileCeilings":  1048576,
+    "sevenFileSubtotal":  1835008,
+    "sevenFileShortfallAgainstInputAfterReceipt":  6572,
+    "proposedFiles":  [
+                          {
+                              "proposedRelativePath":  "browser-budget-v1-verify.json",
+                              "maximumBytes":  262144,
+                              "category":  "runner",
+                              "basis":  "Existing Save byte ceiling; proposed new one-shot name, cumulative guard still needed",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "browser-budget-v1-ready.json",
+                              "maximumBytes":  262144,
+                              "category":  "runner",
+                              "basis":  "Existing Save byte ceiling; proposed new one-shot name, cumulative guard still needed",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "browser-budget-v1-result.json",
+                              "maximumBytes":  262144,
+                              "category":  "runner",
+                              "basis":  "Existing Save byte ceiling; proposed new one-shot name, cumulative guard still needed",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "public-ordinary-budget-v1.json",
+                              "maximumBytes":  262144,
+                              "category":  "controller",
+                              "basis":  "Four actual controller instances; existing compact export ceiling; propose exact UTF-8 bytes saved with no pretty expansion",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "public-mv3-normal-budget-v1.json",
+                              "maximumBytes":  262144,
+                              "category":  "controller",
+                              "basis":  "Four actual controller instances; existing compact export ceiling; propose exact UTF-8 bytes saved with no pretty expansion",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "public-mv3-no-rng-budget-v1.json",
+                              "maximumBytes":  262144,
+                              "category":  "controller",
+                              "basis":  "Four actual controller instances; existing compact export ceiling; propose exact UTF-8 bytes saved with no pretty expansion",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "public-mv3-no-wasm-budget-v1.json",
+                              "maximumBytes":  262144,
+                              "category":  "controller",
+                              "basis":  "Four actual controller instances; existing compact export ceiling; propose exact UTF-8 bytes saved with no pretty expansion",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "control-budget-v1\\ownership.json",
+                              "maximumBytes":  2048,
+                              "category":  "control",
+                              "basis":  "Existing bridge 2 KiB record limit; proposed producer enforcement and transient-file accounting",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "control-budget-v1\\request.json",
+                              "maximumBytes":  2048,
+                              "category":  "control",
+                              "basis":  "Existing bridge 2 KiB record limit; proposed producer enforcement and transient-file accounting",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "control-budget-v1\\armed.json",
+                              "maximumBytes":  2048,
+                              "category":  "control",
+                              "basis":  "Existing bridge 2 KiB record limit; proposed producer enforcement and transient-file accounting",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "control-budget-v1\\completed.json",
+                              "maximumBytes":  2048,
+                              "category":  "control",
+                              "basis":  "Existing bridge 2 KiB record limit; proposed producer enforcement and transient-file accounting",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "control-budget-v1\\transient-write-slot",
+                              "maximumBytes":  2048,
+                              "category":  "control",
+                              "basis":  "One serial File System Access temporary replacement in addition to retained control files; proposed hard shared write reservation",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "host-budget-v1-listener.json",
+                              "maximumBytes":  1024,
+                              "category":  "host",
+                              "basis":  "Proposed explicit encoded size limit; current listener fields are finite PID/IPv4/port",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "host-budget-v1-stop",
+                              "maximumBytes":  4,
+                              "category":  "host",
+                              "basis":  "Actual literal stop is four UTF-8 bytes",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "host-budget-v1-closed.json",
+                              "maximumBytes":  65536,
+                              "category":  "host",
+                              "basis":  "Proposed prewrite cap; current request list \u003c=512, but rejected method strings lack explicit producer length bound",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "observer-browser-extensions-v1.json",
+                              "maximumBytes":  65536,
+                              "category":  "observer",
+                              "basis":  "Proposed aggregate record: owned version/profile, manual grant, handshake, three loaded IDs/paths/manifests/permissions and registration/error corroboration",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "observer-lifecycle-v1.json",
+                              "maximumBytes":  65536,
+                              "category":  "observer",
+                              "basis":  "Proposed aggregate: dedicated reset and three MV3 modes, timestamps, inactive/stopped/inspector state, generation/locked/canary/ports",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "observer-network-csp-v1.json",
+                              "maximumBytes":  65536,
+                              "category":  "observer",
+                              "basis":  "Proposed complete sanitized Network/CSP/executable provenance observations for page/dedicated/instrumented MV3 and genuine failures",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "observer-ui-captures-v1.bundle",
+                              "maximumBytes":  262144,
+                              "category":  "observer",
+                              "basis":  "Proposed aggregate exact-byte ceiling for required visual corroboration if used; no silent omission, resizing or truncation; overflow blocks acceptance",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "ownership-closeout-v1.json",
+                              "maximumBytes":  32768,
+                              "category":  "closeout",
+                              "basis":  "Proposed independent exact PID/creation, root/listener/handle/pipe closure receipt; runtime cleanup itself also remains in runner result",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "evidence-write-ledger-v1.json",
+                              "maximumBytes":  32768,
+                              "category":  "ledger",
+                              "basis":  "Proposed finite allowlist of paths, maxima, exact sizes, hashes, charges, and per-write reservations",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "emergency-stop-v1.json",
+                              "maximumBytes":  16384,
+                              "category":  "failure",
+                              "basis":  "Proposed pre-reserved failure reason and failed-write identity/size; not a substitute for missing required evidence",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "tool-capture-budget-v1.txt",
+                              "maximumBytes":  262144,
+                              "category":  "tool",
+                              "basis":  "Proposed total public saved tool/audit transcript ceiling; compact status output only; no second full runner object print",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "closeout-report-and-status-growth-v1",
+                              "maximumBytes":  65536,
+                              "category":  "closeout",
+                              "basis":  "Proposed combined dated report and whole-file accounting deltas in CURRENT_STATUS, latest-session and M2 plan; not an extra snapshot copy",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "browser-budget-v1-closeout-receipt.json",
+                              "maximumBytes":  4096,
+                              "category":  "receipt",
+                              "basis":  "Same explicit maximum receipt allowance as prior closeout; accounted once",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "Browser.budget-v1.ps1",
+                              "maximumBytes":  32768,
+                              "category":  "future-integration",
+                              "basis":  "Proposed exact-byte allowance, not a measured implementation or executed repair; originals would stay unchanged",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "Write-BoundedEvidence-v1.ps1",
+                              "maximumBytes":  16384,
+                              "category":  "future-integration",
+                              "basis":  "Proposed exact-byte allowance, not a measured implementation or executed repair; originals would stay unchanged",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "Host.budget-v1.mjs",
+                              "maximumBytes":  8192,
+                              "category":  "future-integration",
+                              "basis":  "Proposed exact-byte allowance, not a measured implementation or executed repair; originals would stay unchanged",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "Deadline.budget-v1.cs",
+                              "maximumBytes":  16384,
+                              "category":  "future-integration",
+                              "basis":  "Proposed exact-byte allowance, not a measured implementation or executed repair; originals would stay unchanged",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "Job.budget-v1.cs",
+                              "maximumBytes":  49152,
+                              "category":  "future-integration",
+                              "basis":  "Proposed exact-byte allowance, not a measured implementation or executed repair; originals would stay unchanged",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "cap-policy-v1.json",
+                              "maximumBytes":  8192,
+                              "category":  "future-integration",
+                              "basis":  "Proposed exact-byte allowance, not a measured implementation or executed repair; originals would stay unchanged",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "source-attestation-budget-v1.json",
+                              "maximumBytes":  8192,
+                              "category":  "future-integration",
+                              "basis":  "Proposed exact-byte allowance, not a measured implementation or executed repair; originals would stay unchanged",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "Test-EvidenceCaps-v1.ps1",
+                              "maximumBytes":  16384,
+                              "category":  "future-integration",
+                              "basis":  "Proposed exact-byte allowance, not a measured implementation or executed repair; originals would stay unchanged",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "caps-controls-v1.json",
+                              "maximumBytes":  16384,
+                              "category":  "future-integration",
+                              "basis":  "Proposed exact-byte allowance, not a measured implementation or executed repair; originals would stay unchanged",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "controller-ordinary-budget-v1.js",
+                              "maximumBytes":  24576,
+                              "category":  "future-integration",
+                              "basis":  "Current controller is 19363 bytes; proposed bounded serial export variant allowance, outside existing fixture; no copy created by audit",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "controller-mv3-normal-budget-v1.js",
+                              "maximumBytes":  24576,
+                              "category":  "future-integration",
+                              "basis":  "Current controller is 19363 bytes; proposed bounded serial export variant allowance, outside existing fixture; no copy created by audit",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "controller-mv3-no-rng-budget-v1.js",
+                              "maximumBytes":  24576,
+                              "category":  "future-integration",
+                              "basis":  "Current controller is 19363 bytes; proposed bounded serial export variant allowance, outside existing fixture; no copy created by audit",
+                              "enforcedInCurrentRunner":  false
+                          },
+                          {
+                              "proposedRelativePath":  "controller-mv3-no-wasm-budget-v1.js",
+                              "maximumBytes":  24576,
+                              "category":  "future-integration",
+                              "basis":  "Current controller is 19363 bytes; proposed bounded serial export variant allowance, outside existing fixture; no copy created by audit",
+                              "enforcedInCurrentRunner":  false
+                          }
+                      ],
+    "proposedEnvelopeIncludingReceipt":  3054596,
+    "proposedEnvelopeExcludingReceipt":  3050500,
+    "baselineAdditionalBytesForProposedEnvelope":  1222064,
+    "currentAdditionalBytesBeforeAuditResultForProposedEnvelope":  1231467,
+    "tests":  [
+                  {
+                      "test":  "exact-byte-boundary-and-one-byte-over",
+                      "limit":  262144,
+                      "atLimitAccepted":  true,
+                      "oneByteOverRejected":  true,
+                      "scope":  "dry-run model, not production guard"
+                  },
+                  {
+                      "test":  "exact-byte-boundary-and-one-byte-over",
+                      "limit":  2048,
+                      "atLimitAccepted":  true,
+                      "oneByteOverRejected":  true,
+                      "scope":  "dry-run model, not production guard"
+                  },
+                  {
+                      "test":  "exact-byte-boundary-and-one-byte-over",
+                      "limit":  1024,
+                      "atLimitAccepted":  true,
+                      "oneByteOverRejected":  true,
+                      "scope":  "dry-run model, not production guard"
+                  },
+                  {
+                      "test":  "exact-byte-boundary-and-one-byte-over",
+                      "limit":  4,
+                      "atLimitAccepted":  true,
+                      "oneByteOverRejected":  true,
+                      "scope":  "dry-run model, not production guard"
+                  },
+                  {
+                      "test":  "exact-byte-boundary-and-one-byte-over",
+                      "limit":  65536,
+                      "atLimitAccepted":  true,
+                      "oneByteOverRejected":  true,
+                      "scope":  "dry-run model, not production guard"
+                  },
+                  {
+                      "test":  "exact-byte-boundary-and-one-byte-over",
+                      "limit":  32768,
+                      "atLimitAccepted":  true,
+                      "oneByteOverRejected":  true,
+                      "scope":  "dry-run model, not production guard"
+                  },
+                  {
+                      "test":  "exact-byte-boundary-and-one-byte-over",
+                      "limit":  16384,
+                      "atLimitAccepted":  true,
+                      "oneByteOverRejected":  true,
+                      "scope":  "dry-run model, not production guard"
+                  },
+                  {
+                      "test":  "exact-byte-boundary-and-one-byte-over",
+                      "limit":  4096,
+                      "atLimitAccepted":  true,
+                      "oneByteOverRejected":  true,
+                      "scope":  "dry-run model, not production guard"
+                  },
+                  {
+                      "test":  "exact-byte-boundary-and-one-byte-over",
+                      "limit":  8192,
+                      "atLimitAccepted":  true,
+                      "oneByteOverRejected":  true,
+                      "scope":  "dry-run model, not production guard"
+                  },
+                  {
+                      "test":  "exact-byte-boundary-and-one-byte-over",
+                      "limit":  49152,
+                      "atLimitAccepted":  true,
+                      "oneByteOverRejected":  true,
+                      "scope":  "dry-run model, not production guard"
+                  },
+                  {
+                      "test":  "exact-byte-boundary-and-one-byte-over",
+                      "limit":  24576,
+                      "atLimitAccepted":  true,
+                      "oneByteOverRejected":  true,
+                      "scope":  "dry-run model, not production guard"
+                  },
+                  {
+                      "test":  "actual-runner-json-shape-with-synthetic-failure",
+                      "exactBytes":  262144,
+                      "overBytes":  262145,
+                      "outcome":  "PASS",
+                      "browserObservation":  false
+                  }
+              ],
+    "testsMeaning":  "In-memory allocation/UTF-8 serialization and arithmetic only; caps not implemented, full acceptance not proven",
+    "preservedSourcesSha256":  {
+                                   "browser":  "e5dffbd7695830a128fb4cf6a1d87578790347d64c226d2c01208a20541a82d2",
+                                   "server":  "eaa3081cc350a0cf7a7a248b1562106f9f5c2e497f2382a3892adacd41d0a6b0"
+                               },
+    "unresolved":  [
+                       "Current controller export only checks compact JSON before displaying pretty JSON; actual saved representation is not guarded",
+                       "Current native/bridge/operator lists, exception text, variant-switch count and external captures lack a unified producer byte limit",
+                       "Current host/control/manual writes do not reserve against aggregate budget; File System Access may use a transient copy",
+                       "Current Save omits separately charged 29582 bytes and reserves one file rather than remaining output set",
+                       "Per-file failure after serialization does not guarantee a persistable full cleanup record",
+                       "Proposed finite manifest must be implemented and regression tested before any launch; oversized required evidence means BLOCKED, never truncation or credited success"
+                   ]
+}

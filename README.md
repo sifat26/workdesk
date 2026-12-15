@@ -31,8 +31,9 @@ This kit is the shared source of truth for ChatGPT, GitHub Copilot, Codex, and h
 - Node.js **24.16.0** is pinned in `.node-version`; pnpm **11.7.0** is pinned in `package.json`.
 - Install the pinned tools through your existing version manager. No global tool installation is performed by this repository.
 - Run `pnpm install --frozen-lockfile --ignore-scripts` from the repository root. Keep strict peer/engine checks and lifecycle scripts disabled.
-- The private ESM workspace contains the root, `@workdesk/config`, `@workdesk/shared-schemas`, and `@workdesk/api` projects.
-- `pnpm build` compiles the shared health contract to JavaScript/declarations, then emits the API entry at `apps/api/dist/main.js` using TypeScript.
+- The private ESM workspace contains the root, `@workdesk/config`, `@workdesk/shared-schemas`, `@workdesk/api`, and `@workdesk/web` projects.
+- `pnpm build` compiles the shared health contract to JavaScript/declarations, emits the API entry at `apps/api/dist/main.js` using TypeScript, and builds the Next.js web shell. Set `$env:NEXT_TELEMETRY_DISABLED='1'` in PowerShell before web/Turbo commands.
+- The bounded web shell offers `/` (Overview) and `/sample` (Sample workspace), using only synthetic PUBLIC content. It has no authentication, vault, editing, persistence, sync, or API integration. See the [web shell guide](apps/web/README.md) for package commands and the validation boundary.
 - The API provides loopback-local `GET /api/v1/health/live` (200, exactly `{"status":"ok"}`) and `GET /api/v1/health/ready` (200 `{"status":"ready"}` or 503 `{"status":"not_ready"}`). One Nest-owned pg pool performs bounded readiness; liveness is database-independent. A separate up-only migration command applies the reviewed [P4 metadata SQL](apps/api/migrations/1796544000000_identity_metadata.sql) only in owned disposable tests. No Drizzle/Kit, product endpoints, authentication or encryption is implemented.
 - With **development plus explicit `DOCS_ENABLED=true` only**, local Swagger UI is at `/api/v1/docs` and OpenAPI 3.0 JSON at `/api/v1/openapi.json`, documenting only the implemented health routes. The default is disabled; non-development opt-in fails before listening. Assets are local; YAML/default aliases are absent. Imports, generation and docs requests make no database contact. See [the exact exposure contract](docs/API_SPECIFICATION.md).
 
@@ -48,12 +49,12 @@ From the repository root:
 
 | Command | Coverage |
 | --- | --- |
-| `pnpm format:check` / `pnpm format` | Check/apply formatting to configured code, JSON, and YAML extensions; Markdown is not in this formatter glob. |
+| `pnpm format:check` / `pnpm format` | Check/apply formatting to configured code, CSS, JSON, and YAML extensions; Markdown is not in this formatter glob. |
 | `pnpm lint` | Root/configuration and application TypeScript linting. |
 | `pnpm typecheck:tooling` | Preserved root/configuration `.mjs` check only. |
 | `pnpm typecheck` | Tooling plus workspace checks, including shared contract and API source/tests/TypeScript harness; dependency declarations build first. |
-| `pnpm build` | Shared JavaScript/declarations and runnable API JavaScript. |
-| `pnpm test` | Turbo configuration/API tests, subject to normal task caching. |
+| `pnpm build` | Shared JavaScript/declarations, runnable API JavaScript, and production web shell. |
+| `pnpm test` | Turbo configuration/API/web tests, subject to normal task caching. API/configuration suites include listeners, temporary files, and cleanup; use only permitted subsets when those operations are excluded. |
 | `pnpm exec turbo run test --force` | Execute configuration/API tests, including OpenAPI, migration preflight, HTTP/emitted-entry and platform/owned-process checks; bypass test/build caches. No live database required. Windows: 4 configuration pass; 44 API registered, 41 pass, 3 Linux-only skips. |
 | `pnpm test:db:local` | Build/compile, enforce the approved host-specific local endpoint and pinned image, then execute 28 real PostgreSQL tests (12 pg + 8 synthetic migration + 8 product schema) and 4 cleanup modes across 5 projects. Database acceptance is uncached and missing prerequisites fail. Windows passes; Linux execution is pending. |
 | `pnpm --filter @workdesk/api db:migrate` | Up-only emitted command after build; exercise only through harness-owned tests with independently validated migration URL/ownership. No general development database target is authorized. |

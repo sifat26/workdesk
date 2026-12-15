@@ -1,0 +1,26 @@
+{
+    "files":  [
+                  {
+                      "sha256":  "986c9a3160252b86c5837ea37dacd883507b41ba46733ec962fd0d1100ca35f3",
+                      "name":  "Attest-Integration-v21.ps1",
+                      "bytes":  6010
+                  },
+                  {
+                      "sha256":  "5082c02429a6d671be3dba127a11d24ebdbd1ed6ae06e84c9ce462c67f2e2bea",
+                      "name":  "Build-Integration-v21.ps1",
+                      "bytes":  17586
+                  },
+                  {
+                      "sha256":  "82d6ad97e23b90bbddcb7bf7f3101fce922d3cc18ebe0d02e81105bd7d6887e0",
+                      "name":  "DiagnosticsProjection-v21.ps1",
+                      "bytes":  5403
+                  },
+                  {
+                      "sha256":  "06d807c45bb53d013d506443a8e425fb199f4ed5354dc72349ff5729c0ca5248",
+                      "name":  "Test-Integration-v21.ps1",
+                      "bytes":  18793
+                  }
+              ],
+    "version":  21,
+    "trust":  "Caller-reviewed tooling anchor, independent of generated source manifest"
+}

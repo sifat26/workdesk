@@ -1,0 +1,102 @@
+{
+    "outcome":  "PASS",
+    "derivation":  "Reverse only approved run-ID substitution and compare original hashes",
+    "assets":  [
+                   {
+                       "name":  "worker.js",
+                       "originalSha256":  "e1d0c7f8817889184b8cb05d223d9d9c9e01dc35651a7073a8e9da2b6a894918",
+                       "currentSha256":  "e1d0c7f8817889184b8cb05d223d9d9c9e01dc35651a7073a8e9da2b6a894918",
+                       "changed":  false
+                   },
+                   {
+                       "name":  "worker-no-wasm.js",
+                       "originalSha256":  "7758cb12d5161eb3679675a072a94df6a9a2df0bfb37814aecf04faff5a18f14",
+                       "currentSha256":  "7758cb12d5161eb3679675a072a94df6a9a2df0bfb37814aecf04faff5a18f14",
+                       "changed":  false
+                   },
+                   {
+                       "name":  "worker-no-rng.js",
+                       "originalSha256":  "b2e0be6e64865ef1184cd3441c49663f7bb29db272b134fa3f2bb49e0d5579ce",
+                       "currentSha256":  "b2e0be6e64865ef1184cd3441c49663f7bb29db272b134fa3f2bb49e0d5579ce",
+                       "changed":  false
+                   },
+                   {
+                       "name":  "target.js",
+                       "originalSha256":  "b1ef5d683aac3d501f62f8948ff1f4dddfaa2383f7ecbe5582fb8048804a0091",
+                       "currentSha256":  "b1ef5d683aac3d501f62f8948ff1f4dddfaa2383f7ecbe5582fb8048804a0091",
+                       "changed":  false
+                   },
+                   {
+                       "name":  "target.html",
+                       "originalSha256":  "b54f79fbcf18da6c2ea02c55c6f434353678e7afe1148f3e3a18d9b921712f09",
+                       "currentSha256":  "36a22e417c82239ce5cbfcda11e2d426f5b298fd4c5acfa5be309a1e7df4e8c4",
+                       "changed":  true
+                   },
+                   {
+                       "name":  "style.css",
+                       "originalSha256":  "9a6ba4bdb27ce9b8177c282e073a0a704cc5315af8cb45f4ed917de0f68e0dac",
+                       "currentSha256":  "9a6ba4bdb27ce9b8177c282e073a0a704cc5315af8cb45f4ed917de0f68e0dac",
+                       "changed":  false
+                   },
+                   {
+                       "name":  "page.js",
+                       "originalSha256":  "3782bbb9f6b5181e56a0509a090eb775774a2f94312a7acb555cfe1d5b759f6a",
+                       "currentSha256":  "6459d547109f0fb04355605fb219e6d8449b2ac5f51a32d2d11e0c19cb6c6411",
+                       "changed":  true
+                   },
+                   {
+                       "name":  "page.html",
+                       "originalSha256":  "360ec4ca61ac0a7417492670f4ef4ab46a320e360f2a928f9cae0c6a4c5631ba",
+                       "currentSha256":  "afa4a1e8a8dff91e86baf6a2cf615d3323ac513ad0278451141d5432684a9666",
+                       "changed":  true
+                   },
+                   {
+                       "name":  "no-wasm.js",
+                       "originalSha256":  "39ae9c4260ff01a707d978e2cb12d55a454fd8c0a75747445590c5b4921847a7",
+                       "currentSha256":  "39ae9c4260ff01a707d978e2cb12d55a454fd8c0a75747445590c5b4921847a7",
+                       "changed":  false
+                   },
+                   {
+                       "name":  "no-wasm.html",
+                       "originalSha256":  "35a3b3e5446e8c6d4141fdabe245556ea7cb6667f888677d664b7e80edd16dd6",
+                       "currentSha256":  "e7f61d85a7f7c05062895419fe935ef9ba916d4cc2efed77aca38d7c6af3784e",
+                       "changed":  true
+                   },
+                   {
+                       "name":  "no-rng.js",
+                       "originalSha256":  "a8cb74133d4432a096d0d3c8ce9ea74306769a9411f3ea394eeaa46395d313c4",
+                       "currentSha256":  "a8cb74133d4432a096d0d3c8ce9ea74306769a9411f3ea394eeaa46395d313c4",
+                       "changed":  false
+                   },
+                   {
+                       "name":  "no-rng.html",
+                       "originalSha256":  "5e244c406845b5c9497f9ae68ca68cb1da0d1db53b27284759fd7468b094f2e4",
+                       "currentSha256":  "989c861edea4b4fb05793b5fa711748d7110a9f053e148d0cd790312c87b2fdd",
+                       "changed":  true
+                   }
+               ],
+    "sources":  [
+                    {
+                        "name":  "asset-manifest.fixed-v1.json",
+                        "sha256":  "498a5a5d22318101158118c7e421506fc024a7c86881b271970b0493fa5126eb",
+                        "bytes":  1068
+                    },
+                    {
+                        "name":  "server.fixed-v1.mjs",
+                        "sha256":  "eaa3081cc350a0cf7a7a248b1562106f9f5c2e497f2382a3892adacd41d0a6b0",
+                        "bytes":  5062
+                    },
+                    {
+                        "name":  "Browser.host-fixed-review-v2.ps1",
+                        "sha256":  "fc13cdd99a6c9d42b31cf59482406d40cd666a8325053ff2df9afc3a12e4b2c5",
+                        "bytes":  18533
+                    },
+                    {
+                        "name":  "Assert-HostReady-v1.ps1",
+                        "sha256":  "2d4800740af91e34eb5a48c7a92a239153720c558315a2c1991103fcaa848752",
+                        "bytes":  1224
+                    }
+                ],
+    "browserExecuted":  false,
+    "fixtureChanged":  false
+}

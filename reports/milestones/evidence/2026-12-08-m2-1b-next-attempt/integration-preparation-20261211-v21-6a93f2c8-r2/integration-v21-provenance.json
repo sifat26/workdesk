@@ -1,0 +1,25 @@
+{
+    "remainingGap":  "Dynamic Host/control/native/preflight transformed byte materialization and full semantic closure still require static review.",
+    "toolingSha256":  "d977a3254e90e6d40c033bd33c992c8000ba83d79ddb968fdc272d75e724a0fb",
+    "manifestSha256":  "b7ab03a51c25a797bc8329eba4e1e7a04041f2de99fb6daa3e3706804b50c6e0",
+    "runnableCandidate":  false,
+    "fullSourceAttestation":  false,
+    "state":  "INTEGRATION_PENDING",
+    "baselineSha256":  "3a9e4b6fd1ec67af21fe177b5e5ec97f2077c62799b44db2051235381062890e",
+    "runtimeAuthorized":  false,
+    "generated":  [
+                      "Classify.integrated-v21.pending.txt",
+                      "browser104-v21-selection.json",
+                      "Runtime104-v21.ps1",
+                      "ControlRouting-v21.ps1",
+                      "WriterRuntime-v21.ps1",
+                      "WriterBindings-v21.ps1",
+                      "SupervisorCleanup-v21.ps1",
+                      "Deadline104-v21.ps1",
+                      "Verify-Workspace-v21.pending.txt",
+                      "Preflight-Browser104-v21.ps1",
+                      "Host.browser104-v21.mjs",
+                      "Browser104-v21.pending.txt",
+                      "integration-v21-sources.json"
+                  ]
+}

@@ -1,0 +1,6 @@
+{
+    "outcome":  "FAIL",
+    "caseId":  "setup",
+    "failureType":  "System.Management.Automation.ItemNotFoundException",
+    "passed":  0
+}

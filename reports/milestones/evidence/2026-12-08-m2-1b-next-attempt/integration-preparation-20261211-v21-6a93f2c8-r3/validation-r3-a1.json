@@ -1,0 +1,221 @@
+{
+    "outcome":  "PASS",
+    "checks":  [
+                   {
+                       "result":  "PASS",
+                       "name":  "exact-source-bytes-and-declared-graph"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "eleven-finite-transformations-recomputed"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "changed-transformed-bytes"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "omitted-transformation"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "changed-transform-binding"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "tooling-byte-tamper-model"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "all-selected-powershell-parse"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "guard-order-selection-and-bindings"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "guard-changed"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "parameter-default-effect"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "manifest-mutation"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "wrong-length"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "wrong-hash"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "missing-node"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "unexpected-node"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "duplicate-path"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "case-alias"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "traversal"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "rooted-escape"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "ads"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "unexpected-edge"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "changed-budget"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "runtime-authorization"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "tampered-source-before-effects"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "missing-source-before-effects"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "ancestor-reparse-model"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "ownership-parent-signature-acceptance-cleanup-gates-preserved"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "clean-helper"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "signed-console-earlier-parent-unassigned"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "invalid-signature-status"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "bad-signer"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "missing-console-parent"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "ambiguous-console-parent"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "newer-console-parent"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "unknown-owned-privacy"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "unknown-missing-parent"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "unknown-ambiguous-parent"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "unknown-newer-parent"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "early-classification-throw"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "bounded-unmatched"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "bounded-console"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "copy-failure-preserves-primary"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "helper-argument-rejection"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "chrome-unassigned-root"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "chrome-parent-rejection"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "byte-boundary-plus-one"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "actual-writer-serialization-stop-failure-and-exact-maximum"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "whole-result-utf8-escaping-failure-and-limit-boundaries"
+                   },
+                   {
+                       "result":  "PASS",
+                       "name":  "all-slots-and-receipt-within-inherited-envelope"
+                   }
+               ],
+    "passed":  49,
+    "nodes":  114,
+    "edges":  133,
+    "stressSerializedBytes":  119568,
+    "exactSchemaMaximumBytes":  119568,
+    "memberBytes":  217,
+    "analyticCeilingBytes":  182272,
+    "resultLimit":  262144,
+    "envelope":  2784260,
+    "receipt":  4096,
+    "runtimeAuthorized":  false,
+    "runnableCandidate":  false,
+    "fullSourceAttestation":  false,
+    "nativeBrowser":  "NOT RUN",
+    "reparseTest":  "model only",
+    "dynamicTransforms":  "11 finite transformations recomputed; semantic closure audit PENDING",
+    "productTests":  "NOT RUN",
+    "lint":  "NOT RUN",
+    "typecheck":  "NOT RUN",
+    "productBuild":  "NOT RUN"
+}

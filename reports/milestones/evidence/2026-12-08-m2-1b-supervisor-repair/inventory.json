@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "date": "2026-12-08",
+  "purpose": "Supervisor repair evidence; inventory excludes itself",
+  "finalCandidate": "Browser.repaired-review-v3.ps1",
+  "finalControl": "controls-final.json",
+  "files": [
+    {
+      "name": "Browser.repaired-review-v2.ps1",
+      "bytes": 18147,
+      "sha256": "a0ac31a219296795044a221d793bd9e9b954614500d02c08fde61fd6d9df6247"
+    },
+    {
+      "name": "Browser.repaired-review-v3.ps1",
+      "bytes": 18147,
+      "sha256": "79809cdde4f4348d773e2b2800f3cadcaf5f08cb5d20829aff147bd03f09caa9"
+    },
+    {
+      "name": "Browser.repaired-review.ps1",
+      "bytes": 18087,
+      "sha256": "9fa0e131efe8ef3a8541868941d218b551174a6b714389732408263a99655d78"
+    },
+    {
+      "name": "controls-final.json",
+      "bytes": 4696,
+      "sha256": "2b8fb680cc81fcd4f228bd25c3fc4ade9b079fc039ce5bd4da73fb9e13a49bdb"
+    },
+    {
+      "name": "controls-final.raw.txt",
+      "bytes": 3607,
+      "sha256": "e865aa5b9873d55eb8d86e2cdaf517690fb621135485c5be2ff10b41addb7fcf"
+    },
+    {
+      "name": "controls-v1.json",
+      "bytes": 3591,
+      "sha256": "6a14deac923e2c9f4446acb67cbe38276353500470efe1412398917be8c63656"
+    },
+    {
+      "name": "controls-v1.raw.txt",
+      "bytes": 2722,
+      "sha256": "4cf3ac9f56fcd87b34c7380bc326dbb7a4fd3edcb21985313461e1f2c54bc3eb"
+    },
+    {
+      "name": "controls-v2.json",
+      "bytes": 4589,
+      "sha256": "60ad9f20e7c35b9004c2bc7b55563ce95461c3f3a4d617953dc17a24f4ea2386"
+    },
+    {
+      "name": "controls-v2.raw.txt",
+      "bytes": 3506,
+      "sha256": "b41bfe2370ad83e7a12d8c7e95d8b7f7bf93944af942ef21e89d5b3e1ad527f2"
+    },
+    {
+      "name": "Job.baseline.cs",
+      "bytes": 32287,
+      "sha256": "7f460de72ae79316f3d42060cff41d94c61d260a7b373cac2d73fc63227ebc08"
+    },
+    {
+      "name": "Job.repaired.cs",
+      "bytes": 33444,
+      "sha256": "ca73f02b033066b05b4eeceded3d6acb51df84227a1b52e7281c310fd5dd8a04"
+    },
+    {
+      "name": "NativeControls.cs",
+      "bytes": 2249,
+      "sha256": "1a53800b49c3dcc84a81715c4bccd55c666fc68bd8287ea26cc389653f707ec6"
+    },
+    {
+      "name": "Repair-Native.ps1",
+      "bytes": 2352,
+      "sha256": "fb650ed25117f63d5c5cdd138302cbb7257d46199ccad5b99b368ec95270b416"
+    },
+    {
+      "name": "Repair-Supervisor.ps1",
+      "bytes": 3511,
+      "sha256": "d254f609af801d217780cb4a130d71ded789b4b7d79796de055212ad6cac3d9d"
+    },
+    {
+      "name": "SupervisorCleanup.ps1",
+      "bytes": 4834,
+      "sha256": "edf1504dfa4d93a820a94924ab118f38bd4be8eef3ac6f8479dac8b98855e7f4"
+    },
+    {
+      "name": "Test-Supervisor.ps1",
+      "bytes": 8750,
+      "sha256": "f02d3fcd092129d157422b897757a58babd1d1398f33fab916729d037491c2a9"
+    }
+  ]
+}

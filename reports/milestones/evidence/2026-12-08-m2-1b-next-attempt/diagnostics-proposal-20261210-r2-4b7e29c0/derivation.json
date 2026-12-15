@@ -1,0 +1,19 @@
+{
+    "fullSourceAttestation":  false,
+    "originalHashes":  [
+                           "3A74CACB2F734F24E372FCC8747868CAD4B4F3E5FA89338BEFCD83075F57FCF9",
+                           "A504B95A731BE77F8CE54CA192C2B718B807934F24CCB12420F0F591D88FC212"
+                       ],
+    "derived":  [
+                    {
+                        "sha256":  "1D64BE41A72E8509085F4B7B786D92BDA4CEF3AFEC043BACC9E6904E68B9A7FB",
+                        "name":  "Classify.v2.pending.txt"
+                    },
+                    {
+                        "sha256":  "EB0D61AC4265F0A57177CCD8A023657786F924A6A42A2FC42365F905837EBDDA",
+                        "name":  "Browser.v2.pending.txt"
+                    }
+                ],
+    "runnableCandidate":  false,
+    "state":  "INTEGRATION_PENDING"
+}

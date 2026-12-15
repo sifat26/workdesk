@@ -1,0 +1,45 @@
+{
+  "mode": "bootstrap-route-control-v16",
+  "hostFile": "Host.browser104-v11.mjs",
+  "port": 14795,
+  "checks": [
+    {
+      "name": "B1-ordinary-accepted",
+      "result": "PASS",
+      "detail": "status=200 endpoint=http://127.0.0.1:14795/ acao=http://127.0.0.1:14795 tokenMatchesIssued=true runIdOk=true"
+    },
+    {
+      "name": "B2-replay-refused",
+      "result": "PASS",
+      "detail": "status=409 (expect 409)"
+    },
+    {
+      "name": "B3-foreign-origin-refused",
+      "result": "PASS",
+      "detail": "status=403 (expect 403)"
+    },
+    {
+      "name": "B4-non-post-refused",
+      "result": "PASS",
+      "detail": "status=403 (expect 403)"
+    },
+    {
+      "name": "B5-body-refused",
+      "result": "PASS",
+      "detail": "status=403 (expect 403)"
+    },
+    {
+      "name": "B6-unverified-extension-refused",
+      "result": "PASS",
+      "detail": "status=403 (expect 403, no capability)"
+    }
+  ],
+  "cleanup": "VERIFIED",
+  "hostStarted": true,
+  "hostPid": 15444,
+  "tokenRoundTripped": true,
+  "outcome": "BOOTSTRAP-ASSERTIONS-PASS",
+  "failedChecks": [],
+  "childExit": null,
+  "portFreeAfter": true
+}

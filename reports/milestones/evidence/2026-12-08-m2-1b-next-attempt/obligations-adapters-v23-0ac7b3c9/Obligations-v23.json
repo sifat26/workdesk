@@ -1,0 +1,137 @@
+[
+  {
+    "id": "ob-01",
+    "source": "preparation|DiagnosticsProjection-v21.ps1:6",
+    "expr": "$Value.PSObject.Properties[$Name]",
+    "category": "REFLECTION_GETTER",
+    "property": "PRE_ALLOC_BOUNDED",
+    "checkable": "Convert-DiagnosticMember21 accesses only 12 fixed property names; $Limit=128 for arrays; output bounded by Convert-IntegrationResult21 record caps. Arbitrary input strings excluded from result projection.",
+    "reason": "Getters/iterators invoked during bounded fixed-schema projection; output capped by 128/32 record limits per collection."
+  },
+  {
+    "id": "ob-02",
+    "source": "evidence|NativeBindings-v5.cs:13,19",
+    "expr": "GetMethod('Force') / GetMethod('Write') / Invoke",
+    "category": "REFLECTION_GETTER",
+    "property": "FIXED_ALLOWLIST",
+    "checkable": "Only fixed string literals 'Force', 'Write', 'Stop' appear as GetMethod targets. No computed method names.",
+    "reason": "Fixed allowlist of method names. Receiver types limited to owned Job/Broker. Static analysis: no GetMethod target is derived from external input."
+  },
+  {
+    "id": "ob-03",
+    "source": "evidence|CapturePipe-v5.cs:54,62",
+    "expr": "GetMethod('Write') / GetMethod('Stop') / Invoke",
+    "category": "REFLECTION_GETTER",
+    "property": "FIXED_ALLOWLIST",
+    "checkable": "Only fixed 'Write' and 'Stop' on captured Broker. Name/byte inputs are bounds-checked (name≤128 UTF-8 bytes; payload≤1,048,576 bytes) before reflection call.",
+    "reason": "Name and byte inputs are pre-validated; reflection targets are fixed. Cap of 1,048,576 bytes per retained pipe."
+  },
+  {
+    "id": "ob-04",
+    "source": "preparation|Preflight-Browser104-v21.ps1:18,23,54",
+    "expr": "Get-Item, FileAttributes, EnumerateFileSystemEntries, $source variable in scriptblock",
+    "category": "GENERATED_MUTABLE",
+    "property": "REJECT_UNPROVED",
+    "checkable": "NOT_PROVABLE statically. Filesystem enumeration depends on mutable runtime state. Scriptblock source depends on $source variable from outer scope.",
+    "reason": "Generated evaluator uses mutable manifest-directed read of filesystem state and dynamic scriptblock source. Static proof requires runtime-free source enumeration and fixed snapshot."
+  },
+  {
+    "id": "ob-05",
+    "source": "evidence|RawAccounting-v5.cs:25",
+    "expr": "File.GetAttributes / Directory.EnumerateFileSystemEntries / Measure()",
+    "category": "GENERATED_MUTABLE",
+    "property": "REJECT_UNPROVED",
+    "checkable": "NOT_PROVABLE statically. Runtime filesystem enumeration depends on mutable external state (current tree, session history, temp directories).",
+    "reason": "Mutable filesystem enumeration. Static proof requires runtime-free source enumeration. $Measure() uses mutable global state."
+  },
+  {
+    "id": "ob-06",
+    "source": "preparation|Host.browser104-v21.mjs:4-6",
+    "expr": "import { readFileSync } from 'node:fs'; import { pathToFileURL } from 'node:url'",
+    "category": "STATIC_IMPORT",
+    "property": "REJECT_UNPROVED",
+    "checkable": "NOT_PROVABLE statically. Module resolution depends on runtime node_modules paths. Bundled worker/extension/WASM semantics are unresolved.",
+    "reason": "Static import of node:fs, node:url. Full semantic closure requires runtime module resolution and bundled worker/extension WASM behavior."
+  },
+  {
+    "id": "ob-07",
+    "source": "preparation|Host.browser104-v21.mjs:41",
+    "expr": "await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'))",
+    "category": "STATIC_IMPORT",
+    "property": "REJECT_UNPROVED",
+    "checkable": "NOT_PROVABLE statically. Transformed source evaluated at runtime via data-URL import. Full semantic closure requires the transformed JS source semantics.",
+    "reason": "Data-URL import evaluates transformed host source text. Full semantic closure requires the transformed JS receiver semantics."
+  },
+  {
+    "id": "ob-08",
+    "source": "preparation|Host.control-v9.mjs:4-6; 19; 107",
+    "expr": "import static / process.env / JSON.parse / JSON.stringify(value)",
+    "category": "STATIC_IMPORT",
+    "property": "REJECT_UNPROVED",
+    "checkable": "NOT_PROVABLE statically for env access and imports. PRE_ALLOC_BOUNDED for JSON.stringify(value) where value is internal publish frame.",
+    "reason": "Static imports depend on runtime module resolution. process.env is mutable platform state. Stringify at line 19 is bounded by slot (1024/65536 bytes)."
+  },
+  {
+    "id": "ob-09",
+    "source": "evidence|ControlTransport-v9.mjs:29,45",
+    "expr": "socket.write(frame) / response.end()",
+    "category": "WRITE_BEFORE_BOUNDS",
+    "property": "REJECT_UNPROVED",
+    "checkable": "NOT_PROVABLE statically. Transitive effect sinks without own primary diagnostic family rows. Oracle explicitly marks as unresolved.",
+    "reason": "Native control socket writes and HTTP response completion are transitive effect sinks. No own primary diagnostic family row among 27 families."
+  },
+  {
+    "id": "ob-10",
+    "source": "evidence|BrowserControl-v8.mjs:30",
+    "expr": "throw new Error(reason)",
+    "category": "WRITE_BEFORE_BOUNDS",
+    "property": "REJECT_UNPROVED",
+    "checkable": "NOT_PROVABLE statically. Arbitrary reason string exported as browser exception. No own primary diagnostic family. Explicitly unresolved by oracle.",
+    "reason": "Arbitrary reason string exported as browser exception. No own primary diagnostic family. Oracle verdict: ARBITRARY_REASON_AND_BROWSER_EXCEPTION_EXPORT_UNRESOLVED."
+  },
+  {
+    "id": "ob-11",
+    "source": "evidence|OutputBroker-integrated-v6.cs:112,155,177,191-192",
+    "expr": "input.Clone() before slot check; public Stop(reason); byte[] bytes=(byte[])input.Clone()",
+    "category": "SERIALIZE_BEFORE_BOUNDS",
+    "property": "PRE_ALLOC_BOUNDED",
+    "checkable": "Clone occurs after null check but before slot verification. Byte cap (2,048 / 262,144 / 1,048,576 depending on slot) enforced after Clone. Emergency slot 16,384 bytes fixed.",
+    "reason": "Pre-allocation clone before slot check; cap enforced per slot allowlist. Emergency slot fixed. Proven by static analysis of Commit path."
+  },
+  {
+    "id": "ob-12",
+    "source": "preparation|WriterBindings-v21.ps1:34,54-56",
+    "expr": "ConvertTo-Json on arbitrary $Value / generic JSON before broker limits",
+    "category": "SERIALIZE_BEFORE_BOUNDS",
+    "property": "PRE_ALLOC_BOUNDED",
+    "checkable": "Result files use Convert-IntegrationJsonBytes21 (cap 262,144 bytes) with 126-byte fixed fallback. Broker.Write / WriteClosure enforces slot limits. Error paths preserve primary failure.",
+    "reason": "Convert-IntegrationJsonBytes21 proven cap (182,272 < 262,144) for successful projection. Broker enforces slot limits. Fallback is 126 bytes fixed."
+  },
+  {
+    "id": "ob-13",
+    "source": "preparation|Browser104-v21.pending.txt:77-78",
+    "expr": "$job.Observe() member/event checks post-$job.Observe",
+    "category": "EVENT_ACCUMULATION",
+    "property": "REJECT_UNPROVED",
+    "checkable": "NOT_PROVABLE statically. Observe accumulates Members/Events; 128/2,048 post-checks cannot establish pre-allocation maxima without runtime profiling.",
+    "reason": "Member/event accumulation depends on runtime observe behavior. Post-Observe checks (128/2,048) do not bound the accumulation itself. No pre-allocation proof."
+  },
+  {
+    "id": "ob-14",
+    "source": "evidence|runner-0af24d4f...\\Job.error5-diagnostic-v1.cs:118,236,288,297,367-374",
+    "expr": "Events.Add / Members.Add / SecondaryErrors / Failure string accumulation",
+    "category": "EVENT_ACCUMULATION",
+    "property": "REJECT_UNPROVED",
+    "checkable": "NOT_PROVABLE statically. Each retained pipe has a 1,048,576-byte cap; 32-process limit bounds simultaneous accumulation. Full exception strings lack complete producer bounds.",
+    "reason": "Events and historical members accumulate. 1,048,576 cap per retained pipe. 32-process simultaneous limit does not bound historical churn. Full exception strings unproven."
+  },
+  {
+    "id": "ob-15",
+    "source": "evidence|runner-0af24d4f...\\Operator.cs:23; Deadline.integrated-v5.cs:53-54,152-154,225",
+    "expr": "Operator status (2,048 UTF-16 units); exception accumulation; bridge event count",
+    "category": "EVENT_ACCUMULATION",
+    "property": "PRE_ALLOC_BOUNDED",
+    "checkable": "Operator status capped at 2,048 UTF-16 code units. Control bytes cap at 2,048. Bridge event count checked before insertion. Evidence capped at 262,144.",
+    "reason": "Fixed cap on Operator status (2,048 UTF-16). Control capped at 2,048. Evidence capped at 262,144. Secondary exception accumulation not individually bounded."
+  }
+]

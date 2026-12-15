@@ -1,0 +1,14 @@
+param($State,$Ledger)
+throw 'Integration pending: execution prohibited'
+$ErrorActionPreference='Stop'
+$runtimeAuthorized=$false;$runnableCandidate=$false;$fullSourceAttestation=$false;$allDiagnosticSinksBounded=$false
+$attestor=Join-Path $PSScriptRoot 'Attest-Finite-v28.ps1'
+if((Get-FileHash -LiteralPath $attestor).Hash.ToLowerInvariant() -cne '246fd6df4bd3aa6e6d5e318d28ad544c898f3b0886da89cbec3760e05bb24bef'){throw 'attestor-pin28'}
+. $attestor
+$authority=[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Authority-v28.json'))
+$slice=[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'FiniteSlice-v28.ps1'))
+$bound=Assert-FiniteGraph28 -SliceText $slice -AuthorityText $authority -AuthorityPin 'c3f71a3bed6872da9a5674a7ebcfcf7bfe12f85b4839ab44c1dd587ff42812e1' -RequireFull
+# Unreachable while inherited obligations remain rejected. The candidate itself
+# is never evaluated, including as a guard test.
+. (Join-Path $PSScriptRoot 'FiniteSlice-v28.ps1')
+New-BoundedEmission26 $State $Ledger

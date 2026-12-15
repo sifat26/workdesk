@@ -1,0 +1,39 @@
+{
+  "version": 29,
+  "scope": "Standalone diagnostic failure route; inherited runtime receiver not replaced",
+  "sources": [
+    {
+      "path": "../integration-preparation-20261211-v21-6a93f2c8-r3/WriterBindings-v21.ps1",
+      "sha256": "0222e5d2dd489b5825e14665ca603872f938a347e854fffaba644f41a865e9fd",
+      "anchors": ["function Write-WriterJsonV5", "catch {$Broker.Stop('serialization');throw}"]
+    },
+    {
+      "path": "../OutputBroker-integrated-v6.cs",
+      "sha256": "1dc0ec4430ad315a081d8dea73857afad0f39af8e027561b2e3289f4429b3a10",
+      "anchors": ["byte[] bytes=(byte[])input.Clone();", "public void Stop(string category)"]
+    },
+    {
+      "path": "../guarded-integration-v28-20261212-a1/FiniteSlice-v28.ps1",
+      "sha256": "8b974efadd59c005ad10b4d4801f630d04c54eba1ce405669dc233f267df3ce1",
+      "anchors": ["function Get-ValidatedState26", "function Convert-BoundedJson26", "function Get-BoundedFallback26"]
+    },
+    {
+      "path": "DiagnosticWriter-v29.ps1",
+      "sha256": "ea493a32bf972035f659a829fbfb1bffa8cca56ce94a967f807adb409441ab07",
+      "anchors": ["class DiagnosticSink29", "function Write-DiagnosticFailure29", "$PSCmdlet.ThrowTerminatingError($Primary)"]
+    }
+  ],
+  "producer": "Trusted caller supplies caught ErrorRecord and exact 12-slot object[] state; state slots use the pinned Get-ValidatedState26 contract. Primary-presence is forced true on a copied valid state.",
+  "receiver": "Exact DiagnosticSink29 instance owned by caller; synchronous, sequential, single attempt; no hostile receiver mutation or concurrency",
+  "reservation": "Charge 1024 ordinary and 126 cleanup bytes before validation/projection/encoding; no refund; 65536 ordinary and 16384 cleanup logical ceilings",
+  "dispatch": "Pinned Get-ValidatedState26 -> Convert-BoundedJson26 or Get-BoundedFallback26 -> DiagnosticSink29.Commit; finally Stop then Cleanup; ThrowTerminatingError receives retained primary",
+  "callbackTrust": "Stop/Cleanup scriptblocks are trusted synchronous owner code. Their own allocations, side effects, output volume, reentrancy and runtime effects are outside the local payload bound.",
+  "primary": "Exact incoming ErrorRecord retained in memory. Outgoing ErrorRecord may be a PowerShell wrapper; exception reference, error ID, category and target preserved. Stack/invocation identity not claimed.",
+  "serializedTiming": "Diagnostic bytes capture state before callbacks. Final Stop/Cleanup failure flags and state updates remain in the sink; bytes are not a final cleanup receipt.",
+  "obligations": {"ob-01": "Finite primitive producer only; inherited property bag mapping unproved", "ob-11": "Local reservation and check-before-copy only; inherited broker unproved", "ob-12": "Local failure retention tested; inherited writer and callback transitive effects unproved"},
+  "historicalIds": "ob-01 through ob-15 remain REJECT_UNPROVED",
+  "fullSourceAttestation": false,
+  "allDiagnosticSinksBounded": false,
+  "runtimeAuthorized": false,
+  "runnableCandidate": false
+}

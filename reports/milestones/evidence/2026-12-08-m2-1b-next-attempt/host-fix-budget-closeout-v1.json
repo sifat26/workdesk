@@ -1,0 +1,29 @@
+{
+  "outcome": "PASS",
+  "measuredAt": "2026-12-08T22:42:42.5590177+06:00",
+  "aggregateRawBeforeReceiptBytes": 93361331,
+  "recordedMissingBytesIncluded": 373128,
+  "missingContentsRecovered": false,
+  "reserveBytes": 5242880,
+  "ownReceiptAllowanceBytes": 16384,
+  "projectedUpperBoundBytes": 98620595,
+  "capBytes": 100663296,
+  "remainingBeyondReservationsBytes": 2042701,
+  "ownBytes": "Measurement precedes receipt; own bytes bounded by the 16384-byte allowance.",
+  "helper": "Measure-Budget96-v3.ps1",
+  "helperSha256": "87159abc5f73e3f034dca5ef4f192559d8d166249d14f583e6476e2337388f37",
+  "originalDiagnostic": {"exitCode":1,"error":"retained-static-hash","cleanup":"VERIFIED"},
+  "fixedDiagnostic": {"exitCode":0,"httpStatus":200,"readinessMilliseconds":118,"cleanup":"VERIFIED"},
+  "freshClosureAt": "2026-12-08T22:41:02.3336270+06:00",
+  "freshIdentityStates": [
+    {"pid":16108,"creation":"134412214546404503","state":"historical-identity-exited-pid-absent"},
+    {"pid":25292,"creation":"134412214546738651","state":"different-reused-pid-identity"},
+    {"pid":24536,"creation":"134412215828010421","state":"historical-identity-exited-pid-absent"},
+    {"pid":18352,"creation":"134412215828214572","state":"historical-identity-exited-pid-absent"}
+  ],
+  "freshRootReferences": 0,
+  "testOwnedListenersRemaining": 0,
+  "browser": "NOT RUN",
+  "mainTestsLintTypecheckBuildDatabase": "NOT RUN",
+  "newRootOrRun": false
+}

@@ -1,0 +1,1 @@
+{"pid":24740,"closed":true,"requests":[{"method":"HEAD","path":"/page.html","status":200},{"method":"HEAD","path":"/page.html","status":200},{"method":"GET","path":"/page.html","status":200},{"method":"GET","path":"/style.css","status":200},{"method":"GET","path":"/page.js","status":200}]}

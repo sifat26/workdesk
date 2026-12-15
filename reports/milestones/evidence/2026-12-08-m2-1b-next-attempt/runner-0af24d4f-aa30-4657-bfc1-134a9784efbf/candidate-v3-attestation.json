@@ -1,0 +1,78 @@
+{
+    "runId":  "0af24d4f-aa30-4657-bfc1-134a9784efbf",
+    "root":  "C:\\Users\\sifat\\AppData\\Local\\Temp\\workdesk-m2-1b-browser-0af24d4f-aa30-4657-bfc1-134a9784efbf",
+    "control":  "G:\\WorkDesk_Project\\reports\\milestones\\evidence\\2026-12-08-m2-1b-next-attempt\\runner-0af24d4f-aa30-4657-bfc1-134a9784efbf\\control-candidate-v3",
+    "historicalArmedSha256":  "aee40a852d15b4034381050a582a343d38653f2576048dcd372701eeb231e4b9",
+    "sources":  [
+                    {
+                        "name":  "server.fixed-v1.mjs",
+                        "bytes":  5062,
+                        "sha256":  "eaa3081cc350a0cf7a7a248b1562106f9f5c2e497f2382a3892adacd41d0a6b0"
+                    },
+                    {
+                        "name":  "asset-manifest.fixed-v1.json",
+                        "bytes":  1068,
+                        "sha256":  "498a5a5d22318101158118c7e421506fc024a7c86881b271970b0493fa5126eb"
+                    },
+                    {
+                        "name":  "Assert-HostReady-v1.ps1",
+                        "bytes":  1224,
+                        "sha256":  "2d4800740af91e34eb5a48c7a92a239153720c558315a2c1991103fcaa848752"
+                    },
+                    {
+                        "name":  "SupervisorCleanup.repair-v1.ps1",
+                        "bytes":  4834,
+                        "sha256":  "edf1504dfa4d93a820a94924ab118f38bd4be8eef3ac6f8479dac8b98855e7f4"
+                    },
+                    {
+                        "name":  "Job.repaired.cs",
+                        "bytes":  33444,
+                        "sha256":  "ca73f02b033066b05b4eeceded3d6acb51df84227a1b52e7281c310fd5dd8a04"
+                    },
+                    {
+                        "name":  "Deadline.cs",
+                        "bytes":  13781,
+                        "sha256":  "5dc50ab9499949202b2ce735bf99672abddec10efea609f727ff4507f4dfdbdf"
+                    },
+                    {
+                        "name":  "Operator.cs",
+                        "bytes":  5596,
+                        "sha256":  "47d1a0ba30f719e85718cd2130bb10c15f04faa0df88393685d9690dc38d7573"
+                    },
+                    {
+                        "name":  "SocketOwnership.cs",
+                        "bytes":  2659,
+                        "sha256":  "4c42223953728f2a56a3db372d91a819e4abd84d4e43b769c6ef63a8fbc2c875"
+                    },
+                    {
+                        "name":  "Verify-Workspace.candidate-v3.ps1",
+                        "bytes":  6505,
+                        "sha256":  "d99ff5fa08503183fa64e21c22542e862500c31e0fbf2552e0cfb82ef6e3fa2d"
+                    },
+                    {
+                        "name":  "WorkspaceManifest.json",
+                        "bytes":  18530,
+                        "sha256":  "5c63b249fe244fb2d49e777fc44de44e6aa78eaa4ea961e9871830a6b29a02cc"
+                    },
+                    {
+                        "name":  "ReadOnlyProcess.cs",
+                        "bytes":  5940,
+                        "sha256":  "69bd2fd74f7fe011c247411aae775dfbecde4cf0c2dce5522c0909eb9e26d013"
+                    },
+                    {
+                        "name":  "NoFollow.cs",
+                        "bytes":  5262,
+                        "sha256":  "41b92f9b44001d82ff8c26ec0024aa288fea4694803d5ace23dd392a7f0cc441"
+                    },
+                    {
+                        "name":  "CandidateGuard-v3.ps1",
+                        "bytes":  2160,
+                        "sha256":  "1d81e5e8467f6661164c7583051b8523ce0c5c64d4887ef37998b31a782180ba"
+                    },
+                    {
+                        "name":  "Browser.candidate-v3.ps1",
+                        "bytes":  24050,
+                        "sha256":  "e5dffbd7695830a128fb4cf6a1d87578790347d64c226d2c01208a20541a82d2"
+                    }
+                ]
+}

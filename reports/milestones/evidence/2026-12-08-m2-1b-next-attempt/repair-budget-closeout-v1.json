@@ -1,0 +1,38 @@
+{
+  "outcome": "PASS",
+  "measuredAt": "2026-12-08T21:37:11.9851055+06:00",
+  "runId": "0af24d4f-aa30-4657-bfc1-134a9784efbf",
+  "accounting": "aggregate raw; duplicate copies counted separately",
+  "scanner": "Measure-Budget96-v2.ps1",
+  "scannerSha256": "3aa78fc333c8e3ed376a0cc540402f187b9353915a9217551fe3caa7316c9f24",
+  "scannerBytesBeforeReceipt": 93194073,
+  "additionalSavedToolOutput": {
+    "path": "C:\\Users\\sifat\\AppData\\Local\\Temp\\1796743849171-copilot-tool-output-8148-7bc2cd14-7002-40b0-aeca-988f465a7ea0.txt",
+    "bytes": 25446,
+    "sha256": "3847cbb3a6c36038a2d71f13edbdac9742435ec8055e0ce73c6da91b058ca389"
+  },
+  "aggregateBeforeReceiptBytes": 93219519,
+  "runtimeCleanupReportingReserveBytes": 5242880,
+  "receiptAndFinalAddendumAllowanceBytes": 16384,
+  "projectedUpperBoundBytes": 98478783,
+  "capBytes": 100663296,
+  "remainingBeyondReservationsBytes": 2184513,
+  "includesOwnBytes": "Measured before this receipt; its bytes and any final addendum are bounded together by the 16384-byte allowance.",
+  "priorTotalsReconciliation": {
+    "beforePreviousCloseout": 93135767,
+    "afterPreviousCloseout": 93138339,
+    "receiptBytes": 1461,
+    "reportAdditionsBytes": 1111,
+    "differenceBytes": 2572
+  },
+  "preflightResult": "repair-preflight-v1.json",
+  "noBrowserPreflight": "PASS",
+  "browserVerify": "NOT RUN",
+  "browserRun": "NOT RUN",
+  "manualGrant": "NOT RUN",
+  "nativeHandshake": "NOT RUN",
+  "browserNormalChecks": "NOT RUN: 0/84",
+  "browserFailureChecks": "NOT RUN: 0/9",
+  "lifecycle": "NOT RUN",
+  "nextAction": "Wait for user before browser access; preserve reserve and add the saved tool output to subsequent scanner totals."
+}

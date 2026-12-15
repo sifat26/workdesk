@@ -4,9 +4,9 @@ Private ESM Nest 12.6.3/Express uses unchanged strict NodeNext settings, API-sco
 
 ## Implemented health contracts
 
-| Route | Exact JSON response |
-| --- | --- |
-| `GET /api/v1/health/live` | HTTP 200 `{"status":"ok"}`; does not query the database. |
+| Route                      | Exact JSON response                                                                                    |
+| -------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `GET /api/v1/health/live`  | HTTP 200 `{"status":"ok"}`; does not query the database.                                               |
 | `GET /api/v1/health/ready` | HTTP 200 `{"status":"ready"}` after a real bounded query, otherwise HTTP 503 `{"status":"not_ready"}`. |
 
 Both have JSON content type, no extra fields, and are anonymous **loopback-only** exceptions, not product access. Shared types/response schemas are in [the health contract](../../packages/shared-schemas/src/health.ts). No URLs, database names/versions, SQL errors or stack traces appear in responses. Product routes remain absent; approved local documentation is conditional as described below.
@@ -41,13 +41,13 @@ No code searches for real `.env` files. For an explicitly chosen local target, c
 
 Precedence: existing process environment, then explicitly selected Node env file, then defaults for undefined optional keys. Nest uses `ignoreEnvFile: true` and `skipProcessEnv: true` after validation, preventing an implicit second loader/fallback. Synthetic-file tests verify precedence.
 
-| Key | Accepted value | Default |
-| --- | --- | --- |
-| `NODE_ENV` | Exact `development`, `test` or `production`; required. | None |
-| `HOST` | Numeric IPv4 in `127/8` or exact IPv6 `::1`; no hostname, wildcard or brackets. IPv6 binding also requires OS support. | `127.0.0.1` |
-| `PORT` | Decimal digit string normalizing to integer 1-65535; no sign, whitespace, zero or suffix. | `3001` |
-| `DOCS_ENABLED` | Literal `true`/`false`; docs register only for development plus true. True is rejected outside development before listening. | `false` |
-| `DATABASE_URL` | Required `postgres:`/`postgresql:` URL with explicit numeric loopback host, port, user, password and database. | None |
+| Key            | Accepted value                                                                                                               | Default     |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| `NODE_ENV`     | Exact `development`, `test` or `production`; required.                                                                       | None        |
+| `HOST`         | Numeric IPv4 in `127/8` or exact IPv6 `::1`; no hostname, wildcard or brackets. IPv6 binding also requires OS support.       | `127.0.0.1` |
+| `PORT`         | Decimal digit string normalizing to integer 1-65535; no sign, whitespace, zero or suffix.                                    | `3001`      |
+| `DOCS_ENABLED` | Literal `true`/`false`; docs register only for development plus true. True is rejected outside development before listening. | `false`     |
+| `DATABASE_URL` | Required `postgres:`/`postgresql:` URL with explicit numeric loopback host, port, user, password and database.               | None        |
 
 Database validation rejects remote/DNS targets, query/hash overrides, whitespace, malformed encoding, missing fields and invalid port/identifier values before connecting. User/database identifiers are 1-63 identifier-like characters; passwords are nonempty, at most 1024 characters and contain no ASCII controls/space. Only numeric IPv4 `127/8` or exact `::1` is accepted. Parsed fields and explicit driver options prevent inherited `PG*` settings from changing the target. TLS is disabled only for this approved local-only connection; this is not remote/production guidance.
 
@@ -96,7 +96,9 @@ pnpm exec turbo run test --force
 
 Root typechecking covers tooling, shared contracts, API source/tests and the TypeScript harness without weakening shared strictness/library checking. Dependency builds precede API checks. API source emits to `dist`, tests to ignored `build/test`, harness to ignored `build/harness`. Only exact owned generated output directories are cleaned. The existing module-only decorated-class lint accommodation remains unchanged.
 
-Ordinary coverage preserves all **32** accepted API cases: environment/target/DI/HTTP/startup/migration and exact OpenAPI/exposure/no-contact behavior. M1.4b adds **12** focused platform/override/environment/owned-process cases. Windows registers **44**, passes **41** and skips the **3 Linux-only** cases; all four configuration tests pass. A real Linux run must execute those three cases; its two Windows-only skips are expected, not observed evidence. These ordinary checks require no PostgreSQL and are not database acceptance. API test timeout is 30 seconds; HTTP requests have a 4-second bound to observe the 3-second readiness requirement. Entry startup has a 10-second wait and 15-second lifetime; the fault-injected docs child has a 10-second bound and 16KiB output cap; migration children have 14 seconds. Teardown awaits owned exit before exact temporary-directory removal. Actual final counts and cache use are in [the session report](../../reports/latest-session.md).
+The 32 ordinary API cases and 16 harness cases register 48 tests. Windows passes 45 and skips three Linux-only cases. Linux execution remains pending. These checks require no PostgreSQL. API test timeout is 30 seconds. HTTP requests have a 4-second bound to observe the 3-second readiness requirement. Entry startup has a 10-second wait and 15-second lifetime. The fault-injected docs child has a 10-second bound and 16KiB output cap. Migration children have 14 seconds. Teardown awaits owned exit before exact temporary-directory removal. Actual final counts and cache use are in [the session report](../../reports/latest-session.md).
+
+Combined cleanup errors retain the initial failure stage and classify up to seven cleanup issues within 1,024 characters. The summary excludes arbitrary exception text, child output and temporary paths. Unverified closure still blocks removal.
 
 ## Real disposable PostgreSQL acceptance
 
@@ -110,10 +112,10 @@ The command builds required workspaces, strictly compiles tests/harness and invo
 
 The [platform helper](scripts/harness-platform.ts) uses actual host platform/architecture, with these exact contracts:
 
-| Host | Selected context | Exact endpoint | Execution evidence |
-| --- | --- | --- | --- |
-| Windows | `desktop-linux` | `npipe:////./pipe/dockerDesktopLinuxEngine` | PASS on this workstation. |
-| Linux x64, approved target `ubuntu-24.04` | `default` | `unix:///var/run/docker.sock` | Authored; actual Linux/hosted execution NOT RUN. |
+| Host                                      | Selected context | Exact endpoint                              | Execution evidence                               |
+| ----------------------------------------- | ---------------- | ------------------------------------------- | ------------------------------------------------ |
+| Windows                                   | `desktop-linux`  | `npipe:////./pipe/dockerDesktopLinuxEngine` | PASS on this workstation.                        |
+| Linux x64, approved target `ubuntu-24.04` | `default`        | `unix:///var/run/docker.sock`               | Authored; actual Linux/hosted execution NOT RUN. |
 
 Before daemon contact, reject relevant Docker overrides even when empty or differently cased, inspect selected context/endpoint metadata offline, and reject TLS bypass, remote/TCP/SSH/alternate or malformed endpoints. Windows retains Process/User/Machine checks and its installed per-user Docker Desktop CLI. Linux requires an executable installed Docker CLI in `/usr/bin` or `/bin` (resolved canonically), an accessible socket at the exact path (no final symlink/non-socket), and then a Linux amd64/x86_64 server. Missing CLI/Compose/socket/image capabilities fail; no context switch, software install, permission change or system-setting workaround occurs.
 
@@ -131,7 +133,9 @@ Linux handling creates detached sessions/groups, observes `/proc` PID/start-time
 
 **4 cleanup modes across 5 projects** pass: success in both regression/product projects, intentional test exit 23 after query/pool close, failed migration exit 24 after real rollback/session/client closure, and created-but-unstarted partial startup. Each verifies child closure and **0 containers / 0 networks / 0 volumes**. Actual server is **18.7 (Debian 18.7-1.pgdg12+5)** / **180007**. Product SQL is applied only inside its owned disposable database. The immutable image remains cached; no persistent development database is provisioned.
 
-Current Windows M1.4b validation passes all **28** tests/four modes/five projects, readiness **2815ms** and migration connection/query/lock/work observations **2020/5041/2034/10018ms**, including settlement overhead. Actual backend/socket/process closure and retries pass; final owned resource counts are zero. These are Windows-hosted results against Linux PostgreSQL, not Linux-hosted harness evidence.
+`pnpm test:db:local` requires **31 regression and 8 identity tests** to pass. The latest Windows run passed all 31 with 11 authority experiments and closed all five projects with zero owned resources remaining. The disposable `authority_probe` table stays isolated from product migrations and identity tests.
+
+The original Windows M1.4b run passed 28 tests. The [authority experiment](../../reports/milestones/2026-12-14-m2-1b-postgres.md) adds four cases covering duplicate issuance, competing ownership changes, disconnect before commit and loss of the PostgreSQL commit acknowledgement. Four more cases cover [independent processes](../../reports/milestones/2026-12-14-m2-1b-processes.md), [read-only recovery](../../reports/milestones/2026-12-14-m2-1b-commit-recovery.md), [recovery holds](../../reports/milestones/2026-12-14-m2-1b-recovery-hold.md) and [rollback of interrupted replacement](../../reports/milestones/2026-12-14-m2-1b-replacement-rollback.md). Three further cases cover [lost replacement acknowledgement](../../reports/milestones/2026-12-14-m2-1b-replacement-ack.md), [competing replacements](../../reports/milestones/2026-12-15-m2-1b-replacement-contention.md) and [stale restore re-admission](../../reports/milestones/2026-12-15-m2-1b-stale-restore.md).
 
 ## Database CI and execution boundary
 

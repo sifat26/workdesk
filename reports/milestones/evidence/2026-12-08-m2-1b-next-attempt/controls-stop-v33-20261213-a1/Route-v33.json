@@ -1,0 +1,55 @@
+{
+    "version":  33,
+    "scope":  "Compiled in-memory C# ReserveControls and Stop receipt-funding control; Add-Type execution only, NOT the WorkDeskBrokerV5 host",
+    "sources":  [
+                    {
+                        "path":  "../OutputBroker-integrated-v6.cs",
+                        "sha256":  "1dc0ec4430ad315a081d8dea73857afad0f39af8e027561b2e3289f4429b3a10",
+                        "anchors":  [
+                                        "public void ReserveControls(string[] names) {",
+                                        "if(checked(used+total+closureLeft)>maximum) throw new IOException(\"Control aggregate allocation refused\");",
+                                        "catch { Stop(\"control-reservation\"); throw; }",
+                                        "if(charged.ContainsKey(name) || bytes.LongLength\u003elimits[name]) throw new IOException(\"Repeated or oversized evidence\");"
+                                    ],
+                        "note":  "Inherited ReserveControls: duplicate names are refused by an ordinal-ignore-case distinct count, each control must be an exact 2048 limit with no closure/control/charged/file collision, the aggregate used+total+closureLeft must stay under maximum, and any failure runs Stop before rethrowing."
+                    },
+                    {
+                        "path":  "ControlBroker-v33.cs",
+                        "sha256":  "dcd5a16087f566b36acaafdf536b3baf07771d24514e6af047ad69317cf5be99",
+                        "anchors":  [
+                                        "public void ReserveControls(string[] names) {",
+                                        "public void WriteControl(string name, byte[] input) {",
+                                        "public void Stop(string category) {",
+                                        "if (bytes.Length > EmergencyLimit || used + bytes.Length > Maximum || EmergencyLeasePresent)"
+                                    ]
+                    }
+                ],
+    "inheritedDefectsAddressed":  [
+                                      "Exact-2048 control allocation accounting is exercised without exposing or mutating a real limits dictionary",
+                                      "Receipt funding checks used plus the receipt against the maximum and checks disk funding before the in-memory save",
+                                      "Receipt writes are bounded by the emergency limit and latched so a repeated Stop cannot double-write or change the reason"
+                                  ],
+    "orderingProof":  "ReserveControls refuses null or duplicate names (ordinal-ignore-case) first, then refuses policy names (result/verify/emergency/empty), an already-reserved control or a charged name, then checks used+total+closureLeft against the maximum and only then charges. WriteControl refuses an unreserved name and an oversized payload before changing its charged-byte record. Stop runs cleanup, normalizes the status, then refuses the receipt when it exceeds the emergency limit, when used plus the receipt exceeds the maximum, or when a lease is already present, and checks disk funding before the in-memory save. The v33 control does not model the inherited ReserveControls/WriteControl catch wrappers that call Stop before rethrowing.",
+    "parity":  "No byte-parity oracle in this control: it models the ReserveControls aggregate and the Stop receipt-funding/refusal ordering, exercised by 21 focused behavior checks instead of a pinned projection.",
+    "producer":  "Trusted caller supplies string control names and byte payloads; in-memory only, no filesystem, process, network, environment or generic-serializer access.",
+    "receiver":  "ControlBrokerV33 instance; synchronous, sequential, one attempt per name; trusted owner cleanup callback; no concurrency.",
+    "resultSlot":  "Synthetic name 'result' with a 1024-byte payload limit; reserved controls provide the large used-accounting values exercised by aggregate and receipt tests",
+    "receiptSlot":  "Cleanup budget 16384 with a 4096 emergency limit; the bounded receipt is written only after Stop and Cleanup and is refused on overflow, lease or funding failure",
+    "compiled":  "Add-Type on PowerShell 5.1 / .NET Framework; compiled in-process, no external toolchain, no native code.",
+    "limitations":  [
+                        "The control models exact-2048 aggregate accounting and Stop receipt-funding checks but not known-slot lookup, sidecar binding, inherited catch wrappers, actual-drive funding checks, FileStream writes or EvidenceEntries hashing",
+                        "Actual CLR heap, shared or atomic reservation and concurrency remain unmeasured",
+                        "Outgoing ErrorRecord and stack identity are not claimed; only the exception reference semantics are modeled"
+                    ],
+    "obligations":  {
+                        "ob-02":  "Slot ordering and repeat refusal proven in compiled in-memory code only",
+                        "ob-03":  "Stop/Force native effects still unproved",
+                        "ob-11":  "Compiled check-before-copy and reserve-before-write control only; real host broker unproved",
+                        "ob-12":  "Compiled primary preservation and post-cleanup receipt only"
+                    },
+    "historicalIds":  "ob-01 through ob-15 remain REJECT_UNPROVED",
+    "fullSourceAttestation":  false,
+    "allDiagnosticSinksBounded":  false,
+    "runtimeAuthorized":  false,
+    "runnableCandidate":  false
+}

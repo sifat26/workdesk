@@ -1,0 +1,60 @@
+{
+    "version":  31,
+    "scope":  "Compiled in-memory C# slot-broker derivative; Add-Type control execution only, NOT the WorkDeskBrokerV5 host",
+    "sources":  [
+                    {
+                        "path":  "../OutputBroker-integrated-v6.cs",
+                        "sha256":  "1dc0ec4430ad315a081d8dea73857afad0f39af8e027561b2e3289f4429b3a10",
+                        "anchors":  [
+                                        "byte[] bytes=(byte[])input.Clone();",
+                                        "if(charged.ContainsKey(name) || bytes.LongLength\u003elimits[name]) throw new IOException(\"Repeated or oversized evidence\");",
+                                        "catch { Stop(\"writer-refused\"); throw; }"
+                                    ],
+                        "note":  "Inherited ordering defects: clone precedes slot check and Stop runs inside the rethrowing catch."
+                    },
+                    {
+                        "path":  "../guarded-integration-v28-20261212-a1/FiniteSlice-v28.ps1",
+                        "sha256":  "8b974efadd59c005ad10b4d4801f630d04c54eba1ce405669dc233f267df3ce1",
+                        "anchors":  [
+                                        "function Get-ValidatedState26",
+                                        "function Convert-BoundedJson26",
+                                        "function Get-BoundedFallback26"
+                                    ],
+                        "note":  "Pinned only as the contract predecessor; this C# derivative does not import it."
+                    },
+                    {
+                        "path":  "SlotBroker-v31.cs",
+                        "sha256":  "6b9852727d5b2addffe8966821ad48ca3b5993d401a0a9694b0faebcec255652",
+                        "anchors":  [
+                                        "public void Commit(string name, byte[] input, int limit, bool closure)",
+                                        "public void WriteFailure(Exception primary, byte[] resultBytes)",
+                                        "throw primary;"
+                                    ]
+                    }
+                ],
+    "inheritedDefectsAddressed":  [
+                                      "Input cloned before the declared slot name, limit and size were validated",
+                                      "Aggregate reserve charged after the retained copy instead of before it",
+                                      "Stop invoked from a catch that also rethrew, so a Stop failure could replace the primary error",
+                                      "No post-callback receipt recording the observed cleanup outcome"
+                                  ],
+    "orderingProof":  "Commit validates name, limit, null, per-call size and reserve, then charges, then clones. WriteFailure isolates Commit, Stop and Cleanup in separate catches, writes the receipt after both callbacks, and throws the original exception object last.",
+    "producer":  "Trusted caller supplies an exact byte[] payload and a caught Exception; no projection or serializer is imported.",
+    "receiver":  "WorkDeskSlotV31 instance; synchronous, sequential, one attempt; trusted owner callbacks; no concurrency.",
+    "resultSlot":  "name 'result', limit 1024, ordinary budget 65536, charged before copy",
+    "receiptSlot":  "name 'verify', limit 126, separate cleanup budget 16384, receipt object written after Stop and Cleanup",
+    "callbacks":  "Stop and Cleanup are trusted synchronous owner delegates; their resource use, reentrancy and native effect are outside this bound.",
+    "primary":  "The original Exception object is rethrown last, so the primary reference survives a Stop or Cleanup failure.",
+    "compiled":  "Add-Type on PowerShell 5.1 / .NET Framework; source compiled in-process, no external toolchain, no native code.",
+    "obligations":  {
+                        "ob-02":  "Slot ordering proven in compiled in-memory code only",
+                        "ob-03":  "Stop/Force native effects still unproved",
+                        "ob-11":  "Compiled check-before-copy control only; real host broker unproved",
+                        "ob-12":  "Compiled primary preservation and post-cleanup receipt only"
+                    },
+    "historicalIds":  "ob-01 through ob-15 remain REJECT_UNPROVED",
+    "fullSourceAttestation":  false,
+    "allDiagnosticSinksBounded":  false,
+    "runtimeAuthorized":  false,
+    "runnableCandidate":  false
+}

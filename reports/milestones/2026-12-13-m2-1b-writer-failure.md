@@ -1,0 +1,47 @@
+# M2.1b diagnostic writer failure route - 2026-12-13
+
+## Outcome
+
+The authorized standalone writer/failure subtask is COMPLETE; M2.1b remains PARTIAL. A new versioned diagnostic failure route connects v28's exact primitive-state validator and finite encoders to a concrete in-memory receiver. It reserves capacity before projection/encoding, checks byte lengths before copying, retains the exact incoming primary ErrorRecord and attempts Stop and Cleanup independently before terminating with the original error. The inherited writer, native broker and runtime candidate are not replaced.
+
+Focused tests PASS **18/18 groups**, including all eight serialization/Stop/Cleanup failure combinations, zero failures and zero hostile producer/generic-serializer dispatch. An independent read-only source review found no additional correctness findings within the declared scope; it did not execute tests. No milestone checkbox or architecture decision changed. All historical ob-01 through ob-15 remain REJECT_UNPROVED; fullSourceAttestation, allDiagnosticSinksBounded, runtimeAuthorized and runnableCandidate remain false.
+
+## Implementation and contract
+
+[DiagnosticWriter-v29.ps1](<evidence/2026-12-08-m2-1b-next-attempt/writer-failure-v29-20261213-a1/DiagnosticWriter-v29.ps1>) defines the exact DiagnosticSink29 receiver and Write-DiagnosticFailure29 function. [Route-v29.json](<evidence/2026-12-08-m2-1b-next-attempt/writer-failure-v29-20261213-a1/Route-v29.json>) binds exact hashes and anchors for the inherited writer, actual integrated-v6 broker, pinned v28 slice and new source; tests verify them.
+
+Producer input is the exact 12-slot object[] contract already accepted by Get-ValidatedState26. Arbitrary bags/getters/enumerables do not become diagnostic output. A copied valid state has primary-presence forced true because this route always receives a caught ErrorRecord. Unsupported state uses the fixed serialization-failure marker. Original ErrorRecord/exception message/target/stack never enter serialization.
+
+Each exact, caller-owned sink permits one attempt. Its logical maxima of 1,024 ordinary plus 126 fallback bytes are charged before state validation, JSON construction or encoding; no length-based refund. Ordinary and cleanup capacity remain separate, with 65,536 and 16,384 logical ceilings. Commit checks the applicable maximum before allocating its retained copy. The pinned ordinary serializer's worst case remains 718 bytes including LF; fallback is 126 including LF. These are payload bounds, not measured CLR/interpreter heap, callback allocation, shared atomic/global reservation or cross-sink accumulation bounds.
+
+The sink retains the incoming ErrorRecord by reference. ThrowTerminatingError can create a PowerShell wrapper at the function boundary; tests require the outgoing exception reference, FullyQualifiedErrorId, category and target to match. Outgoing ErrorRecord reference identity, stack and invocation identity are not claimed. Bounded flags/counters retain serialization, reservation, write, Stop and Cleanup failure presence without accumulating exception strings. Stop and Cleanup each have their own catch, and local ErrorActionPreference Stop handles ordinary nonterminating callback errors even under a Continue caller.
+
+Owner callbacks are trusted synchronous code, not producer input. Their effects, resource use, reentrancy, explicit preference overrides and native cleanup acceptance are outside this route. Serialized bytes are a snapshot from before callbacks; later Stop/Cleanup failure flags and copied state updates remain in the sink. A callback finishing does not mark cleanup VERIFIED. A producer's preexisting VERIFIED summary is not a new cleanup receipt. Trusted owner mutation/concurrency and repeated new sink instances are outside the local one-shot bound.
+
+## Commands and validation
+
+Repository context, instructions, actual package scripts/tests, relevant security/architecture/API/database requirements and recent Git were inspected in this session and its preceding recovery inspection. All mandatory documents exist. Git remains at main, sole visible commit 5b462263326ad50f54c37ecc8fc1057a9510d309, with extensive inherited staged/unstaged/untracked work preserved. One requested speculative Browser104-v21.ps1 path was absent; the actual v28 candidate/source map and existing writer sources were used instead. It was not a missing mandatory document or an input to this implementation.
+
+Commands actually run:
+
+- `git status --short`, `git log --oneline -10`, `git diff --stat`: success; existing changes observed, not staged/reverted. Git emitted an existing .gitignore CRLF normalization warning during diff inspection; no normalization performed.
+- Two inline PowerShell rethrow probes: exit 0; both show outgoing record wrapper identity differs while exception reference/error ID survive, and the bare-throw probe also retained ScriptStackTrace. This evidence prevented an unsupported outgoing-record identity claim.
+- `& './reports/milestones/evidence/2026-12-08-m2-1b-next-attempt/writer-failure-v29-20261213-a1/Verify-Writer-v29.ps1' -Mode Baseline`: exit 0, PASS; 760 original files, v28 original sources/artifacts/documents matched, carried funding validated. Fresh raw before baseline 99,716,235; remaining task allowance after verifier 273,495; local allocation 160,000.
+- `& './reports/milestones/evidence/2026-12-08-m2-1b-next-attempt/writer-failure-v29-20261213-a1/Test-Writer-v29.ps1'`: four executions exit 0 as coverage expanded: 15, 16, 17, then final **18 passed / 0 failed**. No failing functional run. Final result is retained in [tests-v29.json](<evidence/2026-12-08-m2-1b-next-attempt/writer-failure-v29-20261213-a1/tests-v29.json>). Tests write no files and import only the pinned pure v28 definitions and new writer.
+- `Get-FileHash -Algorithm SHA256` on inherited writer, integrated broker and new writer: success; exact mappings retained in Route-v29.json.
+- First `Verify-Writer-v29.ps1 -Mode Closeout`: exit 1 with `Measure-Object: The property "bytes" cannot be found`. Cause: the ordered-dictionary `inventory` enumeration was passed to `Measure-Object`, which does not surface the `bytes` key on this PowerShell 5.1 runtime; an inline reproduction confirmed a null sum. No receipt was written (verified read-only). Fix: explicit per-row loop summation; no test, assertion or funding rule was weakened.
+- Final `Verify-Writer-v29.ps1 -Mode Closeout`: exit 0, PASS. 760 originals matched, unchanged HEAD/raw index/status, 3 PowerShell files parse with zero errors, post-receipt accounting equal and retained growth within the 160,000 local allocation. Exact self-inclusive totals, receipt bytes, task remainder and protected headroom are in [preservation-v29.json](<evidence/2026-12-08-m2-1b-next-attempt/writer-failure-v29-20261213-a1/preservation-v29.json>).
+
+Validation categories: focused writer tests **PASS 18/18**; PowerShell syntax **PASS** as recorded in closeout. Product unit/integration tests **NOT RUN**; lint **NOT RUN**; formatter **NOT RUN**; TypeScript typecheck **NOT RUN**; product build **NOT RUN**; database **NOT RUN**. No package-declared PowerShell linter exists; application/compiler/database behavior was not changed. Historical full v24-v28 suites **NOT RERUN**.
+
+No Chrome/host/Node/crypto/candidate evaluation/Run/Verify, native compilation/execution/listener, real session/profile, process signaling, installation/deletion/policy change, Git mutation/publication or next milestone occurred. Test Stop/Cleanup callbacks are inert or throw synthetic errors; no process is controlled. Browser acceptance stays historical 0/84 normal, 0/9 failure. Historical v20 throw UNKNOWN and PID15348 cause UNRESOLVED.
+
+## Preservation and changed files
+
+Created: DiagnosticWriter-v29.ps1, Test-Writer-v29.ps1, Route-v29.json, Verify-Writer-v29.ps1, baseline-v29.json, tests-v29.json and preservation-v29.json under the new writer-failure-v29-20261213-a1 evidence directory, plus this dated report. Modified only by appending: docs/CURRENT_STATUS.md and reports/latest-session.md. Deleted: none. Existing source, dependencies, lockfile, API/schema/migrations, decisions and milestone checkboxes were not edited.
+
+The inspected verifier measures the existing accounting scope without importing/compiling stored accounting/native helpers. Prior v28 funding is carried rather than restarted. Cap 109,051,904; protected reserve 5,242,880; candidate envelope 2,784,260 including its 4,096-byte receipt once; emergency slot 16,384 remain unchanged. New verifier bytes written before baseline are charged. Final receipt includes baseline, source/test/map, report, document appends and its own byte length; it checks actual global growth equals the new retained bytes. Prior draft charges remain in carried task consumption. Measurement is sequential, not atomic filesystem reservation or proof against future concurrent changes.
+
+## Next task
+
+Next recommended task, not begun: extend this proven failure contract to one explicitly selected inherited broker receiver, including reservation-before-copy/serialization and Stop's own error preservation, then test a final post-cleanup receipt. The current in-memory sink is not a drop-in WorkDeskBrokerV5 replacement. Broader producer mappings, native/event/history aggregate bounds, semantic closure and browser acceptance remain open. Do not remove the runtime guard merely because this standalone route passes.

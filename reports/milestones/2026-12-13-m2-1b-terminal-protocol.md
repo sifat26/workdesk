@@ -1,0 +1,36 @@
+# M2.1b terminal protocol review, v36
+
+The [v35 publication review](2026-12-13-m2-1b-final-publication.md) left one question open. Who can publish a decision after every cleanup attempt and runner exit? A separate trusted supervisor outside the owned job could do so. No such writer or independent consumer has been demonstrated in v21. This proposal leaves implementation and runtime authorization pending.
+
+## Ownership and order
+
+1. An independent controller allocates a fresh attempt identity and mode, retains the supervisor handle and establishes a private, one-use completion channel. It reserves the existing 4,096-byte `browser-budget-v5-closeout-receipt.json` once for the supervisor before launch. Remove the child broker's authority to create that entry and its final receipt call. Enforce exclusive creation in a protected attempt directory. Reject existing paths, concurrent owners and retries. Leave the other seven closure slots (720,900 bytes) and separate 16,384-byte emergency slot intact. The selected envelope stays 2,784,260 bytes. No second disk marker is assumed.
+2. The runner records the workload and independently attempts Stop, host and job cleanup, provisional result publication for Run, ownership and ledger writes, broker disposal and reverse release of every acquired lease. Preserve primary errors and report only finite categories. Cover acquisition failures from the first lease. Deliver bounded completion observations to the supervisor before exit. Any missing cleanup evidence prevents a clean decision. Exit alone cannot prove disposal.
+3. The supervisor waits for actual runner termination and reconciles the observed exit with the attempt, cleanup observations and stable result bytes. Missing exit or identity prevents publication. It measures funding immediately before the receipt, checks cap and reserve against outstanding reservations, and consumes the slot once even if creation fails. Create exclusively, write once, flush to disk and close. Send the attempt and digest of those exact bytes through the completion channel only after success. Exit normally after delivery.
+4. The controller is the independent reader. Require successful supervisor exit, one matching acknowledgment, trusted observations and stable readback. Bound reads before decoding, compare the expected attempt, mode, exit, funding and cleanup, and recompute both digests. Reject duplicates, malformed UTF-8, extra fields, unknown labels, mismatched result metadata or contradictory decisions. Consume the acknowledgment once. A missing signal, timeout, crash, changed file or failed read leaves publication unconfirmed and blocks progress. A later reader with only files cannot recover that acknowledgment. A hash provides no authentication. Durable restart recovery would require separately reviewed storage and funding.
+
+The Node host cannot own this receipt. `Host.control-v9.mjs` emits shutdown information to stdout. `Browser104-v21.pending.txt` lines 233-249 consume that frame before result save and runner cleanup finish. The host closed slot only describes host shutdown. At line 246 both ledger entries and raw measurement are evaluated as arguments before any of the three closeout writes. This corrects the snapshot timing described in v35.
+
+## Decision rules
+
+Use the ordered v36 fields in [the synthetic model](evidence/2026-12-08-m2-1b-next-attempt/terminal-protocol-v36-20261213-a1/Test-Terminal-v36.ps1), compact UTF-8 without BOM and one LF. The model fixes the attempt and raw measurement for reproducibility. Real values must come from the controller and supervisor. Retain cap, reserve, remainingEnvelope, rawBeforeReceipt, receiptAllowance, receiptIncludedOnce and pid15348Cause. Keep runtimeAuthorized false. No raw exception, profile, URL or diagnostic text is permitted.
+
+| Observed facts | Published decision |
+| --- | --- |
+| VERIFY, PASS, OK, exit 0, NONE and no Run result | PASS for verification only |
+| RUN, PARTIAL, OK, exit 2, BOUND | PARTIAL pending independent browser review |
+| Failed work, DISPOSE, LEASE, FAILED, UNKNOWN, unexpected exit, ABSENT or UNTRUSTED Run result | BLOCKED |
+
+BOUND requires acknowledged provisional publication and `browser-budget-v5-result.json` with the expected identity and workload, length 1 through 262,144 bytes and uppercase SHA-256 over exact bytes. ABSENT requires no file. UNTRUSTED quarantines any bytes. Both use zero length and null digest. NONE also has a null name. A reader seeing a missing BOUND result rejects the receipt. Only the supervisor can classify a result as unavailable before publication. A confirmed BLOCKED record still denies acceptance. No receipt grants browser approval.
+
+The exit mapping is proposed. The existing projection drops attempt identity and maps PARTIAL to BLOCKED. The runner explicitly exits 1 only on BLOCKED. Future work must change those contracts, broker reservation and access rules, cleanup signaling and reader trust together. No ADR or candidate changed.
+
+## Validation and limits
+
+Windows PowerShell 5.1 ran `Test-Terminal-v36.ps1` twice successfully after correcting array concatenation in duplicate case 16. An earlier schema probe used `sources` instead of `nodes`. A preliminary v37 sizing object was discarded. The [results](evidence/2026-12-08-m2-1b-next-attempt/terminal-protocol-v36-20261213-a1/tests-v36.json) cover 10 valid decisions, 26 rejected inputs, nine publication checks and six size checks. The largest observed receipt was 501 bytes. The size gate admits 4,096 bytes, while padded noncanonical receipts fail the reader. Synthetic results use trailing spaces to exercise 262,144 bytes. Full bytes after simulated flush failure matched successful bytes exactly. Missing acknowledgment prevented acceptance.
+
+The model reconstructs canonical bytes using a shared encoder and supplied observations. It simulates lost acknowledgment, close failure and crash by withholding a digest. It does not implement transport, independently observe processes, enforce concurrent exclusion, measure real durability, validate the full candidate result schema or prove the reader implementation independent. No candidate Run or Verify, host, browser, native workload or network activity. Product tests, historical suites, database tests, lint, formatting, typecheck and build were not run.
+
+Verification uses `git rev-parse HEAD`, `git --no-optional-locks status --porcelain=v1`, `git --no-optional-locks diff --check`, `Get-FileHash`, PowerShell parser and hash-checked `Measure33` definitions. The [preservation receipt](evidence/2026-12-08-m2-1b-next-attempt/terminal-protocol-v36-20261213-a1/preservation-v36.json) records sequential measurements and includes its own length. Prior construction headroom was 436,501 bytes. The earlier 503,649 estimate was stale.
+
+M2.1b remains PARTIAL. Browser acceptance remains 0/84 normal and 0/9 failure. Historical ownership remains blocked and PID 15348 cause unresolved. Existing sharing, ownership freshness, MV3 handshake, dependency and diagnostic gaps remain. Next recommended task is a separate review of supervisor isolation, acknowledgment trust and reservation transfer before implementation. See [current status](../../docs/CURRENT_STATUS.md) and [session handoff](../latest-session.md).

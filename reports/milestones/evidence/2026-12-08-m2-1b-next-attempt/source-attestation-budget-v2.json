@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "runId": "0af24d4f-aa30-4657-bfc1-134a9784efbf",
+  "scope": "Bounded output broker and no-browser preflight only; legacy producers are not yet bound",
+  "maximumBrokerBytes": 3054596,
+  "slots": 38,
+  "approvedCapBytes": 100663296,
+  "protectedReserveBytes": 5242880,
+  "futureCloseoutReceiptBytesAlreadyInMaximum": 4096,
+  "emergencyBytesAlreadyInMaximum": 16384,
+  "sources": [
+    {"name": "Write-BoundedEvidence-v2.ps1", "sha256": "f63747577f9544aed3c665cae8c16b333009958ae3e60b2942f3408285e8ba22"},
+    {"name": "Browser.budget-v2.ps1", "sha256": "747d2d0fdaec4aca9b41bafe00b9b47402303cf22d580f8abe2c579c5826a1c1"},
+    {"name": "Test-EvidenceCaps-v2.ps1", "sha256": "e4f811c48bd5687a5978807d25306fcba532db1e302313ba1a33637c92c33159"},
+    {"name": "Prepare-OutputLimits-v2.ps1", "sha256": "13476db788da2e24d529bed5ba357647c50a072dc3686e0dec568214fe18bbe2"},
+    {"name": "full-output-envelope-v1.json", "sha256": "9e115867da4bbb864af36e2bef87c60f4baa4b0af4e1e540375584f45cf808a0"}
+  ],
+  "controls": {"name": "caps-controls-v2.json", "sha256": "b1b4dc1b80772a22ad4b6469ea7ec325ad6222af2479c3fbf06634a85934419f", "passed": 14},
+  "focusedReservedSlotControl": "caps-v2-reserved-exact-stop.json",
+  "runtimePreflightReceipt": "emergency-stop-v2.json",
+  "browserStarted": false,
+  "legacyProducerIntegration": "NOT COMPLETE",
+  "historicalPid15348Cause": "UNRESOLVED"
+}

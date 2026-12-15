@@ -7,6 +7,13 @@ export class OwnedProcessError extends Error {
   constructor(
     readonly category: 'start' | 'timeout' | 'output' | 'descendants' | 'closure',
     readonly closureVerified: boolean,
+    readonly detail?:
+      | 'verifier-start'
+      | 'verifier-timeout'
+      | 'verifier-exit'
+      | 'verifier-output'
+      | 'exit-wait'
+      | 'pipe-wait',
   ) {
     super(
       `Owned process ${category} failed; closure ${closureVerified ? 'verified' : 'unverified'}`,
@@ -73,10 +80,18 @@ Close-OwnedChildren ${parent}`;
     ['-NoProfile', '-NonInteractive', '-Command', script],
     { env: environment, encoding: 'utf8', timeout: 15000, maxBuffer: 16384, windowsHide: true },
   );
-  if (result.error || result.status !== 0 || result.signal || result.stderr !== '')
-    throw new OwnedProcessError('closure', false);
+  if (result.error)
+    throw new OwnedProcessError(
+      'closure',
+      false,
+      'code' in result.error && result.error.code === 'ETIMEDOUT'
+        ? 'verifier-timeout'
+        : 'verifier-start',
+    );
+  if (result.status !== 0 || result.signal || result.stderr !== '')
+    throw new OwnedProcessError('closure', false, 'verifier-exit');
   if (result.stdout !== '' && !/^\s*(?:\d+\s*)+$/.test(result.stdout))
-    throw new OwnedProcessError('closure', false);
+    throw new OwnedProcessError('closure', false, 'verifier-output');
   return result.stdout.trim() !== '';
 }
 
@@ -228,7 +243,7 @@ export class OwnedProcesses {
         if (!(await until(async () => exited, 1000))) {
           child.kill('SIGKILL');
           if (!(await until(async () => exited, 2000)))
-            throw new OwnedProcessError('closure', false);
+            throw new OwnedProcessError('closure', false, 'exit-wait');
         }
         if (
           process.platform === 'win32' &&
@@ -238,7 +253,7 @@ export class OwnedProcesses {
           descendants = closeWindowsDescendants(child.pid, options.env);
         verified = await until(async () => closed, 2000);
       }
-      if (!verified) throw new OwnedProcessError('closure', false);
+      if (!verified) throw new OwnedProcessError('closure', false, linux ? undefined : 'pipe-wait');
       if (failedStart) throw new OwnedProcessError('start', true);
       if (reason !== 'exit') throw new OwnedProcessError(reason, true);
       if (overflow) throw new OwnedProcessError('output', true);

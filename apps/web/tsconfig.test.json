@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "incremental": false,
+    "rootDir": ".",
+    "outDir": "build/test",
+    "plugins": []
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.tsx", "test/**/*.ts"],
+  "exclude": ["node_modules", "build"]
+}

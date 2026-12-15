@@ -10,8 +10,8 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
-    "format": "prettier --write \"**/*.{js,mjs,cjs,ts,tsx,mts,cts,json,yaml,yml}\"",
-    "format:check": "prettier --check \"**/*.{js,mjs,cjs,ts,tsx,mts,cts,json,yaml,yml}\"",
+    "format": "prettier --write \"**/*.{js,mjs,cjs,ts,tsx,mts,cts,css,json,yaml,yml}\"",
+    "format:check": "prettier --check \"**/*.{js,mjs,cjs,ts,tsx,mts,cts,css,json,yaml,yml}\"",
     "lint": "eslint . --max-warnings 0",
     "typecheck:tooling": "tsc --project tsconfig.json",
     "typecheck": "pnpm typecheck:tooling && turbo run typecheck",

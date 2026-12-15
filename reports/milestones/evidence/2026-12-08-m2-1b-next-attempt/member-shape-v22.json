@@ -1,0 +1,47 @@
+{
+    "mode":  "member-shape-v22",
+    "port":  14795,
+    "listenerFrameSeen":  true,
+    "listenerAtMs":  329,
+    "hostPid":  2936,
+    "observeRounds":  6,
+    "memberCount":  2,
+    "members":  [
+                    {
+                        "pid":  2936,
+                        "parentPid":  16624,
+                        "imageLeaf":  "node.exe",
+                        "argumentCount":  2,
+                        "assignedBeforeResume":  true,
+                        "isHelperShape":  true,
+                        "isChromeShape":  false,
+                        "isConhostImage":  false,
+                        "parentCount":  0,
+                        "branch":  "helper",
+                        "wouldBeClassifiedInV19":  true
+                    },
+                    {
+                        "pid":  15528,
+                        "parentPid":  2936,
+                        "imageLeaf":  "conhost.exe",
+                        "argumentCount":  2,
+                        "assignedBeforeResume":  false,
+                        "isHelperShape":  false,
+                        "isChromeShape":  false,
+                        "isConhostImage":  true,
+                        "imageHashMatchesExpected":  false,
+                        "imageHashActual":  "64a39be6e0c45db821a6670a2f842b26ffb07f95134e97e61e88dc0c988f03b3",
+                        "signatureStatus":  "Valid",
+                        "signatureSubject":  "CN=Microsoft Windows, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+                        "argvHasConsoleFlag":  true,
+                        "argvFlagCount":  0,
+                        "arg0Leaf":  "conhost.exe",
+                        "parentCount":  1,
+                        "branch":  "console",
+                        "wouldBeClassifiedInV19":  true
+                    }
+                ],
+    "originalConsolePattern":  " } elseif($member.Image -ieq \u0027C:\\Windows\\System32\\conhost.exe\u0027 -and $member.CommandLine -match \u0027(?i)^\\\\\\?\\?\\\\C:\\\\Windows\\\\system32\\\\conhost\\.exe (0x4|0xffffffff -ForceV1)$\u0027){",
+    "cleanup":  "VERIFIED",
+    "listenersAfterCleanup":  0
+}

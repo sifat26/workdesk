@@ -1,0 +1,18 @@
+{
+    "mode":  "classify-member-v21",
+    "port":  14795,
+    "members":  [
+
+                ],
+    "listenerFrameSeen":  true,
+    "unmatched":  [
+
+                  ],
+    "cleanup":  "VERIFIED",
+    "hostPid":  11072,
+    "listenerAtMs":  204,
+    "failureType":  "System.ArgumentException",
+    "failure":  "parsing \"(?i)^\\\\\\?\\\\\\C:\\Windows\\system32\\conhost\\.exe (0x4|0xffffffff -ForceV1)$\" - Unrecognized escape sequence \\C.",
+    "listenersAfterCleanup":  0,
+    "unmatchedCount":  0
+}

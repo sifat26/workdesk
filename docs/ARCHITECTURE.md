@@ -84,10 +84,24 @@ Plan limits/pricing change; verify current official terms before choosing a paid
 - Server must not index plaintext private payloads in a zero-knowledge design.
 - Search metadata leakage must be documented.
 
+## Implemented bounded PUBLIC web shell (2026-12-10)
+
+`apps/web` is a private ESM Next.js App Router package using exact Next.js 16.5.1, React/React DOM 19.3.1, TypeScript 6.0.3, Node types 24.19.4, React types 19.3.3 and React DOM types 19.3.0. It reuses the existing workspace configuration. Overview (`/`), read-only Sample workspace (`/sample`) and not-found recovery render synthetic PUBLIC examples. Pages/layout remain server components; only active navigation crosses a client boundary. Local system fonts, inline SVG and CSS require no remote assets. Responsive source, semantic headings/navigation, skip link and focus styles are implemented; browser acceptance is NOT RUN.
+
+There is no API client, authentication, private storage, editing, vault/crypto, sync, route handler or server action. The loopback-only dev/start commands were not run. [ADR-033](<DECISIONS.md#text=## ADR-033 - Limited M3 PUBLIC shell sequencing exception>) records this limited exception; [the shell report](<../reports/milestones/2026-12-10-m3-app-shell.md#text=## Scope and actual implementation>) separates fresh static/build checks from unverified live behavior. Full M3 and M1/M2 acceptance remain open.
+
+## Client security design boundary (M2 planning only)
+
+[ADR-019](DECISIONS.md) authorizes [the M2 plan](M2_IMPLEMENTATION_PLAN.md) while M1 hosted acceptance remains pending. No product crypto/extension package or authentication implementation exists. The bounded PUBLIC web shell above does not implement private client security or adopt any cryptographic candidate. The candidate libraries, envelope/key hierarchy, KDF costs, client key-owner and device/recovery protocols are proposals requiring explicit compatibility/review/implementation approval. See [the threat model and classification](SECURITY.md) for attacker, metadata and AI boundaries.
+
+Future server login/session and local vault unlock are separate capabilities; a session never supplies a vault key. Proposed durable storage holds ciphertext, encrypted key envelopes and minimal nonsensitive queue metadata. Decrypted indexes and unwrapped keys stay in a privileged volatile client context; after context/service-worker restart the client is locked. Existing advice to persist state applies to restart-safe encrypted work, not passwords, key bytes, plaintext indexes or an unlocked flag. No such storage/key lifecycle exists yet.
+
+Encryption must authenticate context/version and use approved CSPRNG nonce handling, but does not hide current UUID/relationship/timestamp metadata, authenticate future API ownership, prevent rollback by itself or protect plaintext from compromised unlocked client code. Encrypted offline backup/restore primitives can be scoped in M2; account/device/client/sync integration and cloud destinations remain separately gated. No production E2EE/zero-knowledge claim follows from the design or a standalone vector test.
+
 ## Chrome extension
 - Manifest V3.
 - Event-driven service worker; no permanent polling.
-- Persist worker state in chrome.storage/IndexedDB, not global variables.
+- Persist ciphertext queues and minimal nonsensitive worker state in approved storage, not global variables; unwrapped keys/plaintext/unlocked state remain volatile and restart locked, as detailed in [the M2 plan](M2_IMPLEMENTATION_PLAN.md).
 - Request minimum permissions; ask for optional permissions only when the user enables the corresponding feature.
 - Use content scripts only on demand.
 - Batch sync/API requests.

@@ -1,0 +1,70 @@
+{
+    "outcome":  "PASS",
+    "date":  "2026-12-11T01:31:54.2060930+06:00",
+    "head":  "5b462263326ad50f54c37ecc8fc1057a9510d309",
+    "headUnchanged":  true,
+    "indexEntriesUnchanged":  true,
+    "indexSha256":  "312683e4500c283ea1faca584f37f9a61df6e4b1df196fcf6f48e36ba871a8c6",
+    "originalCount":  686,
+    "unchangedOriginalFiles":  684,
+    "modifiedOnlyByAppend":  [
+                                 {
+                                     "path":  "docs/CURRENT_STATUS.md",
+                                     "priorBytes":  130363,
+                                     "preserved":  true,
+                                     "appendedBytes":  2432
+                                 },
+                                 {
+                                     "path":  "reports/latest-session.md",
+                                     "priorBytes":  70446,
+                                     "preserved":  true,
+                                     "appendedBytes":  2816
+                                 }
+                             ],
+    "mismatches":  [
+
+                   ],
+    "deletedFiles":  [
+
+                     ],
+    "baselineStatusEntries":  438,
+    "currentStatusEntries":  440,
+    "missingBaselineStatusEntries":  [
+
+                                     ],
+    "newStatusEntries":  [
+                             "?? reports/milestones/2026-12-11-m2-1b-no-browser-integration-preparation.md",
+                             "?? reports/milestones/evidence/2026-12-08-m2-1b-next-attempt/integration-review-20261211-a1/"
+                         ],
+    "unexpectedStatusEntries":  [
+
+                                ],
+    "createdFiles":  [
+                         "reports/milestones/2026-12-11-m2-1b-no-browser-integration-preparation.md",
+                         "reports/milestones/evidence/2026-12-08-m2-1b-next-attempt/integration-preparation-20261211-v21-6a93f2c8-r3/validation-review-a1.json",
+                         "reports/milestones/evidence/2026-12-08-m2-1b-next-attempt/integration-review-20261211-a1/baseline.json",
+                         "reports/milestones/evidence/2026-12-08-m2-1b-next-attempt/integration-review-20261211-a1/preservation-review-a1-failure.txt",
+                         "reports/milestones/evidence/2026-12-08-m2-1b-next-attempt/integration-review-20261211-a1/preservation-review-a2.json",
+                         "reports/milestones/evidence/2026-12-08-m2-1b-next-attempt/integration-review-20261211-a1/review-static-a1.json",
+                         "reports/milestones/evidence/2026-12-08-m2-1b-next-attempt/integration-review-20261211-a1/Test-Review.ps1",
+                         "reports/milestones/evidence/2026-12-08-m2-1b-next-attempt/integration-review-20261211-a1/Verify-Review.ps1",
+                         "reports/milestones/evidence/2026-12-08-m2-1b-next-attempt/integration-review-20261211-a1/Verify-Review-r2.ps1",
+                         "reports/milestones/evidence/2026-12-08-m2-1b-next-attempt/integration-review-20261211-a1/preservation-review-a3.json"
+                     ],
+    "linksChecked":  21,
+    "exactTextPassagesChecked":  8,
+    "linkScope":  "Full new report and appended sections of two prior records; untouched historical links not rerun",
+    "rawBeforeReceipt":  98418122,
+    "rawAfterReceipt":  98421866,
+    "receiptBytes":  3744,
+    "preparationBytes":  930177,
+    "preparationCeiling":  1048576,
+    "reviewArtifactsIncludedInRaw":  true,
+    "cap":  109051904,
+    "reserve":  5242880,
+    "envelope":  2784260,
+    "headroomAfterReceipt":  2602898,
+    "runtimeAuthorized":  false,
+    "candidateEvaluated":  false,
+    "nativeCompiled":  false
+}

@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "kind": "read-only-static-preflight",
+  "observedThrough": "2026-12-08T20:41:40.8221592+06:00",
+  "outcome": "BLOCKED",
+  "runId": "0af24d4f-aa30-4657-bfc1-134a9784efbf",
+  "approvedRoot": "C:\\Users\\sifat\\AppData\\Local\\Temp\\workdesk-m2-1b-browser-0af24d4f-aa30-4657-bfc1-134a9784efbf",
+  "runner": "G:\\WorkDesk_Project\\reports\\milestones\\evidence\\2026-12-08-m2-1b-next-attempt\\runner-0af24d4f-aa30-4657-bfc1-134a9784efbf",
+  "savedControls": {
+    "path": "runner-0af24d4f-aa30-4657-bfc1-134a9784efbf\\runner-controls-v2.json",
+    "sha256": "11dd0b8cdfc88d4def356497591c8874125281578f06ca28ef369cdf27e10557",
+    "outcome": "PASS",
+    "freshlyExecuted": false,
+    "recordedSourcesRehashed": 8,
+    "matchingSources": 8,
+    "allowlistCount": 119,
+    "allowlistUnique": 119,
+    "requiredCaseIds": 6,
+    "nativeCompilation": true,
+    "finiteEmptyJobCleanupVerified": true,
+    "operatorClosureMilliseconds": [202, 30],
+    "doesNotCheck": ["run/root consistency", "cleanup companion presence"]
+  },
+  "sources": [
+    {"name": "Browser.ps1", "bytes": 18046, "sha256": "20075f8bc1e65d3e1e601bb6d4b5455051f5fc692a95834bf53a98ce01e1ce1a"},
+    {"name": "Job.cs", "bytes": 33444, "sha256": "ca73f02b033066b05b4eeceded3d6acb51df84227a1b52e7281c310fd5dd8a04"},
+    {"name": "Deadline.cs", "bytes": 13781, "sha256": "5dc50ab9499949202b2ce735bf99672abddec10efea609f727ff4507f4dfdbdf"},
+    {"name": "Operator.cs", "bytes": 5596, "sha256": "47d1a0ba30f719e85718cd2130bb10c15f04faa0df88393685d9690dc38d7573"},
+    {"name": "Verify-Workspace.ps1", "bytes": 6081, "sha256": "fc1e63aadb862d664a697e74fb4d6034f6eea5f262396257da197f6a18704887"},
+    {"name": "ReadOnlyProcess.cs", "bytes": 5940, "sha256": "69bd2fd74f7fe011c247411aae775dfbecde4cf0c2dce5522c0909eb9e26d013"},
+    {"name": "NoFollow.cs", "bytes": 5262, "sha256": "41b92f9b44001d82ff8c26ec0024aa288fea4694803d5ace23dd392a7f0cc441"},
+    {"name": "WorkspaceManifest.json", "bytes": 18530, "sha256": "5c63b249fe244fb2d49e777fc44de44e6aa78eaa4ea961e9871830a6b29a02cc"}
+  ],
+  "manifest": {
+    "runIdMatchesApprovedRun": true,
+    "rootMatchesApprovedRoot": true,
+    "entries": 48,
+    "recordedHistoricalIdentities": 258,
+    "ownerSha256": "dcf12d0761db75d18f687e261510a10e5454e3c6732e6c2de7bf38d39fbf880e",
+    "ownerHashMatches": true,
+    "freshNativeOwnershipProof": "NOT RUN",
+    "freshExclusiveNoFollowProof": "NOT RUN"
+  },
+  "blockers": [
+    {
+      "source": "Browser.ps1",
+      "line": 6,
+      "actualRoot": "C:\\Users\\sifat\\AppData\\Local\\Temp\\workdesk-m2-1b-reopen-0af24d4f-aa30-4657-bfc1-134a9784efbf",
+      "actualRootExists": false,
+      "approvedRootExists": true,
+      "reason": "Browser root disagrees with approved existing root and manifest. Executing it risks creating another forbidden root."
+    },
+    {
+      "sources": ["Verify-Workspace.ps1", "Verify-Workspace-v2.ps1"],
+      "lines": [4, 5],
+      "sha256Each": "fc1e63aadb862d664a697e74fb4d6034f6eea5f262396257da197f6a18704887",
+      "actualRunId": "f4bead4a-3a86-4e81-97a8-1897d3cb141f",
+      "actualRoot": "C:\\Users\\sifat\\AppData\\Local\\Temp\\workdesk-m2-1b-reopen-f4bead4a-3a86-4e81-97a8-1897d3cb141f",
+      "reason": "Static manifest comparison deterministically rejects before native inspection. This was not an executed Verify failure."
+    },
+    {
+      "source": "Browser.ps1",
+      "line": 8,
+      "missingCompanion": "SupervisorCleanup.ps1",
+      "reason": "Companion is absent and dot-sourced before try/structured-result setup."
+    }
+  ],
+  "browserOutputsAtObservation": {
+    "browser-one-attempt-v1-verify.json": false,
+    "browser-one-attempt-v1-result.json": false,
+    "browser-one-attempt-v1-ready.json": false
+  },
+  "accountingBeforeCloseoutArtifacts": {
+    "currentBytes": 93115683,
+    "legacyBytes": 92515201,
+    "workspaceEvidenceBytes": 346429,
+    "workspaceEvidenceFiles": 34,
+    "fullStatusDocumentBytes": 247996,
+    "workspaceLogBytes": 6057,
+    "workspaceLogFiles": 6,
+    "runtimeCleanupReserveBytes": 5242880,
+    "closeoutArtifactAllowanceBytes": 131072,
+    "projectedBytes": 98489635,
+    "capBytes": 100663296,
+    "remainingBeyondReservationsBytes": 2173661,
+    "rawAccounting": true,
+    "deduplicated": false,
+    "positiveBudgetControl": "PASS",
+    "overCapRejectionControl": "PASS"
+  },
+  "execution": {
+    "canonical-browser-one-attempt-v1": "NOT RUN",
+    "m2-1b-browser-one-attempt-v1": "NOT RUN",
+    "newRootCreated": false,
+    "browserStartedByContinuation": false,
+    "directoryGrant": "NOT RUN",
+    "nativeHandshake": "NOT RUN",
+    "normalBrowserChecks": 0,
+    "requiredNormalBrowserChecks": 84,
+    "failureBrowserChecks": 0,
+    "requiredFailureBrowserChecks": 9,
+    "lifecycleChecks": "NOT RUN",
+    "freshRuntimeClosure": "NOT RUN",
+    "historicalClosureFailurePreserved": true
+  },
+  "git": {
+    "head": "5b462263326ad50f54c37ecc8fc1057a9510d309",
+    "indexSha256": "788a22da26aa32428700868be92cf8a8acf167a00cfc18c400fb107dab7acbdf",
+    "stagingCommitsPushes": false
+  }
+}

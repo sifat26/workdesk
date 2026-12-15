@@ -1,0 +1,89 @@
+{
+    "outcome":  "OBSERVED",
+    "failure":  null,
+    "secondaryFailures":  [
+
+                          ],
+    "mode":  "fixed",
+    "browserStarted":  false,
+    "hostScript":  "G:\\WorkDesk_Project\\reports\\milestones\\evidence\\2026-12-08-m2-1b-next-attempt\\runner-0af24d4f-aa30-4657-bfc1-134a9784efbf\\server.fixed-v1.mjs",
+    "cwd":  "C:\\Users\\sifat\\AppData\\Local\\Temp\\workdesk-m2-1b-browser-0af24d4f-aa30-4657-bfc1-134a9784efbf\\probe",
+    "exitCode":  0,
+    "ready":  true,
+    "port":  5268,
+    "cleanup":  "VERIFIED",
+    "handlesClosed":  true,
+    "pipes":  [
+                  {
+                      "name":  "stdout-0",
+                      "bytes":  58,
+                      "eof":  true,
+                      "completed":  true,
+                      "readerError":  null,
+                      "closed":  true,
+                      "textRetained":  false
+                  },
+                  {
+                      "name":  "stderr-1",
+                      "bytes":  0,
+                      "eof":  true,
+                      "completed":  true,
+                      "readerError":  null,
+                      "closed":  true,
+                      "textRetained":  false
+                  }
+              ],
+    "capturedOutput":  [
+                           {
+                               "name":  "stdout-0",
+                               "bytes":  58,
+                               "text":  "{\"ready\":true,\"pid\":24536,\"host\":\"127.0.0.1\",\"port\":5268}\n"
+                           },
+                           {
+                               "name":  "stderr-1",
+                               "bytes":  0,
+                               "text":  ""
+                           }
+                       ],
+    "http":  {
+                 "status":  200,
+                 "method":  "HEAD",
+                 "port":  5268,
+                 "elapsedMilliseconds":  118,
+                 "contract":  "exact-status-mime-nosniff-csp"
+             },
+    "nativeFailures":  [
+
+                       ],
+    "members":  [
+                    {
+                        "Pid":  24536,
+                        "ParentPid":  12880,
+                        "Creation":  "134412215828010421",
+                        "Image":  "C:\\Users\\sifat\\AppData\\Local\\nvm\\v24.16.0\\node.exe",
+                        "CommandLine":  "\"C:\\nvm4w\\nodejs\\node.exe\" \"G:\\WorkDesk_Project\\reports\\milestones\\evidence\\2026-12-08-m2-1b-next-attempt\\runner-0af24d4f-aa30-4657-bfc1-134a9784efbf\\server.fixed-v1.mjs\" --diagnostic",
+                        "Arguments":  [
+                                          "C:\\nvm4w\\nodejs\\node.exe",
+                                          "G:\\WorkDesk_Project\\reports\\milestones\\evidence\\2026-12-08-m2-1b-next-attempt\\runner-0af24d4f-aa30-4657-bfc1-134a9784efbf\\server.fixed-v1.mjs",
+                                          "--diagnostic"
+                                      ],
+                        "AssignedBeforeResume":  true,
+                        "Role":  "unclassified"
+                    },
+                    {
+                        "Pid":  18352,
+                        "ParentPid":  24536,
+                        "Creation":  "134412215828214572",
+                        "Image":  "C:\\Windows\\System32\\conhost.exe",
+                        "CommandLine":  "\\??\\C:\\WINDOWS\\system32\\conhost.exe 0x4",
+                        "Arguments":  [
+                                          "\\??\\C:\\WINDOWS\\system32\\conhost.exe",
+                                          "0x4"
+                                      ],
+                        "AssignedBeforeResume":  false,
+                        "Role":  "unclassified"
+                    }
+                ],
+    "elapsedMilliseconds":  696,
+    "peakCommitBytes":  34779136
+}

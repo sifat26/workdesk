@@ -1,0 +1,17 @@
+# M2.1b offline receipt validator, v39
+
+The [C# validator](evidence/2026-12-08-m2-1b-next-attempt/receipt-validator-v39-20261214-a1/ReceiptValidator-v39.cs) reconstructs the [v36 receipt](2026-12-13-m2-1b-terminal-protocol.md) from independent observations. It compares the exact ordered ASCII fields and final LF. The caller supplies stable receipt and result bytes, the expected GUID, mode, workload, cleanup category, exit code, result state and accounting observations. The [v38 reader](2026-12-14-m2-1b-ack-reader.md) checks the acknowledgment against the same receipt bytes in the test harness.
+
+`Invalid` means the evidence failed validation. `Blocked` means a consistent record describes an unsuccessful or unresolved attempt. Only clean Verify with exit 0 and no result can return `Pass`. Clean Run with exit 2 and a bound PARTIAL result returns `Partial` pending independent review. No verdict grants runtime authorization.
+
+A bound result must match the synthetic attempt and workload object, LF and optional trailing ASCII spaces used by v36. The validator checks the 262,144-byte limit before reading it and includes all padding in its SHA-256 and length. ABSENT and NONE require a null result. UNTRUSTED leaves supplied bytes untouched and requires a blocked receipt with zero length and null digest. Funding follows [v37](2026-12-14-m2-1b-supervisor-review.md) and keeps 4,096 bytes available alongside outstanding child obligations and the protected reserve.
+
+## Tests
+
+From the repository root run `powershell.exe -NoProfile -File ./reports/milestones/evidence/2026-12-08-m2-1b-next-attempt/receipt-validator-v39-20261214-a1/Test-ReceiptValidator-v39.ps1`. The [PowerShell suite](evidence/2026-12-08-m2-1b-next-attempt/receipt-validator-v39-20261214-a1/Test-ReceiptValidator-v39.ps1) checks the hashes of the v36 fixture generator and v38 reader before use. It compiles the standalone classes with Add-Type. The [766 passing checks](evidence/2026-12-08-m2-1b-next-attempt/receipt-validator-v39-20261214-a1/tests-v39.json) cover 160 decision combinations, 505 altered receipts with matching acknowledgments, 73 result cases, seven observation mismatches, 15 funding cases and six receipt size or null cases. The 68 single-byte result changes each received a recomputed result digest and acknowledgment. The validator rejected all 68. The v36 model passed 51 checks during fixture setup. Separate runs of Test-Supervisor-v37.ps1 and Test-AckReader-v38.ps1 passed 91 and 448 checks.
+
+The [preservation receipt](evidence/2026-12-08-m2-1b-next-attempt/receipt-validator-v39-20261214-a1/preservation-v39.json) includes its own length. Checks use `git log --oneline -3`, `git --no-optional-locks status --porcelain=v1`, `git --no-optional-locks diff --check`, `Get-FileHash` and scoped `Measure33` accounting.
+
+## Limits
+
+The decision fixtures share the v36 specification and use its expected outcomes. The validator cannot establish observation provenance, enforce channel isolation or verify actual cleanup and durable publication. The current candidate uses a different result projection. A useful next task is to compare that projection field by field with the proposed result contract. No candidate, host or browser ran. Product tests, database tests, lint, formatter, typecheck and product build were not run. M2.1b stays PARTIAL with 0/84 normal and 0/9 failure cases. See [status](../../docs/CURRENT_STATUS.md) and [handoff](../latest-session.md).

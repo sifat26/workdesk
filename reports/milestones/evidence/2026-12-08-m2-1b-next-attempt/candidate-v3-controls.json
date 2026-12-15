@@ -1,0 +1,50 @@
+{
+    "outcome":  "PASS",
+    "failure":  null,
+    "controls":  [
+                     {
+                         "name":  "valid-host-control-output",
+                         "outcome":  "PASS"
+                     },
+                     {
+                         "name":  "old-result-name",
+                         "outcome":  "PASS",
+                         "rejection":  "Candidate output name refused"
+                     },
+                     {
+                         "name":  "missing-host",
+                         "outcome":  "PASS",
+                         "rejection":  "Cannot find path \u0027G:\\WorkDesk_Project\\reports\\milestones\\evidence\\2026-12-08-m2-1b-next-attempt\\runner-0af24d4f-aa30-4657-bfc1-134a9784efbf\\missing-host-negative-control.mjs\u0027 because it does not exist."
+                     },
+                     {
+                         "name":  "changed-host-hash",
+                         "outcome":  "PASS",
+                         "rejection":  "Candidate source hash mismatch"
+                     },
+                     {
+                         "name":  "wrong-host-path",
+                         "outcome":  "PASS",
+                         "rejection":  "Candidate source path mismatch"
+                     },
+                     {
+                         "name":  "old-control-path",
+                         "outcome":  "PASS",
+                         "rejection":  "Candidate control path mismatch"
+                     },
+                     {
+                         "name":  "saved-failure-state",
+                         "outcome":  "PASS",
+                         "rejection":  "Candidate control contains prior operation"
+                     },
+                     {
+                         "name":  "wrong-run-marker",
+                         "outcome":  "PASS",
+                         "rejection":  "Candidate control owner mismatch"
+                     },
+                     {
+                         "name":  "candidate-wiring-and-history-preservation",
+                         "outcome":  "PASS"
+                     }
+                 ],
+    "browserStarted":  false
+}
