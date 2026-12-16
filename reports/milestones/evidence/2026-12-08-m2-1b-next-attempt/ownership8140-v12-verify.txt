@@ -1,1 +1,0 @@
-Candidate stopped: System.Management.Automation.RuntimeException

@@ -391,3 +391,14 @@ After a database restore, an uncertain or incomplete authority history keeps the
 **Evidence:** [v50](<../reports/milestones/2026-12-14-m2-1b-storage-options.md>) and [v49](<../reports/milestones/2026-12-14-m2-1b-restore.md>) found that restored copies, checkpoints and matching receipts cannot establish the latest spend. [v62](<../reports/milestones/2026-12-15-m2-1b-stale-restore.md>) then reproduced the disqualifier on disposable PostgreSQL: after a committed replacement, restoring the earlier snapshot re-admitted the fenced owner and produced a second valid history at the same generation and revision. [v61](<../reports/milestones/2026-12-15-m2-1b-replacement-contention.md>) separately showed two competing replacements serialize to one surviving spend.
 
 **Boundary and effect:** The hold fails closed but does not prove recovery is impossible, and it is not a completed recovery design. A future decision to continue work across the restore boundary would require an authority outside that boundary, with its own identity, trust anchor and acceptance evidence, and must not reuse a spent approval. This entry selects no storage implementation, schema, API, auth mechanism or operator, and it authorizes no product code, migration, dependency or runtime change. M2.1b remains PARTIAL; browser acceptance stays 0/84 normal and 0/9 failure, and runtimeAuthorized/runnableCandidate remain false.
+
+## ADR-036 - Abandon custom M2.1b PowerShell/C# browser harness and reset to standard tooling
+**Date recorded:** 2026-12-17. **Status:** Accepted.
+
+The M2.1b custom PowerShell/C# Win32 job-object browser harness and its byte-budget receipt workflow (versions v1 through v64) are formally abandoned. The loop produced **0/84** browser runs, **0/9** failure runs, and broke root lint and format with 35 failing evidence JS/MJS files and 11 MB of loop artifacts. History remains in Git; the working-tree evidence directory is deleted.
+
+M2.1a's verified Node feasibility result is retained: `libsodium-wrappers-sumo` 0.8.4 plus `libsodium-sumo` 0.8.4, 31/31 tests PASS. That result remains the accepted crypto baseline for future work.
+
+Future M2 crypto implementation (`packages/crypto`) will use standard Node/TypeScript tests. When browser testing is genuinely needed, it will use standard Playwright/Chromium tooling rather than custom OS process-tree, job-object or receipt harnesses.
+
+**Boundary and effect:** This entry authorizes no product code, dependency, schema, migration, CI or runtime change, and no browser launch. M2.1b is closed as abandoned; overall M2 remains incomplete. Next M2 step is M2.2 `packages/crypto` implementation, requiring its own approval. Earlier ADR text is not rewritten.

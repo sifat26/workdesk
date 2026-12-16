@@ -1,9 +1,0 @@
-Verification attempt: 2026-12-11, PowerShell 5.1.26100.10248.
-Command: & 'reports/milestones/evidence/2026-12-08-m2-1b-next-attempt/integration-review-20261211-a1/Verify-Review.ps1' -ResultName 'preservation-review-a1.json'
-Exit: 1.
-Failure output:
-Cannot convert argument "options", with value: "2", for "Split" to type "System.StringSplitOptions": "Cannot convert value "2" to type "System.StringSplitOptions" due to enumeration values that are not valid. Specify one of the following enumeration values and try again. The possible enumeration values are "None,RemoveEmptyEntries"."
-CategoryInfo: NotSpecified: (:) [Verify-Review.ps1], MethodException
-FullyQualifiedErrorId: MethodArgumentConversionInvalidCastArgument,Verify-Review.ps1
-
-Observed location: local-link fragment split in Verify-Review.ps1. No receipt was written; directory inspection confirmed preservation-review-a1.json absent. Original verifier retained unchanged. A fresh Verify-Review-r2.ps1 uses IndexOf/Substring instead of the ambiguous Split overload; its source parsed with zero errors before invocation. This was a documentation-verifier failure; the prior 49/49 and 11/11 static/mocked checks remained passed. No candidate or native/browser runtime was executed.

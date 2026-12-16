@@ -1,9 +1,0 @@
-const ownedEndpoint='http://127.0.0.1:14795/';
-history.replaceState(null,'',location.pathname);
-const ownedVariant=location.protocol==='chrome-extension:'?document.body.dataset.variant:'ordinary';
-const ownedResponse=await fetch(ownedEndpoint+'broker-bootstrap/'+ownedVariant,{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(5000)});
-if(ownedResponse.status!==200)throw new Error('real-extension-identity-or-permission-pending');
-const ownedConnection=await ownedResponse.json();
-if(ownedConnection.endpoint!==ownedEndpoint||ownedConnection.runId!=='0af24d4f-aa30-4657-bfc1-134a9784efbf'||(ownedVariant!=='ordinary'&&(ownedConnection.extensionId!==location.host||chrome.runtime.id!==location.host)))throw new Error('real-extension-identity-mismatch');
-installControlTransport(ControllerBrokerV5,ownedEndpoint,ownedConnection.token,ownedConnection.runId);
-ownedConnection.token=null;
