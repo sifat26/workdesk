@@ -588,3 +588,5 @@ The v48 offline model passed both orderings of admission and controller replacem
 [v62](../reports/milestones/2026-12-15-m2-1b-stale-restore.md) showed a restored stale authority re-admits a fenced owner, so restore alone cannot extend recovery; the final run passed 31/31 and five projects closed. v61's TAP child passed 30/30 but its harness count check failed and is corrected here. M2.1b remains **PARTIAL** with browser acceptance at 0/84 and 0/9.
 
 [ADR-035](DECISIONS.md) accepted the recovery hold after an uncertain restore boundary (user decision, 2026-12-15). Restored local state never resumes issuance or execution; recovery requires an independently current authority. Continuing across the restore boundary would be a separate future decision. M2.1b remains **PARTIAL** with browser acceptance at 0/84 and 0/9.
+
+[v64 offline recovery](../reports/milestones/2026-12-15-m2-1b-fixture-recovery.md) matched 101/114 v22 inputs in memory. Twelve bundle paths and the original ownership marker remain unavailable. The MV3 sender URL and fault handshake still disagree with the runner. ADR-035 and browser counts remain unchanged.

@@ -484,3 +484,5 @@ The [v48 receipt](milestones/evidence/2026-12-08-m2-1b-next-attempt/authority-v4
 [v62](milestones/2026-12-15-m2-1b-stale-restore.md) proved a restored snapshot re-admits a fenced owner; 31/31 passed. Next, request the recovery-continuity decision.
 
 [ADR-035](../docs/DECISIONS.md) accepted the recovery hold after an uncertain restore boundary. Next, commit a checkpoint or continue the MV3 integration review.
+
+[v64](milestones/2026-12-15-m2-1b-fixture-recovery.md) passed 3 offline tests. Next, locate an authentic backup of the original ownership marker and nine distinct bundles. Check the remaining task allowance before further evidence work. Keep execution disabled.
