@@ -16,7 +16,7 @@
     "typecheck:tooling": "tsc --project tsconfig.json",
     "typecheck": "pnpm typecheck:tooling && turbo run typecheck",
     "test": "turbo run test",
-    "test:db:local": "pnpm build && pnpm --filter @workdesk/api test:db:prepare && node apps/api/build/harness/postgres-test.js"
+    "test:db:local": "pnpm --filter @workdesk/api test:db"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

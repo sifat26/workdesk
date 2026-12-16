@@ -402,3 +402,16 @@ M2.1a's verified Node feasibility result is retained: `libsodium-wrappers-sumo` 
 Future M2 crypto implementation (`packages/crypto`) will use standard Node/TypeScript tests. When browser testing is genuinely needed, it will use standard Playwright/Chromium tooling rather than custom OS process-tree, job-object or receipt harnesses.
 
 **Boundary and effect:** This entry authorizes no product code, dependency, schema, migration, CI or runtime change, and no browser launch. M2.1b is closed as abandoned; overall M2 remains incomplete. Next M2 step is M2.2 `packages/crypto` implementation, requiring its own approval. Earlier ADR text is not rewritten.
+
+## ADR-037 - Pivot to ASP.NET Core (.NET 10 LTS) N-Tier API, Angular 22 Web App, and Single-VPS Self-Hosting
+**Date recorded:** 2026-12-17. **Status:** Accepted.
+
+The backend direction moves from NestJS to **ASP.NET Core on .NET 10 LTS (`net10.0`)** with an N-Tier solution in `apps/api/WorkDesk.sln`: `WorkDesk.Core` (domain entities `User`/`Device`, `ApiResponse<T>`, domain exceptions, interfaces), `WorkDesk.Data` (EF Core + `Npgsql.EntityFrameworkCore.PostgreSQL`, entity configurations and migrations), `WorkDesk.Services` (business services, service registration), `WorkDesk.Api` (controllers, exception handling, strict configuration validation, development-only OpenAPI), plus `WorkDesk.UnitTests` and `WorkDesk.IntegrationTests` using xUnit, FluentAssertions, NSubstitute, Bogus and `WebApplicationFactory`.
+
+The web app direction moves from Next.js to **Angular 22** (standalone, signals, zoneless) with Tailwind CSS v4, Spartan UI and `lucide-angular`; this replacement happens in Phase 3, and `apps/web/` is untouched in Phase 1. Client crypto remains `packages/crypto` using TypeScript and the verified `libsodium-wrappers-sumo 0.8.4` baseline (ADR-036/M2.1a). The API contract is generated from the .NET OpenAPI document into `packages/api-client`; the Chrome MV3 extension lives in `apps/extension/`.
+
+Production targets a single free Azure Student Pack VPS with Docker Compose, Caddy (HTTPS/static host/reverse proxy), the .NET container on an internal network, and PostgreSQL 18 with automated daily backups. Hosting and production infrastructure are phased work, not authorized by this entry.
+
+**Preserved contracts:** loopback-only `GET /api/v1/health/live` (`200 {"status":"ok"}`) and `GET /api/v1/health/ready` (`200 {"status":"ready"}` or `503 {"status":"not_ready"}`), development-only OpenAPI, and the `identity.users`/`identity.devices` schema constraints (`deleted_at >= created_at`, restrictive FK, `devices_user_id_idx`). The full phased roadmap and guardrails are in [the master plan](plan_dotnet_angular_vps.md).
+
+**Boundary and effect:** Phase 1 authorizes the .NET solution scaffold, health endpoints, schema configurations/migration, OpenAPI and tests only. It authorizes no Angular change, crypto implementation, authentication, vault/sync endpoints, extension work, infrastructure, CI rewrite, deployment, staging, commit or push. Standard verification (`dotnet build`/`dotnet test`, pnpm checks) replaces custom harnesses; M2.1b remains abandoned under ADR-036.

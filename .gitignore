@@ -11,6 +11,9 @@ node_modules/
 **/out/
 **/.cache/
 *.tsbuildinfo
+**/bin/
+**/obj/
+**/TestResults/
 /apps/web/next-env.d.ts
 *.log
 

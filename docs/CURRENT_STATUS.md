@@ -4,45 +4,39 @@
 
 ## Summary
 
-- **M0 Foundation:** complete locally.
-- **M1 Backend/database:** M1.1–M1.4a complete locally (`apps/api`, `pg` pool, `node-pg-migrate`, `identity.users`/`identity.devices`, local development-only OpenAPI). M1.4b hosted acceptance is blocked only by a GitHub account-level Actions restriction; no code defect is known.
-- **M2 Encryption foundation:** M2.1a Node crypto feasibility complete (31/31 tests with `libsodium-wrappers-sumo` 0.8.4 + `libsodium-sumo` 0.8.4). M2.1b custom PowerShell/C# browser harness abandoned via ADR-036. Next step is M2.2 `packages/crypto` implementation.
-- **M3 Web/extension foundation:** bounded PUBLIC Next.js shell in `apps/web` complete (11/11 tests, lint/typecheck/build pass, synthetic PUBLIC fixtures only). Chrome MV3 extension, authentication, and API client remain pending.
+- **Stack pivot (ADR-037):** ASP.NET Core **.NET 10 LTS** N-Tier API in `apps/api/`, Angular 22 web app planned for Phase 3, single Azure Student Pack VPS deployment planned for Phase 6. Master plan: [PLAN_DOTNET_ANGULAR_VPS.md](PLAN_DOTNET_ANGULAR_VPS.md).
+- **Phase 1 (.NET backend foundation):** complete. `apps/api/WorkDesk.sln` contains `WorkDesk.Core`, `WorkDesk.Data`, `WorkDesk.Services`, `WorkDesk.Api`, `WorkDesk.UnitTests` and `WorkDesk.IntegrationTests`. The NestJS/Node implementation was removed.
+- **Phase 2 (client crypto):** not started. `packages/crypto` will use `libsodium-wrappers-sumo 0.8.4` (M2.1a 31/31 baseline). M2.1b custom harness abandoned via ADR-036.
+- **Phase 3 (Angular 22):** not started; the bounded Next.js shell in `apps/web/` remains as-is for now.
+- **Phases 4–6:** auth/vault/sync, knowledge/extension, and VPS hardening/deployment are pending.
 
-## Cleanup performed (2026-12-17)
+## Implemented in Phase 1
 
-- Deleted `reports/milestones/evidence/` — the v1–v64 M2.1b harness loop artifacts. History is preserved in Git.
-- Recorded ADR-036 abandoning the custom harness and byte-budget receipt workflow.
-- Reset this file and `reports/latest-session.md` to concise current-state summaries.
+- Health contracts: `GET /api/v1/health/live` → `200 {"status":"ok"}`; `GET /api/v1/health/ready` → `200 {"status":"ready"}` or `503 {"status":"not_ready"}` via bounded database connectivity check.
+- Strict startup configuration (`ApiSettings`): loopback host validation, port 1–65535, development-only docs flag, required loopback `ConnectionStrings:WorkDesk`; failures report key names only before listening.
+- EF Core + `Npgsql.EntityFrameworkCore.PostgreSQL 10.0.4`: `identity.users` and `identity.devices` configurations preserving `deleted_at >= created_at`, `devices_user_id_fkey` with `ON DELETE RESTRICT ON UPDATE RESTRICT`, and `devices_user_id_idx`; initial migration generated.
+- Development-only OpenAPI (`/api/v1/openapi.json`) and Swagger UI (`/api/v1/docs`) when `WorkDesk__DocsEnabled=true` in Development.
+- Global exception handler returns sanitized `ApiResponse<T>` envelopes; domain exceptions map to 400, unexpected errors to 500.
+- Tests: 36 unit tests and 5 integration tests (`WebApplicationFactory`) pass.
 
-## Verified local baseline
+## Verification baseline
 
-- `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, and `pnpm exec turbo run test --force` were run as part of this cleanup; results are recorded in `reports/latest-session.md`.
+- `dotnet build apps/api/WorkDesk.sln` — PASS (0 warnings, 0 errors).
+- `dotnet test apps/api/WorkDesk.sln` — PASS (36 unit + 5 integration).
+- `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm exec turbo run test --force` — PASS.
 
-## Implementation state
+## Known limitations / follow-ups
 
-- [x] M0 Foundation (local tooling tasks M0.1–M0.6; VPS inspection and hosted workflow execution unverified)
-- [ ] M1 Backend/database
-  - [x] M1.1 Local API/environment/liveness/shared contract
-  - [x] M1.2 Database lifecycle/disposable PostgreSQL/readiness and `node-pg-migrate` SQL tooling
-  - [x] M1.3 Identity/device metadata SQL (`identity.users`, `identity.devices`)
-  - [x] M1.4a Local development-only opt-in OpenAPI
-  - [ ] M1.4b Hosted Linux acceptance (blocked by GitHub account-level Actions restriction)
-- [ ] M2 Encryption foundation
-  - [x] M2.1a Node/strict-ESM compatible-vector feasibility evaluation (31/31)
-  - [ ] M2.1b Real browser/MV3 feasibility — abandoned (ADR-036)
-  - [ ] M2.2–M2.5 `packages/crypto` implementation, lifecycle, recovery and protocol review; not started
-- [ ] M3 Web/extension foundation
-  - [x] Bounded PUBLIC Next.js shell (`apps/web`, synthetic fixtures only)
-  - [ ] Chrome MV3 extension, shared API client, login/session acceptance
-- [ ] M4 Vault/sync
-- [ ] M5 Knowledge/links
-- [ ] M6 Productivity/activity
-- [ ] M7 Capture/autofill/AI/tools
-- [ ] M8 Production hardening
+- `dotnet` CLI is installed at `C:\Program Files\dotnet` but is not on this machine's default `PATH`; prepend it when running pnpm scripts locally.
+- Hosted CI (`.github/workflows/ci.yml`) has not been updated for the .NET toolchain and still targets the old database harness; treat as a follow-up.
+- Live PostgreSQL integration tests and a real disposable PostgreSQL container run are not automated yet.
+- `apps/web/` still contains the Next.js shell until Phase 3 replaces it with Angular 22.
 
-## Constraints in force
+## Roadmap state
 
-- No custom OS process-tree harnesses, byte-budget receipts, or SHA-256 preservation inventories for future M2 work.
-- Future browser testing, when required, uses standard Playwright/Chromium.
-- Security rules in `AGENTS.md` and `docs/SECURITY.md` remain in force; no custom cryptography.
+- [x] Phase 1 — .NET 10 N-Tier backend foundation
+- [ ] Phase 2 — Client-Side Encryption Core (`packages/crypto`)
+- [ ] Phase 3 — Angular 22 Web App Shell & UI System (`apps/web`)
+- [ ] Phase 4 — Auth, Device Enrollment & Encrypted Vault + Sync
+- [ ] Phase 5 — Knowledge Hub, Links, Tasks, Dev Toolbox & Chrome MV3 Extension
+- [ ] Phase 6 — Single-VPS Production Hardening & Deployment

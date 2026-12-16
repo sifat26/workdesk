@@ -7,3 +7,6 @@ coverage/
 .next/
 .env*
 pnpm-lock.yaml
+**/bin/
+**/obj/
+**/TestResults/

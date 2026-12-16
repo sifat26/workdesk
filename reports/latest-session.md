@@ -1,30 +1,37 @@
-# Latest Session — M2.1b harness loop abandoned; green baseline restored
+# Latest Session — Phase 1: .NET 10 N-Tier backend scaffold
 
-**Date:** 2026-12-17. **Outcome:** COMPLETE for the cleanup task; monorepo baseline green.
+**Date:** 2026-12-17. **Outcome:** COMPLETE for Phase 1; monorepo checks green.
 
 ## What changed
 
-- Deleted `reports/milestones/evidence/` (698 files, ~8.2 MB): the v1–v64 M2.1b PowerShell/C# harness and byte-budget receipt loop artifacts. History is preserved in Git.
-- Appended ADR-036 to `docs/DECISIONS.md`: formal abandonment of the custom M2.1b harness, retention of M2.1a's verified Node feasibility, and a reset to standard Node/TypeScript tests plus Playwright/Chromium when browser testing is needed.
-- Rewrote `docs/CURRENT_STATUS.md` as a concise, verified-reality summary.
-- Rewrote this file.
-
-No source, dependency, lockfile, schema, CI or workflow file was touched. No evidence file, receipt or harness version was created.
+- Appended **ADR-037** to `docs/DECISIONS.md`: pivot to ASP.NET Core .NET 10 LTS N-Tier API, Angular 22 web app (Phase 3), and single-VPS self-hosting per `docs/PLAN_DOTNET_ANGULAR_VPS.md`.
+- Replaced the NestJS implementation under `apps/api/` with `WorkDesk.sln` and six projects:
+  - `src/WorkDesk.Core` — `User`, `Device`, `ApiResponse<T>`, domain exceptions, interfaces.
+  - `src/WorkDesk.Data` — `WorkDeskDbContext`, EF Core + Npgsql configs, initial migration, repositories, readiness.
+  - `src/WorkDesk.Services` — `HealthService` and service registration.
+  - `src/WorkDesk.Api` — controllers, `GlobalExceptionHandler`, strict `ApiSettings`, Development-only OpenAPI/Swagger UI.
+  - `tests/WorkDesk.UnitTests` — xUnit, FluentAssertions, NSubstitute, Bogus (36 tests).
+  - `tests/WorkDesk.IntegrationTests` — WebApplicationFactory, xUnit, FluentAssertions (5 tests).
+- Deleted legacy NestJS source, tests, migrations, scripts and build artifacts from `apps/api/`; updated `apps/api` pnpm scripts, README, root `test:db:local` script and `pnpm-lock.yaml`.
+- Rewrote `docs/CURRENT_STATUS.md`; added this report. `apps/web/` untouched.
 
 ## Exact command results
 
 | Command | Result |
-|---|---|
-| `pnpm format:check` | **PASS** (exit 0) — "All matched files use Prettier code style!" |
-| `pnpm lint` | **PASS** (exit 0) — `eslint . --max-warnings 0`, no diagnostics |
-| `pnpm typecheck` | **PASS** (exit 0) — 4/4 packages successful |
-| `pnpm build` | **PASS** (exit 0) — 3/3 packages successful |
-| `pnpm exec turbo run test --force` | **PASS** (exit 0) — 6/6 tasks, 0 cached |
+| --- | --- |
+| `dotnet --version` | `10.0.405` (invoked via `C:\Program Files\dotnet`, not on default PATH) |
+| `dotnet build apps/api/WorkDesk.sln` | **PASS** — build succeeded, 0 warnings, 0 errors |
+| `dotnet test apps/api/WorkDesk.sln` | **PASS** — UnitTests 36/36, IntegrationTests 5/5, exit 0 |
+| `pnpm format:check` | **PASS** — exit 0 |
+| `pnpm lint` | **PASS** — exit 0 |
+| `pnpm typecheck` | **PASS** — 3/3 turbo tasks, exit 0 |
+| `pnpm build` | **PASS** — 3/3 turbo tasks, exit 0 |
+| `pnpm exec turbo run test --force` | **PASS** — 6/6 tasks, 0 cached, exit 0 |
 
-Test totals: `@workdesk/config` 4/4, `@workdesk/web` 11/11, `@workdesk/api` 45 pass / 3 Linux-only skips / 0 fail (48 registered).
+## Notes / limitations
 
-## Notes
-
-- The previous root lint failure (667 errors across 35 evidence JS/MJS files) and root format failure were caused by the deleted evidence tree; both now pass.
-- Database-backed tests (`pnpm test:db:local`) were not part of this task and were not run.
-- M2.2 `packages/crypto` has not been started; awaiting review, commit and push.
+- `dotnet` is not on the default shell PATH on this machine; commands were run with `C:\Program Files\dotnet` prepended to PATH.
+- Initial migration was generated with `dotnet-ef 10.0.15` and edited to include `ON UPDATE RESTRICT` (EF model API does not express update actions).
+- No live PostgreSQL container integration test was run; readiness 503 path uses an unreachable loopback target and migration SQL is asserted without connecting.
+- `.github/workflows/ci.yml` still targets the old Node/database harness; CI update is a follow-up and was not modified.
+- `apps/web/` untouched; Angular 22 pivot is Phase 3. Phase 2 (`packages/crypto`) not started.
