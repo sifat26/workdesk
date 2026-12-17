@@ -1,0 +1,54 @@
+export type NavIconName =
+  'overview' | 'vault' | 'knowledge' | 'links' | 'tasks' | 'toolbox' | 'settings';
+
+export interface NavItem {
+  readonly label: string;
+  readonly path: string;
+  readonly description: string;
+  readonly icon: NavIconName;
+}
+
+export const NAV_ITEMS: readonly NavItem[] = [
+  {
+    label: 'Overview',
+    path: '/',
+    description: 'Workspace dashboard and module status',
+    icon: 'overview',
+  },
+  {
+    label: 'Vault',
+    path: '/vault',
+    description: 'Local encrypted vault sandbox and unlock gate',
+    icon: 'vault',
+  },
+  {
+    label: 'Knowledge Hub',
+    path: '/knowledge',
+    description: 'Notes and searchable knowledge base',
+    icon: 'knowledge',
+  },
+  {
+    label: 'Links',
+    path: '/links',
+    description: 'Saved links and research references',
+    icon: 'links',
+  },
+  {
+    label: 'Tasks',
+    path: '/tasks',
+    description: 'Tasks, reminders and follow-ups',
+    icon: 'tasks',
+  },
+  {
+    label: 'Dev Toolbox',
+    path: '/toolbox',
+    description: 'Offline developer utilities',
+    icon: 'toolbox',
+  },
+  {
+    label: 'Settings',
+    path: '/settings',
+    description: 'Appearance, devices and workspace preferences',
+    icon: 'settings',
+  },
+];

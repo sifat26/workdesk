@@ -1,4 +1,10 @@
 import { defineConfig } from 'eslint/config';
 import sharedConfig from '@workdesk/config/eslint';
 
-export default defineConfig(sharedConfig);
+export default defineConfig(sharedConfig, {
+  name: 'workdesk/angular-components',
+  files: ['apps/web/src/**/*.ts'],
+  rules: {
+    '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }],
+  },
+});

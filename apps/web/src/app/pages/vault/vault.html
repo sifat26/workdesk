@@ -1,0 +1,319 @@
+<section class="mx-auto flex max-w-6xl flex-col gap-6">
+  <header class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div class="flex flex-col gap-2">
+      <span
+        class="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted-foreground"
+      >
+        <svg lucideShieldCheck [size]="13" class="text-success"></svg>
+        Local-only sandbox · Argon2id13 + XChaCha20-Poly1305-IETF
+      </span>
+      <h1 class="text-3xl font-semibold tracking-tight">Vault</h1>
+      <p class="max-w-2xl text-sm leading-6 text-muted-foreground">
+        Prove the client crypto pipeline end-to-end in your browser. Your passphrase stays in memory
+        only; plaintext is never persisted or sent anywhere.
+      </p>
+    </div>
+    @if (hasEnvelope()) {
+      <span
+        [class]="
+          'inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ' +
+          (unlocked() ? 'bg-success/15 text-success' : 'bg-surface-muted text-muted-foreground')
+        "
+        data-testid="vault-status"
+      >
+        @if (unlocked()) {
+          <svg lucideLockOpen [size]="13"></svg>
+          Unlocked
+        } @else {
+          <svg lucideLock [size]="13"></svg>
+          Locked
+        }
+      </span>
+    }
+  </header>
+
+  @if (error()) {
+    <div
+      role="alert"
+      class="flex items-start gap-2 rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger"
+    >
+      <svg lucideInfo [size]="16" class="mt-0.5 shrink-0"></svg>
+      <span>{{ error() }}</span>
+    </div>
+  }
+  @if (notice()) {
+    <div
+      role="status"
+      class="flex items-start gap-2 rounded-xl border border-success/40 bg-success/10 px-4 py-3 text-sm text-success"
+    >
+      <svg lucideInfo [size]="16" class="mt-0.5 shrink-0"></svg>
+      <span>{{ notice() }}</span>
+    </div>
+  }
+
+  @if (!hasEnvelope()) {
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div class="flex flex-col gap-5 rounded-2xl border border-border bg-surface p-5 sm:p-6">
+        <div class="flex items-start gap-3">
+          <span
+            class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground"
+          >
+            <svg lucideKeyRound [size]="20"></svg>
+          </span>
+          <div>
+            <h2 class="text-base font-semibold">Create a local sandbox</h2>
+            <p class="text-sm leading-6 text-muted-foreground">
+              Set a temporary passphrase, then encrypt the sample secret into a real
+              <code class="font-mono text-xs">EncryptedEnvelope</code>.
+            </p>
+          </div>
+        </div>
+
+        <label class="flex flex-col gap-2 text-sm font-medium">
+          Temporary master passphrase
+          <input
+            type="password"
+            autocomplete="new-password"
+            spellcheck="false"
+            class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+            placeholder="Enter a temporary passphrase"
+            data-testid="vault-passphrase"
+            [value]="passphrase()"
+            (input)="onPassphraseInput($event)"
+          />
+          <span class="text-xs font-normal text-muted-foreground">
+            UTF-8, 1–1024 bytes. Never stored in localStorage or sent over the network.
+          </span>
+        </label>
+
+        <label class="flex flex-col gap-2 text-sm font-medium">
+          Sample secret note
+          <textarea
+            rows="4"
+            class="resize-y rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
+            data-testid="vault-note-draft"
+            [value]="noteDraft()"
+            (input)="onNoteDraftInput($event)"
+          ></textarea>
+        </label>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+            [disabled]="busy()"
+            data-testid="vault-create"
+            (click)="createSandbox()"
+          >
+            @if (busy()) {
+              <svg lucideLoaderCircle [size]="15" class="animate-spin"></svg>
+            } @else {
+              <svg lucideLock [size]="15"></svg>
+            }
+            Encrypt sample note
+          </button>
+          <span class="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+            <svg lucideFileText [size]="13"></svg>
+            Runs entirely in this tab
+          </span>
+        </div>
+      </div>
+
+      <aside
+        class="flex h-fit flex-col gap-4 rounded-2xl border border-border bg-surface-muted/50 p-5 text-sm"
+      >
+        <h2 class="text-sm font-semibold">Crypto parameters</h2>
+        <dl class="flex flex-col gap-2 text-xs">
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-muted-foreground">KDF</dt>
+            <dd class="font-mono">Argon2id13</dd>
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-muted-foreground">Ops limit</dt>
+            <dd class="font-mono">{{ kdf.opslimit }}</dd>
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-muted-foreground">Mem limit</dt>
+            <dd class="font-mono">{{ kdfMemMiB }} MiB</dd>
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-muted-foreground">AEAD suite</dt>
+            <dd class="font-mono">xchacha20-poly1305-ietf</dd>
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-muted-foreground">Nonce</dt>
+            <dd class="font-mono">24 bytes · fresh</dd>
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-muted-foreground">Salt</dt>
+            <dd class="font-mono">16 bytes · random</dd>
+          </div>
+        </dl>
+        <p class="rounded-lg border border-border bg-surface px-3 py-2 text-xs leading-5 text-muted-foreground">
+          Purpose: <span class="font-mono">vault-record</span><br />
+          Envelope version: <span class="font-mono">1</span>
+        </p>
+      </aside>
+    </div>
+  } @else {
+    <div class="grid gap-6 lg:grid-cols-2">
+      <div class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5 sm:p-6">
+        @if (unlocked()) {
+          <div class="flex items-start gap-3">
+            <span
+              class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-success/15 text-success"
+            >
+              <svg lucideLockOpen [size]="20"></svg>
+            </span>
+            <div>
+              <h2 class="text-base font-semibold">Unlocked locally</h2>
+              <p class="text-sm leading-6 text-muted-foreground">
+                The envelope was authenticated and decrypted with the derived wrapping key.
+              </p>
+            </div>
+          </div>
+
+          <label class="flex flex-col gap-2 text-sm font-medium">
+            Decrypted note
+            <textarea
+              rows="4"
+              class="resize-y rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
+              data-testid="vault-decrypted-note"
+              [value]="decryptedNote()"
+              (input)="onDecryptedNoteInput($event)"
+            ></textarea>
+          </label>
+
+          <div class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+              [disabled]="busy()"
+              data-testid="vault-reencrypt"
+              (click)="encryptChanges()"
+            >
+              @if (busy()) {
+                <svg lucideLoaderCircle [size]="15" class="animate-spin"></svg>
+              } @else {
+                <svg lucideShieldCheck [size]="15"></svg>
+              }
+              Re-encrypt changes
+            </button>
+            <button
+              type="button"
+              class="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium transition-colors hover:bg-surface-muted"
+              data-testid="vault-lock"
+              (click)="lock()"
+            >
+              <svg lucideLock [size]="15"></svg>
+              Lock
+            </button>
+          </div>
+        } @else {
+          <div class="flex items-start gap-3">
+            <span
+              class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-muted-foreground"
+            >
+              <svg lucideLock [size]="20"></svg>
+            </span>
+            <div>
+              <h2 class="text-base font-semibold">Vault locked</h2>
+              <p class="text-sm leading-6 text-muted-foreground">
+                Enter the sandbox passphrase to derive the wrapping key again and decrypt the
+                envelope.
+              </p>
+            </div>
+          </div>
+
+          <label class="flex flex-col gap-2 text-sm font-medium">
+            Passphrase
+            <input
+              type="password"
+              autocomplete="current-password"
+              spellcheck="false"
+              class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              placeholder="Enter the sandbox passphrase"
+              data-testid="vault-unlock-passphrase"
+              [value]="passphrase()"
+              (input)="onPassphraseInput($event)"
+            />
+          </label>
+
+          <div class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+              [disabled]="busy()"
+              data-testid="vault-unlock"
+              (click)="unlock()"
+            >
+              @if (busy()) {
+                <svg lucideLoaderCircle [size]="15" class="animate-spin"></svg>
+              } @else {
+                <svg lucideLockOpen [size]="15"></svg>
+              }
+              Unlock sandbox
+            </button>
+          </div>
+        }
+
+        <div class="mt-2 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium transition-colors hover:bg-surface-muted"
+            data-testid="vault-reset"
+            (click)="reset()"
+          >
+            <svg lucideRotateCcw [size]="14"></svg>
+            Reset sandbox
+          </button>
+          <span class="text-xs text-muted-foreground">
+            Context: {{ context.vaultId }} / {{ context.objectId }} / epoch {{ context.epoch }} /
+            rev {{ context.revision }}
+          </span>
+        </div>
+      </div>
+
+      <div class="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-surface p-5 sm:p-6">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-semibold">Encrypted envelope</h2>
+            <p class="text-xs text-muted-foreground">
+              Raw ciphertext JSON — safe to inspect; contains no plaintext.
+            </p>
+          </div>
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium transition-colors hover:bg-surface-muted"
+            data-testid="vault-copy"
+            (click)="copyCiphertext()"
+          >
+            @if (copied()) {
+              <svg lucideCheck [size]="14" class="text-success"></svg>
+              Copied
+            } @else {
+              <svg lucideCopy [size]="14"></svg>
+              Copy
+            }
+          </button>
+        </div>
+
+        <pre
+          class="max-h-[28rem] overflow-auto rounded-xl border border-border bg-background p-4 font-mono text-[11px] leading-5 text-foreground"
+          data-testid="ciphertext-json"
+        >{{ envelopeJson() }}</pre>
+
+        <dl class="grid grid-cols-2 gap-2 text-xs">
+          <div class="rounded-lg bg-surface-muted/60 px-3 py-2">
+            <dt class="text-muted-foreground">Version / suite</dt>
+            <dd class="mt-0.5 font-mono">{{ envelope()?.v }} · {{ envelope()?.suite }}</dd>
+          </div>
+          <div class="rounded-lg bg-surface-muted/60 px-3 py-2">
+            <dt class="text-muted-foreground">Purpose</dt>
+            <dd class="mt-0.5 font-mono">{{ envelope()?.purpose }}</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  }
+</section>

@@ -1,8 +1,10 @@
 node_modules/
 .git/
 .turbo/
+.angular/
 dist/
 build/
+out-tsc/
 coverage/
 .next/
 .env*

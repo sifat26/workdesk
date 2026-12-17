@@ -1,0 +1,88 @@
+<section class="mx-auto flex max-w-6xl flex-col gap-8">
+  <header class="flex flex-col gap-3">
+    <span
+      class="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted-foreground"
+    >
+      <svg lucideSparkles [size]="13" class="text-primary"></svg>
+      Phase 3 · Angular 22 workspace shell
+    </span>
+    <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Overview</h1>
+    <p class="max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
+      A local-first workspace shell wired to client-side encryption. The vault sandbox below runs
+      entirely in your browser; no data leaves this device.
+    </p>
+  </header>
+
+  <div class="grid gap-4 md:grid-cols-2">
+    <a
+      routerLink="/vault"
+      class="group flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5 transition-colors hover:border-primary/60 hover:bg-surface-muted/40"
+    >
+      <span class="flex items-center justify-between">
+        <span class="flex size-10 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+          <app-nav-icon name="vault" [size]="20" />
+        </span>
+        <span
+          class="rounded-full bg-success/15 px-2.5 py-0.5 text-[11px] font-medium text-success"
+        >
+          Live sandbox
+        </span>
+      </span>
+      <span class="text-base font-semibold">Local Vault Sandbox</span>
+      <span class="text-sm leading-6 text-muted-foreground">
+        Derive a key with Argon2id, encrypt a sample secret note into an XChaCha20-Poly1305
+        envelope, inspect the ciphertext, and lock or unlock it locally.
+      </span>
+      <span class="mt-auto inline-flex items-center gap-1.5 text-sm font-medium text-primary">
+        Open vault
+        <svg lucideArrowRight [size]="15"></svg>
+      </span>
+    </a>
+
+    <div class="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5">
+      <span class="flex size-10 items-center justify-center rounded-xl bg-surface-muted text-muted-foreground">
+        <svg lucideDatabase [size]="20"></svg>
+      </span>
+      <span class="text-base font-semibold">Local-only foundation</span>
+      <span class="text-sm leading-6 text-muted-foreground">
+        The .NET 10 API and client crypto package are ready for Phase 4. This shell makes no
+        backend or cloud claims yet; module pages remain clearly marked as planned.
+      </span>
+      <span class="mt-auto text-xs text-muted-foreground">
+        No account · no sync · no telemetry
+      </span>
+    </div>
+  </div>
+
+  <section class="flex flex-col gap-4">
+    <div class="flex items-end justify-between gap-4">
+      <div>
+        <h2 class="text-lg font-semibold tracking-tight">Workspace modules</h2>
+        <p class="text-sm text-muted-foreground">
+          Jump to any module from the sidebar or with <kbd class="font-mono">Ctrl+K</kbd>.
+        </p>
+      </div>
+    </div>
+
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      @for (item of modules; track item.path) {
+        <a
+          [routerLink]="item.path"
+          class="flex items-start gap-3 rounded-xl border border-border bg-surface p-4 transition-colors hover:border-primary/50 hover:bg-surface-muted/40"
+        >
+          <span
+            class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-muted-foreground"
+          >
+            <app-nav-icon [name]="item.icon" [size]="17" />
+          </span>
+          <span class="min-w-0">
+            <span class="block text-sm font-medium">{{ item.label }}</span>
+            <span class="mt-0.5 block text-xs leading-5 text-muted-foreground">
+              {{ item.description }}
+            </span>
+          </span>
+        </a>
+      }
+    </div>
+  </section>
+</section>

@@ -5,8 +5,10 @@ node_modules/
 # Build outputs and caches
 .turbo/
 **/.next/
+**/.angular/
 **/dist/
 **/build/
+**/out-tsc/
 **/coverage/
 **/out/
 **/.cache/
@@ -14,7 +16,6 @@ node_modules/
 **/bin/
 **/obj/
 **/TestResults/
-/apps/web/next-env.d.ts
 *.log
 
 # Local environment files and registry credentials

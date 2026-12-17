@@ -1,0 +1,78 @@
+<div
+  class="fixed inset-0 z-50 flex items-start justify-center bg-black/60 p-4 pt-[12vh] backdrop-blur-sm"
+  role="presentation"
+  (click)="closed.emit(undefined)"
+>
+  <section
+    class="w-full max-w-xl overflow-hidden rounded-xl border border-border bg-surface shadow-2xl shadow-black/30"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Command palette"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="flex items-center gap-3 border-b border-border px-4">
+      <svg lucideSearch class="text-muted-foreground" [size]="18"></svg>
+      <input
+        #paletteInput
+        type="text"
+        class="h-12 w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+        placeholder="Jump to a workspace section…"
+        aria-label="Search workspace sections"
+        role="combobox"
+        aria-expanded="true"
+        aria-controls="command-palette-list"
+        [attr.aria-activedescendant]="activeOptionId()"
+        autocomplete="off"
+        spellcheck="false"
+        [value]="query()"
+        (input)="onQueryInput($event)"
+      />
+      <kbd
+        class="hidden rounded border border-border bg-surface-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:inline"
+      >
+        Esc
+      </kbd>
+    </div>
+
+    <ul id="command-palette-list" role="listbox" class="max-h-80 overflow-y-auto p-2">
+      @for (item of filteredItems(); track item.path; let index = $index) {
+        <li
+          [id]="'command-option-' + index"
+          role="option"
+          [attr.aria-selected]="index === selectedIndex()"
+          [class]="
+            'flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors ' +
+            (index === selectedIndex()
+              ? 'bg-accent text-accent-foreground'
+              : 'text-foreground hover:bg-surface-muted')
+          "
+          (mouseenter)="selectedIndex.set(index)"
+          (click)="select(item)"
+        >
+          <app-nav-icon [name]="item.icon" [size]="16" />
+          <span class="min-w-0 flex-1">
+            <span class="block font-medium">{{ item.label }}</span>
+            <span class="block truncate text-xs text-muted-foreground">{{ item.description }}</span>
+          </span>
+          <span class="font-mono text-[11px] text-muted-foreground">{{ item.path }}</span>
+        </li>
+      } @empty {
+        <li class="px-3 py-8 text-center text-sm text-muted-foreground">
+          No matching workspace section.
+        </li>
+      }
+    </ul>
+
+    <div
+      class="flex items-center justify-between border-t border-border bg-surface-muted/50 px-4 py-2 text-[11px] text-muted-foreground"
+    >
+      <span class="inline-flex items-center gap-1.5">
+        <svg lucideCommand [size]="12"></svg>
+        Navigate with ↑ ↓ · Enter to open · Esc to close
+      </span>
+      <span>WorkDesk</span>
+    </div>
+  </section>
+</div>

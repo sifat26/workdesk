@@ -1,0 +1,91 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --background: oklch(0.985 0.002 247);
+  --foreground: oklch(0.2 0.02 264);
+  --surface: oklch(1 0 0);
+  --surface-muted: oklch(0.965 0.004 264);
+  --sidebar: oklch(0.975 0.004 264);
+  --border: oklch(0.9 0.007 264);
+  --muted-foreground: oklch(0.46 0.02 264);
+  --primary: oklch(0.52 0.19 264);
+  --primary-foreground: oklch(0.99 0 0);
+  --accent: oklch(0.94 0.02 264);
+  --accent-foreground: oklch(0.24 0.04 264);
+  --ring: oklch(0.56 0.2 264);
+  --danger: oklch(0.55 0.2 25);
+  --success: oklch(0.54 0.14 155);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.165 0.014 264);
+  --foreground: oklch(0.96 0.005 264);
+  --surface: oklch(0.205 0.016 264);
+  --surface-muted: oklch(0.245 0.018 264);
+  --sidebar: oklch(0.185 0.015 264);
+  --border: oklch(0.31 0.02 264);
+  --muted-foreground: oklch(0.72 0.02 264);
+  --primary: oklch(0.7 0.16 264);
+  --primary-foreground: oklch(0.15 0.02 264);
+  --accent: oklch(0.28 0.03 264);
+  --accent-foreground: oklch(0.96 0.005 264);
+  --ring: oklch(0.72 0.17 264);
+  --danger: oklch(0.7 0.17 25);
+  --success: oklch(0.72 0.14 155);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-sidebar: var(--sidebar);
+  --color-border: var(--border);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-ring: var(--ring);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  button,
+  a,
+  input,
+  textarea {
+    outline-color: var(--ring);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+}
