@@ -1,17 +1,22 @@
 ﻿import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
+  LucideBell,
+  LucideBellRing,
   LucideCalendarClock,
   LucideCheck,
   LucideCloudOff,
+  LucideFolder,
   LucideInfo,
   LucideListTodo,
+  LucideListTree,
   LucideLoaderCircle,
   LucideLock,
   LucideLockOpen,
   LucidePencil,
   LucidePlus,
   LucideRefreshCw,
+  LucideRepeat,
   LucideSave,
   LucideSearch,
   LucideTrash,
@@ -20,9 +25,12 @@ import {
 import { AuthService } from '../../core/auth.service';
 import { SyncEngineService } from '../../core/sync-engine.service';
 import {
+  buildNextRecurringTaskInput,
   parseTagsInput,
   VaultItemsService,
   type TaskPayload,
+  type TaskRecurrence,
+  type TaskSubtask,
   type VaultItem,
 } from '../../core/vault-items.service';
 import { VaultSessionService } from '../../core/vault-session.service';
@@ -54,21 +62,42 @@ function isOverdue(task: TaskPayload): boolean {
   return due.getTime() < startOfToday().getTime();
 }
 
+function isDueToday(dueDate: string | null): boolean {
+  if (dueDate === null) return false;
+  const due = new Date(dueDate);
+  if (Number.isNaN(due.getTime())) return false;
+  const today = startOfToday();
+  return (
+    due.getFullYear() === today.getFullYear() &&
+    due.getMonth() === today.getMonth() &&
+    due.getDate() === today.getDate()
+  );
+}
+
+function initialReminderPermission(): boolean {
+  return typeof Notification !== 'undefined' && Notification.permission === 'granted';
+}
+
 @Component({
   selector: 'app-tasks-page',
   imports: [
     RouterLink,
+    LucideBell,
+    LucideBellRing,
     LucideCalendarClock,
     LucideCheck,
     LucideCloudOff,
+    LucideFolder,
     LucideInfo,
     LucideListTodo,
+    LucideListTree,
     LucideLoaderCircle,
     LucideLock,
     LucideLockOpen,
     LucidePencil,
     LucidePlus,
     LucideRefreshCw,
+    LucideRepeat,
     LucideSave,
     LucideSearch,
     LucideTrash,
@@ -84,6 +113,7 @@ export class TasksPage {
 
   protected readonly query = signal('');
   protected readonly filter = signal<TaskFilter>('all');
+  protected readonly projectFilter = signal<string | null>(null);
   protected readonly quickTitle = signal('');
   protected readonly editingId = signal<string | null>(null);
   protected readonly draftTitle = signal('');
@@ -92,13 +122,25 @@ export class TasksPage {
   protected readonly draftPriority = signal<TaskPayload['priority']>('medium');
   protected readonly draftDueDate = signal('');
   protected readonly draftTags = signal('');
+  protected readonly draftProject = signal('');
+  protected readonly draftRecurrence = signal<TaskRecurrence>('none');
+  protected readonly subtaskDrafts = signal<Record<string, string>>({});
   protected readonly confirmDeleteId = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly localError = signal<string | null>(null);
   protected readonly notice = signal<string | null>(null);
+  protected readonly remindersEnabled = signal(initialReminderPermission());
 
   protected readonly syncing = this.syncEngine.syncing;
   protected readonly pendingCount = this.items.pendingCount;
+
+  protected readonly allProjects = computed(() => {
+    const projects = new Set<string>();
+    for (const task of this.items.tasks()) {
+      if (task.payload.project.length > 0) projects.add(task.payload.project);
+    }
+    return [...projects].sort((left, right) => left.localeCompare(right));
+  });
 
   protected readonly counts = computed(() => {
     const tasks = this.items.tasks();
@@ -113,15 +155,18 @@ export class TasksPage {
   protected readonly filteredTasks = computed(() => {
     const query = this.query().trim().toLowerCase();
     const filter = this.filter();
+    const project = this.projectFilter();
     return [...this.items.tasks()]
       .filter((task) => {
         if (filter === 'active' && task.payload.status === 'done') return false;
         if (filter === 'completed' && task.payload.status !== 'done') return false;
         if (filter === 'overdue' && !isOverdue(task.payload)) return false;
+        if (project !== null && task.payload.project !== project) return false;
         if (query.length === 0) return true;
         return (
           task.payload.title.toLowerCase().includes(query) ||
           task.payload.notes.toLowerCase().includes(query) ||
+          task.payload.project.toLowerCase().includes(query) ||
           task.payload.tags.some((tag) => tag.includes(query))
         );
       })
@@ -145,6 +190,14 @@ export class TasksPage {
 
   protected doneOverdue(task: TaskPayload): boolean {
     return isOverdue(task);
+  }
+
+  protected subtasksDone(task: TaskPayload): number {
+    return task.subtasks.filter((subtask) => subtask.done).length;
+  }
+
+  protected subtaskValue(taskId: string): string {
+    return this.subtaskDrafts()[taskId] ?? '';
   }
 
   constructor() {
@@ -171,6 +224,44 @@ export class TasksPage {
     this.filter.set(filter);
   }
 
+  protected onProjectFilterChange(event: Event): void {
+    const value = fieldValue(event);
+    this.projectFilter.set(value.length === 0 ? null : value);
+  }
+
+  protected async requestReminders(): Promise<void> {
+    if (typeof Notification === 'undefined') {
+      this.localError.set('Browser notifications are not supported in this environment.');
+      return;
+    }
+    try {
+      let permission = Notification.permission;
+      if (permission === 'default') permission = await Notification.requestPermission();
+      if (permission !== 'granted') {
+        this.remindersEnabled.set(false);
+        this.localError.set('Notification permission was not granted.');
+        return;
+      }
+      this.remindersEnabled.set(true);
+      const dueToday = this.items
+        .tasks()
+        .filter((task) => task.payload.status !== 'done' && isDueToday(task.payload.dueDate));
+      if (dueToday.length === 0) {
+        this.notice.set('Reminders enabled. No active tasks are due today.');
+        return;
+      }
+      new Notification('WorkDesk tasks due today', {
+        body: `${dueToday.length} task(s) due today: ${dueToday
+          .slice(0, 3)
+          .map((task) => task.payload.title)
+          .join(', ')}`,
+      });
+      this.notice.set(`Reminder sent for ${dueToday.length} task(s) due today.`);
+    } catch {
+      this.localError.set('Unable to request notification permission.');
+    }
+  }
+
   protected async quickAdd(): Promise<void> {
     if (this.busy()) return;
     if (!this.items.canRead()) {
@@ -190,6 +281,9 @@ export class TasksPage {
         priority: 'medium',
         dueDate: null,
         tags: [],
+        subtasks: [],
+        recurrence: 'none',
+        project: '',
       });
       this.quickTitle.set('');
       this.notice.set('Task encrypted locally and queued for sync.');
@@ -226,6 +320,72 @@ export class TasksPage {
     this.draftTags.set(fieldValue(event));
   }
 
+  protected onProjectInput(event: Event): void {
+    this.draftProject.set(fieldValue(event));
+  }
+
+  protected onRecurrenceChange(event: Event): void {
+    const value = fieldValue(event);
+    this.draftRecurrence.set(
+      value === 'daily' || value === 'weekly' || value === 'monthly' ? value : 'none',
+    );
+  }
+
+  protected onSubtaskDraftInput(taskId: string, event: Event): void {
+    const value = fieldValue(event);
+    this.subtaskDrafts.update((current) => ({ ...current, [taskId]: value }));
+  }
+
+  protected async addSubtask(task: TaskItem): Promise<void> {
+    if (this.busy() || !this.items.canRead()) return;
+    const title = this.subtaskValue(task.id).trim();
+    if (title.length === 0) return;
+    const subtasks: TaskSubtask[] = [
+      ...task.payload.subtasks,
+      { id: globalThis.crypto.randomUUID(), title, done: false },
+    ];
+    this.busy.set(true);
+    this.localError.set(null);
+    try {
+      await this.items.updateTask(task.id, { ...task.payload, subtasks });
+      this.subtaskDrafts.update((current) => ({ ...current, [task.id]: '' }));
+    } catch {
+      this.localError.set('Unable to save the subtask.');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async toggleSubtask(task: TaskItem, subtaskId: string): Promise<void> {
+    if (this.busy() || !this.items.canRead()) return;
+    const subtasks = task.payload.subtasks.map((subtask) =>
+      subtask.id === subtaskId ? { ...subtask, done: !subtask.done } : subtask,
+    );
+    this.busy.set(true);
+    this.localError.set(null);
+    try {
+      await this.items.updateTask(task.id, { ...task.payload, subtasks });
+    } catch {
+      this.localError.set('Unable to update the subtask.');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async deleteSubtask(task: TaskItem, subtaskId: string): Promise<void> {
+    if (this.busy() || !this.items.canRead()) return;
+    const subtasks = task.payload.subtasks.filter((subtask) => subtask.id !== subtaskId);
+    this.busy.set(true);
+    this.localError.set(null);
+    try {
+      await this.items.updateTask(task.id, { ...task.payload, subtasks });
+    } catch {
+      this.localError.set('Unable to delete the subtask.');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
   protected startNewEditor(): void {
     this.editingId.set(null);
     this.draftTitle.set('');
@@ -234,6 +394,8 @@ export class TasksPage {
     this.draftPriority.set('medium');
     this.draftDueDate.set('');
     this.draftTags.set('');
+    this.draftProject.set('');
+    this.draftRecurrence.set('none');
     this.localError.set(null);
     this.notice.set(null);
   }
@@ -246,6 +408,8 @@ export class TasksPage {
     this.draftPriority.set(task.payload.priority);
     this.draftDueDate.set(task.payload.dueDate ?? '');
     this.draftTags.set(task.payload.tags.join(', '));
+    this.draftProject.set(task.payload.project);
+    this.draftRecurrence.set(task.payload.recurrence);
     this.localError.set(null);
     this.notice.set(null);
   }
@@ -265,21 +429,38 @@ export class TasksPage {
       this.localError.set('Enter a task title.');
       return;
     }
+    const editingId = this.editingId();
+    if (editingId === null) return;
+    const existing = this.items.tasks().find((task) => task.id === editingId);
     this.busy.set(true);
     this.localError.set(null);
     this.notice.set(null);
     try {
       const dueDate = this.draftDueDate().trim();
-      await this.items.updateTask(this.editingId() ?? '', {
+      const previousStatus = existing?.payload.status ?? 'todo';
+      const updated = await this.items.updateTask(editingId, {
         title,
         notes: this.draftNotes().trim(),
         status: this.draftStatus(),
         priority: this.draftPriority(),
         dueDate: dueDate.length === 0 ? null : dueDate,
         tags: parseTagsInput(this.draftTags()),
+        subtasks: existing?.payload.subtasks ?? [],
+        recurrence: this.draftRecurrence(),
+        project: this.draftProject().trim(),
       });
       this.startNewEditor();
-      this.notice.set('Task encrypted locally and queued for sync.');
+      if (previousStatus !== 'done' && updated.payload.status === 'done') {
+        const nextInput = buildNextRecurringTaskInput(updated.payload);
+        if (nextInput !== null) {
+          await this.items.createTask(nextInput);
+          this.notice.set('Task saved; next recurring occurrence created.');
+        } else {
+          this.notice.set('Task encrypted locally and queued for sync.');
+        }
+      } else {
+        this.notice.set('Task encrypted locally and queued for sync.');
+      }
     } catch {
       this.localError.set('Unable to encrypt and save the task.');
     } finally {
@@ -292,7 +473,14 @@ export class TasksPage {
     this.busy.set(true);
     this.localError.set(null);
     try {
-      await this.items.updateTask(task.id, { ...task.payload, status });
+      const updated = await this.items.updateTask(task.id, { ...task.payload, status });
+      if (status === 'done' && task.payload.status !== 'done') {
+        const nextInput = buildNextRecurringTaskInput(updated.payload);
+        if (nextInput !== null) {
+          await this.items.createTask(nextInput);
+          this.notice.set('Recurring task completed; next occurrence created.');
+        }
+      }
     } catch {
       this.localError.set('Unable to update the task status.');
     } finally {

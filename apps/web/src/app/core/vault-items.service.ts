@@ -6,6 +6,13 @@ import { VaultSessionService } from './vault-session.service';
 export type VaultItemType = 'note' | 'link' | 'task';
 export type TaskStatus = 'todo' | 'doing' | 'done';
 export type TaskPriority = 'low' | 'medium' | 'high';
+export type TaskRecurrence = 'none' | 'daily' | 'weekly' | 'monthly';
+
+export interface TaskSubtask {
+  readonly id: string;
+  readonly title: string;
+  readonly done: boolean;
+}
 
 export interface NotePayload {
   readonly title: string;
@@ -31,6 +38,9 @@ export interface TaskPayload {
   readonly priority: TaskPriority;
   readonly dueDate: string | null;
   readonly tags: string[];
+  readonly subtasks: TaskSubtask[];
+  readonly recurrence: TaskRecurrence;
+  readonly project: string;
   readonly updatedAt: string;
 }
 
@@ -59,7 +69,12 @@ export interface UnreadableItem {
 
 export type NoteInput = Omit<NotePayload, 'updatedAt'> & { readonly updatedAt?: string };
 export type LinkInput = Omit<LinkPayload, 'updatedAt'> & { readonly updatedAt?: string };
-export type TaskInput = Omit<TaskPayload, 'updatedAt'> & { readonly updatedAt?: string };
+export type TaskInput = Omit<TaskPayload, 'updatedAt' | 'subtasks' | 'recurrence' | 'project'> & {
+  readonly subtasks?: readonly TaskSubtask[];
+  readonly recurrence?: TaskRecurrence;
+  readonly project?: string;
+  readonly updatedAt?: string;
+};
 
 export class InvalidUrlError extends Error {
   constructor(message = 'Enter a valid http(s) URL.') {
@@ -146,6 +161,31 @@ function validateLinkPayload(raw: unknown, fallbackUpdatedAt: string): LinkPaylo
   };
 }
 
+function normalizeSubtasks(value: unknown): TaskSubtask[] {
+  if (!Array.isArray(value)) return [];
+  const subtasks: TaskSubtask[] = [];
+  for (const entry of value) {
+    if (!isRecord(entry)) continue;
+    const title = stringValue(entry['title']).trim();
+    if (title.length === 0) continue;
+    const id = stringValue(entry['id']).trim();
+    subtasks.push({
+      id: id.length > 0 ? id : globalThis.crypto.randomUUID(),
+      title,
+      done: booleanValue(entry['done']),
+    });
+  }
+  return subtasks;
+}
+
+function normalizeRecurrence(value: unknown): TaskRecurrence {
+  return value === 'daily' || value === 'weekly' || value === 'monthly' ? value : 'none';
+}
+
+function normalizeProject(value: unknown): string {
+  return stringValue(value).trim();
+}
+
 function validateTaskPayload(raw: unknown, fallbackUpdatedAt: string): TaskPayload {
   if (!isRecord(raw)) throw new Error('Invalid task payload.');
   const status = raw['status'];
@@ -161,7 +201,89 @@ function validateTaskPayload(raw: unknown, fallbackUpdatedAt: string): TaskPaylo
     priority: validPriority,
     dueDate: normalizeDate(raw['dueDate']),
     tags: normalizeTags(stringArray(raw['tags'])),
+    subtasks: normalizeSubtasks(raw['subtasks']),
+    recurrence: normalizeRecurrence(raw['recurrence']),
+    project: normalizeProject(raw['project']),
     updatedAt: stringValue(raw['updatedAt'], fallbackUpdatedAt),
+  };
+}
+
+interface DateParts {
+  readonly year: number;
+  readonly month: number;
+  readonly day: number;
+}
+
+function parseDateOnly(value: string): DateParts | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(value.trim());
+  if (match === null) return null;
+  const year = Number.parseInt(match[1] ?? '', 10);
+  const month = Number.parseInt(match[2] ?? '', 10);
+  const day = Number.parseInt(match[3] ?? '', 10);
+  if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) return null;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return { year, month, day };
+}
+
+function formatDateOnly(date: Date): string {
+  return `${String(date.getUTCFullYear()).padStart(4, '0')}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
+}
+
+export function calculateNextDueDate(
+  dueDate: string | null,
+  recurrence: TaskRecurrence,
+  from: Date = new Date(),
+): string | null {
+  if (recurrence === 'none') return null;
+  const parts = dueDate === null ? null : parseDateOnly(dueDate);
+  let base: Date;
+  if (parts !== null) {
+    base = new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
+  } else if (dueDate !== null && !Number.isNaN(Date.parse(dueDate))) {
+    base = new Date(dueDate);
+  } else {
+    base = new Date(Date.UTC(from.getFullYear(), from.getMonth(), from.getDate()));
+  }
+  const originalDay = base.getUTCDate();
+  if (recurrence === 'daily') base.setUTCDate(originalDay + 1);
+  else if (recurrence === 'weekly') base.setUTCDate(originalDay + 7);
+  else {
+    base.setUTCDate(1);
+    base.setUTCMonth(base.getUTCMonth() + 1);
+    const lastDay = new Date(
+      Date.UTC(base.getUTCFullYear(), base.getUTCMonth() + 1, 0),
+    ).getUTCDate();
+    base.setUTCDate(Math.min(originalDay, lastDay));
+  }
+  return dueDate === null || parts !== null ? formatDateOnly(base) : base.toISOString();
+}
+
+export function buildNextRecurringTaskInput(
+  payload: TaskPayload,
+  from: Date = new Date(),
+): TaskInput | null {
+  if (payload.recurrence === 'none') return null;
+  return {
+    title: payload.title,
+    notes: payload.notes,
+    status: 'todo',
+    priority: payload.priority,
+    dueDate: calculateNextDueDate(payload.dueDate, payload.recurrence, from),
+    tags: [...payload.tags],
+    subtasks: payload.subtasks.map((subtask) => ({
+      id: globalThis.crypto.randomUUID(),
+      title: subtask.title,
+      done: false,
+    })),
+    recurrence: payload.recurrence,
+    project: payload.project,
   };
 }
 
@@ -322,6 +444,9 @@ export class VaultItemsService {
       priority: input.priority,
       dueDate: normalizeDate(input.dueDate),
       tags: normalizeTags(input.tags),
+      subtasks: normalizeSubtasks(input.subtasks ?? []),
+      recurrence: normalizeRecurrence(input.recurrence ?? 'none'),
+      project: normalizeProject(input.project ?? ''),
       updatedAt: new Date().toISOString(),
     };
     return this.saveItem('task', globalThis.crypto.randomUUID(), payload);
@@ -335,6 +460,9 @@ export class VaultItemsService {
       priority: input.priority,
       dueDate: normalizeDate(input.dueDate),
       tags: normalizeTags(input.tags),
+      subtasks: normalizeSubtasks(input.subtasks ?? []),
+      recurrence: normalizeRecurrence(input.recurrence ?? 'none'),
+      project: normalizeProject(input.project ?? ''),
       updatedAt: new Date().toISOString(),
     };
     return this.saveItem('task', id, payload);

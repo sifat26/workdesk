@@ -4,7 +4,7 @@
       class="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted-foreground"
     >
       <svg lucideWrench [size]="13" class="text-primary"></svg>
-      100% local · in-memory · zero network
+      100% local Â· in-memory Â· zero network
     </span>
     <h1 class="text-3xl font-semibold tracking-tight">Dev Toolbox</h1>
     <p class="max-w-2xl text-sm leading-6 text-muted-foreground">
@@ -172,11 +172,11 @@
           <dl class="grid gap-2 text-xs sm:grid-cols-3">
             <div class="rounded-lg bg-surface-muted/60 px-3 py-2">
               <dt class="text-muted-foreground">iat</dt>
-              <dd class="mt-0.5 font-mono" data-testid="jwt-iat">{{ jwtResult().issuedAt ?? '—' }}</dd>
+              <dd class="mt-0.5 font-mono" data-testid="jwt-iat">{{ jwtResult().issuedAt ?? 'â€”' }}</dd>
             </div>
             <div class="rounded-lg bg-surface-muted/60 px-3 py-2">
               <dt class="text-muted-foreground">exp</dt>
-              <dd class="mt-0.5 font-mono" data-testid="jwt-exp">{{ jwtResult().expiresAt ?? '—' }}</dd>
+              <dd class="mt-0.5 font-mono" data-testid="jwt-exp">{{ jwtResult().expiresAt ?? 'â€”' }}</dd>
             </div>
             <div class="rounded-lg bg-surface-muted/60 px-3 py-2">
               <dt class="text-muted-foreground">Status</dt>
@@ -194,7 +194,7 @@
         </div>
         <div class="flex flex-wrap items-end gap-3">
           <label class="flex flex-col gap-1.5 text-sm font-medium">
-            Count (1–20)
+            Count (1â€“20)
             <input
               type="number"
               min="1"
@@ -238,7 +238,7 @@
             rows="4"
             spellcheck="false"
             class="resize-y rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5"
-            placeholder="Type text here…"
+            placeholder="Type text hereâ€¦"
             data-testid="hash-input"
             [value]="hashInput()"
             (input)="onHashInput($event)"
@@ -260,6 +260,373 @@
           <p class="text-xs font-medium text-danger" role="alert">{{ hashError() }}</p>
         }
         <pre class="min-h-12 break-all rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5" data-testid="hash-output">{{ hashOutput() }}</pre>
+      </div>
+    }
+    @case ('url') {
+      <div class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5" data-testid="toolbox-url">
+        <div class="flex items-center gap-2">
+          <svg lucideLink [size]="18"></svg>
+          <h2 class="text-base font-semibold">URL Encode / Decode &amp; Query Parameters</h2>
+        </div>
+        <label class="flex flex-col gap-1.5 text-sm font-medium">
+          Text, query string or URL
+          <textarea
+            rows="4"
+            spellcheck="false"
+            class="resize-y rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5"
+            data-testid="url-input"
+            [value]="urlInput()"
+            (input)="onUrlInput($event)"
+          ></textarea>
+        </label>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground" data-testid="url-encode" (click)="runUrlEncode()">Encode</button>
+          <button type="button" class="rounded-lg border border-border px-3 py-2 text-sm font-medium" data-testid="url-decode" (click)="runUrlDecode()">Decode</button>
+          <button type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium" (click)="copy(urlOutput(), 'url')">
+            @if (copiedKey() === 'url') {
+              <svg lucideCheck [size]="14" class="text-success"></svg>
+              Copied
+            } @else {
+              <svg lucideCopy [size]="14"></svg>
+              Copy
+            }
+          </button>
+        </div>
+        @if (urlError()) {
+          <p class="text-xs font-medium text-danger" role="alert" data-testid="url-error">{{ urlError() }}</p>
+        }
+        <pre class="min-h-12 overflow-auto rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5" data-testid="url-output">{{ urlOutput() }}</pre>
+        <div class="flex flex-col gap-2">
+          <h3 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Parsed query parameters</h3>
+          @if (queryParams().length === 0) {
+            <p class="text-xs text-muted-foreground">No query parameters detected.</p>
+          } @else {
+            <div class="overflow-auto rounded-lg border border-border">
+              <table class="w-full text-left text-xs" data-testid="url-params">
+                <thead class="bg-surface-muted text-muted-foreground">
+                  <tr>
+                    <th class="px-3 py-2 font-medium">Key</th>
+                    <th class="px-3 py-2 font-medium">Value</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (param of queryParams(); track $index) {
+                    <tr class="border-t border-border">
+                      <td class="px-3 py-2 font-mono">{{ param.key }}</td>
+                      <td class="px-3 py-2 font-mono break-all">{{ param.value }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </div>
+    }
+    @case ('regex') {
+      <div class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5" data-testid="toolbox-regex">
+        <div class="flex items-center gap-2">
+          <svg lucideRegex [size]="18"></svg>
+          <h2 class="text-base font-semibold">Regex Tester</h2>
+        </div>
+        <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <label class="flex flex-col gap-1.5 text-sm font-medium">
+            Pattern
+            <input
+              type="text"
+              spellcheck="false"
+              class="h-10 rounded-lg border border-border bg-background px-3 font-mono text-sm"
+              data-testid="regex-pattern"
+              [value]="regexPattern()"
+              (input)="onRegexPatternInput($event)"
+            />
+          </label>
+          <div class="flex items-end gap-3 pb-2 text-xs font-medium">
+            <label class="inline-flex items-center gap-1">
+              <input type="checkbox" [checked]="hasRegexFlag('g')" (change)="toggleRegexFlag('g')" />
+              g
+            </label>
+            <label class="inline-flex items-center gap-1">
+              <input type="checkbox" [checked]="hasRegexFlag('i')" (change)="toggleRegexFlag('i')" />
+              i
+            </label>
+            <label class="inline-flex items-center gap-1">
+              <input type="checkbox" [checked]="hasRegexFlag('m')" (change)="toggleRegexFlag('m')" />
+              m
+            </label>
+            <label class="inline-flex items-center gap-1">
+              <input type="checkbox" [checked]="hasRegexFlag('s')" (change)="toggleRegexFlag('s')" />
+              s
+            </label>
+          </div>
+        </div>
+        <label class="flex flex-col gap-1.5 text-sm font-medium">
+          Test string
+          <textarea
+            rows="4"
+            spellcheck="false"
+            class="resize-y rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5"
+            data-testid="regex-input"
+            [value]="regexInput()"
+            (input)="onRegexInput($event)"
+          ></textarea>
+        </label>
+        @if (!regexResult().ok) {
+          <p class="text-xs font-medium text-danger" role="alert" data-testid="regex-error">{{ regexResult().error }}</p>
+        } @else {
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-xs text-muted-foreground" data-testid="regex-count">{{ regexResult().matches.length }} match(es)</p>
+            <button type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium" (click)="copy(regexMatchesText(), 'regex')">
+              @if (copiedKey() === 'regex') {
+                <svg lucideCheck [size]="13" class="text-success"></svg>
+                Copied
+              } @else {
+                <svg lucideCopy [size]="13"></svg>
+              }
+              Copy matches
+            </button>
+          </div>
+          <div class="rounded-lg border border-border bg-background p-3 font-mono text-xs leading-6 whitespace-pre-wrap" data-testid="regex-highlight">
+            @if (regexSegments().length === 0) {
+              <span class="text-muted-foreground">No matches.</span>
+            } @else {
+              @for (segment of regexSegments(); track $index) {
+                @if (segment.matched) {
+                  <mark class="rounded bg-primary/25 px-0.5 text-foreground">{{ segment.text }}</mark>
+                } @else {
+                  <span>{{ segment.text }}</span>
+                }
+              }
+            }
+          </div>
+          @if (regexResult().matches.length > 0) {
+            <ul class="flex flex-col gap-1.5" data-testid="regex-matches">
+              @for (match of regexResult().matches; track $index) {
+                <li class="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 font-mono text-[11px]">
+                  <span class="text-muted-foreground">#{{ $index + 1 }} idx {{ match.index }}</span>
+                  <span class="font-semibold text-foreground">{{ match.value }}</span>
+                  @if (match.groups.length > 0) {
+                    <span class="text-muted-foreground">
+                      groups:
+                      @for (group of match.groups; track $index) {
+                        <span class="ml-1 rounded bg-surface-muted px-1.5 py-0.5">{{ group ?? '(none)' }}</span>
+                      }
+                    </span>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        }
+      </div>
+    }
+    @case ('timestamp') {
+      <div class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5" data-testid="toolbox-timestamp">
+        <div class="flex items-center gap-2">
+          <svg lucideClock [size]="18"></svg>
+          <h2 class="text-base font-semibold">Unix Timestamp Converter</h2>
+        </div>
+        <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_160px_auto]">
+          <label class="flex flex-col gap-1.5 text-sm font-medium">
+            Timestamp or ISO 8601 date
+            <input
+              type="text"
+              spellcheck="false"
+              class="h-10 rounded-lg border border-border bg-background px-3 font-mono text-sm"
+              data-testid="timestamp-input"
+              [value]="timestampInput()"
+              (input)="onTimestampInput($event)"
+            />
+          </label>
+          <label class="flex flex-col gap-1.5 text-sm font-medium">
+            Unit
+            <select
+              class="h-10 rounded-lg border border-border bg-background px-3 text-sm"
+              data-testid="timestamp-unit"
+              (change)="onTimestampUnitChange($event)"
+            >
+              <option value="auto" [selected]="timestampUnit() === 'auto'">Auto</option>
+              <option value="seconds" [selected]="timestampUnit() === 'seconds'">Seconds</option>
+              <option value="milliseconds" [selected]="timestampUnit() === 'milliseconds'">Milliseconds</option>
+            </select>
+          </label>
+          <div class="flex items-end">
+            <button type="button" class="h-10 rounded-lg border border-border px-3 text-sm font-medium" data-testid="timestamp-now" (click)="setTimestampNow()">Now</button>
+          </div>
+        </div>
+        @if (!timestampResult().ok) {
+          <p class="text-xs font-medium text-danger" role="alert" data-testid="timestamp-error">{{ timestampResult().error }}</p>
+        } @else {
+          <dl class="grid gap-2 text-xs sm:grid-cols-2">
+            <div class="rounded-lg border border-border bg-background px-3 py-2">
+              <dt class="text-muted-foreground">ISO 8601 UTC</dt>
+              <dd class="mt-1 flex items-center justify-between gap-2 font-mono" data-testid="timestamp-iso">
+                <span class="break-all">{{ timestampResult().iso }}</span>
+                <button type="button" class="shrink-0 text-muted-foreground hover:text-foreground" aria-label="Copy ISO timestamp" (click)="copy(timestampResult().iso ?? '', 'ts-iso')">
+                  <svg lucideCopy [size]="13"></svg>
+                </button>
+              </dd>
+            </div>
+            <div class="rounded-lg border border-border bg-background px-3 py-2">
+              <dt class="text-muted-foreground">Local time</dt>
+              <dd class="mt-1 font-mono" data-testid="timestamp-local">{{ timestampResult().local }}</dd>
+            </div>
+            <div class="rounded-lg border border-border bg-background px-3 py-2">
+              <dt class="text-muted-foreground">Unix seconds</dt>
+              <dd class="mt-1 font-mono" data-testid="timestamp-seconds">{{ timestampResult().seconds }}</dd>
+            </div>
+            <div class="rounded-lg border border-border bg-background px-3 py-2">
+              <dt class="text-muted-foreground">Unix milliseconds</dt>
+              <dd class="mt-1 font-mono" data-testid="timestamp-millis">{{ timestampResult().milliseconds }}</dd>
+            </div>
+          </dl>
+        }
+      </div>
+    }
+    @case ('color') {
+      <div class="flex flex-col gap-5 rounded-2xl border border-border bg-surface p-5" data-testid="toolbox-color">
+        <div class="flex items-center gap-2">
+          <svg lucidePalette [size]="18"></svg>
+          <h2 class="text-base font-semibold">Color Converter &amp; WCAG Contrast</h2>
+        </div>
+        <div class="flex flex-wrap items-end gap-3">
+          <label class="flex min-w-[12rem] flex-1 flex-col gap-1.5 text-sm font-medium">
+            Color (HEX, rgb(), hsl())
+            <input
+              type="text"
+              spellcheck="false"
+              class="h-10 rounded-lg border border-border bg-background px-3 font-mono text-sm"
+              data-testid="color-input"
+              [value]="colorInput()"
+              (input)="onColorInput($event)"
+            />
+          </label>
+          <span
+            class="size-10 shrink-0 rounded-lg border border-border"
+            [style.background-color]="colorResult().hex ?? 'transparent'"
+            aria-label="Color preview"
+          ></span>
+        </div>
+        @if (!colorResult().ok) {
+          <p class="text-xs font-medium text-danger" role="alert" data-testid="color-error">{{ colorResult().error }}</p>
+        } @else {
+          <div class="grid gap-2 text-xs sm:grid-cols-3">
+            <div class="rounded-lg border border-border bg-background px-3 py-2">
+              <dt class="text-muted-foreground">HEX</dt>
+              <dd class="mt-1 flex items-center justify-between gap-2 font-mono">
+                <span data-testid="color-hex">{{ colorResult().hex }}</span>
+                <button type="button" class="text-muted-foreground hover:text-foreground" aria-label="Copy HEX" (click)="copy(colorResult().hex ?? '', 'hex')">
+                  <svg lucideCopy [size]="13"></svg>
+                </button>
+              </dd>
+            </div>
+            <div class="rounded-lg border border-border bg-background px-3 py-2">
+              <dt class="text-muted-foreground">RGB</dt>
+              <dd class="mt-1 font-mono" data-testid="color-rgb">
+                rgb({{ colorResult().rgb?.r }}, {{ colorResult().rgb?.g }}, {{ colorResult().rgb?.b }})
+              </dd>
+            </div>
+            <div class="rounded-lg border border-border bg-background px-3 py-2">
+              <dt class="text-muted-foreground">HSL</dt>
+              <dd class="mt-1 font-mono" data-testid="color-hsl">
+                hsl({{ colorResult().hsl?.h }}, {{ colorResult().hsl?.s }}%, {{ colorResult().hsl?.l }}%)
+              </dd>
+            </div>
+          </div>
+        }
+
+        <div class="flex flex-col gap-3 border-t border-border pt-4">
+          <h3 class="text-sm font-semibold">WCAG contrast checker</h3>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <label class="flex flex-col gap-1.5 text-sm font-medium">
+              Foreground
+              <input
+                type="text"
+                spellcheck="false"
+                class="h-10 rounded-lg border border-border bg-background px-3 font-mono text-sm"
+                data-testid="contrast-foreground"
+                [value]="contrastForeground()"
+                (input)="onContrastForegroundInput($event)"
+              />
+            </label>
+            <label class="flex flex-col gap-1.5 text-sm font-medium">
+              Background
+              <input
+                type="text"
+                spellcheck="false"
+                class="h-10 rounded-lg border border-border bg-background px-3 font-mono text-sm"
+                data-testid="contrast-background"
+                [value]="contrastBackground()"
+                (input)="onContrastBackgroundInput($event)"
+              />
+            </label>
+          </div>
+          @if (!contrastResult().ok) {
+            <p class="text-xs font-medium text-danger" role="alert" data-testid="contrast-error">{{ contrastResult().error }}</p>
+          } @else {
+            <div
+              class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-4"
+              [style.background-color]="contrastBackground()"
+              [style.color]="contrastForeground()"
+              data-testid="contrast-preview"
+            >
+              <span class="text-sm font-semibold">Preview text</span>
+              <span class="font-mono text-xs">Ratio {{ contrastResult().ratio }}:1</span>
+            </div>
+            <div class="flex flex-wrap gap-2 text-xs" data-testid="contrast-results">
+              <span
+                class="rounded-full px-2.5 py-1 font-medium"
+                [class.bg-success/15]="contrastResult().aaNormal"
+                [class.text-success]="contrastResult().aaNormal"
+                [class.bg-surface-muted]="!contrastResult().aaNormal"
+                [class.text-muted-foreground]="!contrastResult().aaNormal"
+              >
+                AA (4.5:1) {{ contrastResult().aaNormal ? 'pass' : 'fail' }}
+              </span>
+              <span
+                class="rounded-full px-2.5 py-1 font-medium"
+                [class.bg-success/15]="contrastResult().aaaNormal"
+                [class.text-success]="contrastResult().aaaNormal"
+                [class.bg-surface-muted]="!contrastResult().aaaNormal"
+                [class.text-muted-foreground]="!contrastResult().aaaNormal"
+              >
+                AAA (7:1) {{ contrastResult().aaaNormal ? 'pass' : 'fail' }}
+              </span>
+            </div>
+          }
+        </div>
+      </div>
+    }
+    @case ('sql') {
+      <div class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5" data-testid="toolbox-sql">
+        <div class="flex items-center gap-2">
+          <svg lucideDatabase [size]="18"></svg>
+          <h2 class="text-base font-semibold">SQL Formatter</h2>
+        </div>
+        <label class="flex flex-col gap-1.5 text-sm font-medium">
+          SQL input
+          <textarea
+            rows="5"
+            spellcheck="false"
+            class="resize-y rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5"
+            data-testid="sql-input"
+            [value]="sqlInput()"
+            (input)="onSqlInput($event)"
+          ></textarea>
+        </label>
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Formatted SQL</h3>
+          <button type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium" (click)="copy(sqlOutput(), 'sql')">
+            @if (copiedKey() === 'sql') {
+              <svg lucideCheck [size]="13" class="text-success"></svg>
+              Copied
+            } @else {
+              <svg lucideCopy [size]="13"></svg>
+              Copy
+            }
+          </button>
+        </div>
+        <pre class="min-h-24 overflow-auto rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5" data-testid="sql-output">{{ sqlOutput() }}</pre>
       </div>
     }
   }

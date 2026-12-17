@@ -36,6 +36,43 @@
           }
           Sync now
         </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium transition-colors hover:bg-surface-muted disabled:opacity-60"
+          [disabled]="transferBusy()"
+          data-testid="links-export-json"
+          (click)="exportLinksJson()"
+        >
+          <svg lucideDownload [size]="15"></svg>
+          Export JSON
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium transition-colors hover:bg-surface-muted disabled:opacity-60"
+          [disabled]="transferBusy()"
+          data-testid="links-export-html"
+          (click)="exportLinksHtml()"
+        >
+          <svg lucideDownload [size]="15"></svg>
+          Export HTML
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium transition-colors hover:bg-surface-muted disabled:opacity-60"
+          [disabled]="transferBusy()"
+          data-testid="links-import"
+          (click)="triggerImport()"
+        >
+          <svg lucideUpload [size]="15"></svg>
+          Import
+        </button>
+        <input
+          #linkImportFile
+          type="file"
+          accept=".json,.html,.htm,application/json,text/html"
+          class="hidden"
+          (change)="onImportFileSelected($event)"
+        />
       </div>
     }
   </header>

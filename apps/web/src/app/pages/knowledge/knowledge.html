@@ -135,20 +135,32 @@
             />
           </label>
 
-          @if (allTags().length > 0) {
-            <div class="flex flex-wrap gap-1.5">
-              @for (tag of allTags(); track tag) {
+          @if (tagCounts().length > 0) {
+            <div class="flex flex-wrap items-center gap-1.5" data-testid="knowledge-tag-bar">
+              @for (tag of tagCounts(); track tag.tag) {
                 <button
                   type="button"
                   class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors"
-                  [class.border-primary]="selectedTag() === tag"
-                  [class.bg-accent]="selectedTag() === tag"
-                  [class.border-border]="selectedTag() !== tag"
-                  [class.text-muted-foreground]="selectedTag() !== tag"
-                  (click)="toggleTag(tag)"
+                  [class.border-primary]="selectedTag() === tag.tag"
+                  [class.bg-accent]="selectedTag() === tag.tag"
+                  [class.border-border]="selectedTag() !== tag.tag"
+                  [class.text-muted-foreground]="selectedTag() !== tag.tag"
+                  [attr.data-testid]="'knowledge-tag-' + tag.tag"
+                  (click)="toggleTag(tag.tag)"
                 >
                   <svg lucideTag [size]="11"></svg>
-                  {{ tag }}
+                  {{ tag.tag }} ({{ tag.count }})
+                </button>
+              }
+              @if (selectedTag() !== null) {
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
+                  data-testid="knowledge-tag-clear"
+                  (click)="clearTagFilter()"
+                >
+                  <svg lucideX [size]="11"></svg>
+                  Clear filter
                 </button>
               }
             </div>
@@ -283,6 +295,24 @@
                 New
               </button>
             }
+            <button
+              type="button"
+              class="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-surface-muted"
+              data-testid="knowledge-duplicate"
+              (click)="duplicateNote()"
+            >
+              <svg lucideCopy [size]="13"></svg>
+              Duplicate
+            </button>
+            <button
+              type="button"
+              class="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-surface-muted"
+              data-testid="knowledge-download"
+              (click)="downloadMarkdown()"
+            >
+              <svg lucideDownload [size]="13"></svg>
+              Download .md
+            </button>
             <div class="inline-flex rounded-lg border border-border bg-background p-1 text-xs font-medium">
               <button
                 type="button"
@@ -402,6 +432,12 @@
           </button>
           <span class="text-xs text-muted-foreground">
             Saves are encrypted locally and queued for sync.
+          </span>
+          <span
+            class="ml-auto text-xs text-muted-foreground"
+            data-testid="knowledge-stats"
+          >
+            {{ contentStats().words }} words · {{ contentStats().characters }} characters
           </span>
         </div>
       </div>

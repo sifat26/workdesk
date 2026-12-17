@@ -23,6 +23,20 @@
         </span>
         <button
           type="button"
+          class="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium transition-colors hover:bg-surface-muted"
+          data-testid="task-reminders-toggle"
+          (click)="requestReminders()"
+        >
+          @if (remindersEnabled()) {
+            <svg lucideBellRing [size]="15"></svg>
+            Notify due today
+          } @else {
+            <svg lucideBell [size]="15"></svg>
+            Enable reminders
+          }
+        </button>
+        <button
+          type="button"
           class="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
           [disabled]="syncing()"
           data-testid="tasks-sync"
@@ -189,6 +203,21 @@
               (input)="onQueryInput($event)"
             />
           </label>
+          <label class="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+            Project
+            <select
+              class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              data-testid="tasks-project-filter"
+              (change)="onProjectFilterChange($event)"
+            >
+              <option value="" [selected]="projectFilter() === null">All projects</option>
+              @for (project of allProjects(); track project) {
+                <option [value]="project" [selected]="projectFilter() === project">
+                  {{ project }}
+                </option>
+              }
+            </select>
+          </label>
         </div>
 
         @if (items.loading()) {
@@ -272,6 +301,24 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2 pl-8">
+                  @if (task.payload.project.length > 0) {
+                    <span
+                      class="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground"
+                      data-testid="task-project"
+                    >
+                      <svg lucideFolder [size]="12"></svg>
+                      {{ task.payload.project }}
+                    </span>
+                  }
+                  @if (task.payload.recurrence !== 'none') {
+                    <span
+                      class="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground"
+                      data-testid="task-recurrence"
+                    >
+                      <svg lucideRepeat [size]="12"></svg>
+                      {{ task.payload.recurrence }}
+                    </span>
+                  }
                   @if (task.payload.dueDate !== null) {
                     <span
                       class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px]"
@@ -314,6 +361,68 @@
                       Delete
                     </button>
                   </span>
+                </div>
+
+                <div class="flex flex-col gap-2 pl-8" data-testid="task-subtasks">
+                  @if (task.payload.subtasks.length > 0) {
+                    <div class="flex items-center gap-2 text-[11px] text-muted-foreground">
+                      <span class="inline-flex items-center gap-1" data-testid="task-subtask-progress">
+                        <svg lucideListTree [size]="13"></svg>
+                        Subtasks {{ subtasksDone(task.payload) }}/{{ task.payload.subtasks.length }}
+                      </span>
+                    </div>
+                    <ul class="flex flex-col gap-1">
+                      @for (subtask of task.payload.subtasks; track subtask.id) {
+                        <li
+                          class="flex items-center gap-2 rounded-lg border border-border bg-background px-2 py-1 text-xs"
+                          data-testid="task-subtask"
+                        >
+                          <input
+                            type="checkbox"
+                            class="size-3.5 accent-[var(--primary)]"
+                            [checked]="subtask.done"
+                            [attr.aria-label]="'Toggle subtask ' + subtask.title"
+                            (change)="toggleSubtask(task, subtask.id)"
+                          />
+                          <span
+                            class="min-w-0 flex-1 truncate"
+                            [class.line-through]="subtask.done"
+                            [class.text-muted-foreground]="subtask.done"
+                          >
+                            {{ subtask.title }}
+                          </span>
+                          <button
+                            type="button"
+                            class="shrink-0 text-muted-foreground hover:text-danger"
+                            aria-label="Delete subtask"
+                            (click)="deleteSubtask(task, subtask.id)"
+                          >
+                            <svg lucideX [size]="12"></svg>
+                          </button>
+                        </li>
+                      }
+                    </ul>
+                  }
+                  <div class="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      class="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs"
+                      placeholder="Add subtask…"
+                      [attr.data-testid]="'task-subtask-input-' + task.id"
+                      [value]="subtaskValue(task.id)"
+                      (input)="onSubtaskDraftInput(task.id, $event)"
+                      (keydown.enter)="$event.preventDefault(); addSubtask(task)"
+                    />
+                    <button
+                      type="button"
+                      class="inline-flex h-8 items-center gap-1 rounded-md border border-border px-2 text-[11px] font-medium transition-colors hover:bg-surface-muted"
+                      [attr.data-testid]="'task-subtask-add-' + task.id"
+                      (click)="addSubtask(task)"
+                    >
+                      <svg lucidePlus [size]="12"></svg>
+                      Add
+                    </button>
+                  </div>
                 </div>
               </li>
             }
@@ -407,6 +516,34 @@
             [value]="draftDueDate()"
             (input)="onDueDateChange($event)"
           />
+        </label>
+
+        <label class="flex flex-col gap-1.5 text-sm font-medium">
+          Project
+          <input
+            type="text"
+            class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground disabled:opacity-60"
+            placeholder="Optional project label"
+            data-testid="task-project-input"
+            [disabled]="editingId() === null"
+            [value]="draftProject()"
+            (input)="onProjectInput($event)"
+          />
+        </label>
+
+        <label class="flex flex-col gap-1.5 text-sm font-medium">
+          Recurrence
+          <select
+            class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground disabled:opacity-60"
+            data-testid="task-recurrence-input"
+            [disabled]="editingId() === null"
+            (change)="onRecurrenceChange($event)"
+          >
+            <option value="none" [selected]="draftRecurrence() === 'none'">None</option>
+            <option value="daily" [selected]="draftRecurrence() === 'daily'">Daily</option>
+            <option value="weekly" [selected]="draftRecurrence() === 'weekly'">Weekly</option>
+            <option value="monthly" [selected]="draftRecurrence() === 'monthly'">Monthly</option>
+          </select>
         </label>
 
         <label class="flex flex-col gap-1.5 text-sm font-medium">

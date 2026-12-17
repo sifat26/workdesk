@@ -1,7 +1,8 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   LucideCloudOff,
+  LucideDownload,
   LucideExternalLink,
   LucideInfo,
   LucideLink,
@@ -17,9 +18,18 @@ import {
   LucideStarOff,
   LucideTag,
   LucideTrash,
+  LucideUpload,
   LucideX,
 } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
+import { downloadTextFile } from '../../core/download';
+import {
+  exportLinksHtml as buildLinksHtml,
+  exportLinksJson as buildLinksJson,
+  parseLinksHtml,
+  parseLinksJson,
+  planLinkImport,
+} from '../../core/link-bookmarks';
 import { SyncEngineService } from '../../core/sync-engine.service';
 import {
   InvalidUrlError,
@@ -45,6 +55,7 @@ function fieldValue(event: Event): string {
   imports: [
     RouterLink,
     LucideCloudOff,
+    LucideDownload,
     LucideExternalLink,
     LucideInfo,
     LucideLink,
@@ -60,6 +71,7 @@ function fieldValue(event: Event): string {
     LucideStarOff,
     LucideTag,
     LucideTrash,
+    LucideUpload,
     LucideX,
   ],
   templateUrl: './links.html',
@@ -69,6 +81,7 @@ export class LinksPage {
   protected readonly vaultSession = inject(VaultSessionService);
   protected readonly items = inject(VaultItemsService);
   protected readonly syncEngine = inject(SyncEngineService);
+  private readonly importFileInput = viewChild<ElementRef<HTMLInputElement>>('linkImportFile');
 
   protected readonly query = signal('');
   protected readonly selectedTag = signal<string | null>(null);
@@ -81,6 +94,7 @@ export class LinksPage {
   protected readonly draftFavorite = signal(false);
   protected readonly confirmDeleteId = signal<string | null>(null);
   protected readonly busy = signal(false);
+  protected readonly transferBusy = signal(false);
   protected readonly localError = signal<string | null>(null);
   protected readonly urlError = signal<string | null>(null);
   protected readonly notice = signal<string | null>(null);
@@ -277,6 +291,69 @@ export class LinksPage {
       this.localError.set('Unable to delete the bookmark.');
     } finally {
       this.busy.set(false);
+    }
+  }
+
+  protected exportLinksJson(): void {
+    if (this.transferBusy()) return;
+    const links = this.items.links().map((link) => link.payload);
+    downloadTextFile('workdesk-links.json', buildLinksJson(links), 'application/json');
+    this.notice.set(`Exported ${links.length} bookmark(s) as JSON.`);
+  }
+
+  protected exportLinksHtml(): void {
+    if (this.transferBusy()) return;
+    const links = this.items.links().map((link) => link.payload);
+    downloadTextFile('workdesk-links.html', buildLinksHtml(links), 'text/html;charset=utf-8');
+    this.notice.set(`Exported ${links.length} bookmark(s) as Netscape HTML.`);
+  }
+
+  protected triggerImport(): void {
+    if (this.transferBusy()) return;
+    this.importFileInput()?.nativeElement.click();
+  }
+
+  protected async onImportFileSelected(event: Event): Promise<void> {
+    const target = event.target;
+    const file = target instanceof HTMLInputElement ? target.files?.[0] : undefined;
+    if (file === undefined) return;
+    this.transferBusy.set(true);
+    this.localError.set(null);
+    this.notice.set(null);
+    try {
+      const text = await file.text();
+      const lowerName = file.name.toLowerCase();
+      const looksLikeHtml =
+        lowerName.endsWith('.html') ||
+        lowerName.endsWith('.htm') ||
+        /<!doctype netscape-bookmark-file|<a\b[^>]*href=/iu.test(text.slice(0, 4000));
+      const parsed = looksLikeHtml ? parseLinksHtml(text) : parseLinksJson(text);
+      const existing = this.items.links().map((link) => ({ url: link.payload.url }));
+      const plan = planLinkImport(existing, parsed.links);
+      let created = 0;
+      for (const link of plan.toCreate) {
+        await this.items.createLink({
+          title: link.title,
+          url: link.url,
+          description: link.description,
+          tags: link.tags,
+          favorite: link.favorite,
+        });
+        created += 1;
+      }
+      const rejected = parsed.rejected + plan.rejected;
+      this.notice.set(
+        `Imported ${created} bookmark(s); skipped ${plan.duplicates} duplicate(s) and ${rejected} invalid URL(s).`,
+      );
+    } catch (error) {
+      this.localError.set(
+        error instanceof Error && error.message.length > 0
+          ? error.message
+          : 'Unable to import bookmarks file.',
+      );
+    } finally {
+      if (target instanceof HTMLInputElement) target.value = '';
+      this.transferBusy.set(false);
     }
   }
 

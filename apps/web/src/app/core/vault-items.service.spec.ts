@@ -5,12 +5,15 @@ import { AuthService, type AuthUser } from './auth.service';
 import type { LocalItemRecord } from './local-store.service';
 import { SyncEngineService } from './sync-engine.service';
 import {
+  buildNextRecurringTaskInput,
+  calculateNextDueDate,
   InvalidUrlError,
   isSafeHttpUrl,
   normalizeTags,
   parseTagsInput,
   validateHttpUrl,
   VaultItemsService,
+  type TaskPayload,
 } from './vault-items.service';
 import { VaultSessionService } from './vault-session.service';
 
@@ -109,7 +112,7 @@ function setup() {
   const engine = TestBed.inject(SyncEngineService);
   Object.defineProperty(engine, 'store', { value: store });
   const vaultItems = TestBed.inject(VaultItemsService);
-  return { engine, store, userSignal, vaultItems };
+  return { engine, store, userSignal, vaultItems, vaultSession };
 }
 
 describe('VaultItemsService', () => {
@@ -233,5 +236,113 @@ describe('VaultItemsService', () => {
 
     expect(normalizeTags([' #Work ', 'work', 'ideas'])).toEqual(['work', 'ideas']);
     expect(parseTagsInput('a, #B\nc')).toEqual(['a', 'b', 'c']);
+  });
+
+  it('persists task subtasks, recurrence and project fields', async () => {
+    const { vaultItems, store } = setup();
+    const created = await vaultItems.createTask({
+      title: 'Launch checklist',
+      notes: 'Encrypted task',
+      status: 'todo',
+      priority: 'high',
+      dueDate: '2026-12-20',
+      tags: ['Work'],
+      subtasks: [
+        { id: 'sub-1', title: 'Write plan', done: false },
+        { id: 'sub-2', title: 'Review', done: true },
+      ],
+      recurrence: 'weekly',
+      project: 'Launch',
+    });
+
+    expect(created.payload.subtasks).toEqual([
+      { id: 'sub-1', title: 'Write plan', done: false },
+      { id: 'sub-2', title: 'Review', done: true },
+    ]);
+    expect(created.payload.recurrence).toBe('weekly');
+    expect(created.payload.project).toBe('Launch');
+
+    const updated = await vaultItems.updateTask(created.id, {
+      ...created.payload,
+      subtasks: created.payload.subtasks.map((subtask) =>
+        subtask.id === 'sub-1' ? { ...subtask, done: true } : subtask,
+      ),
+    });
+    expect(updated.payload.subtasks.map((subtask) => subtask.done)).toEqual([true, true]);
+    await vaultItems.refresh();
+    expect(vaultItems.tasks()[0]?.payload.subtasks[0]?.done).toBe(true);
+    const rows = await store.listItems();
+    expect(rows[0]?.envelopeJson).not.toContain('Write plan');
+  });
+
+  it('defaults missing subtask, recurrence and project fields on legacy task payloads', async () => {
+    const { vaultItems, store, vaultSession } = setup();
+    const legacyPayload = {
+      title: 'Legacy task',
+      notes: 'Old format',
+      status: 'done',
+      priority: 'low',
+      dueDate: null,
+      tags: ['old'],
+      updatedAt: '2026-12-17T00:00:00Z',
+    };
+    const envelopeJson = await vaultSession.encryptRecord(
+      new TextEncoder().encode(JSON.stringify(legacyPayload)),
+      'legacy-task',
+    );
+    await store.putItem('user-1', {
+      id: 'legacy-task',
+      itemType: 'task',
+      revision: 1,
+      syncSeq: 1,
+      envelopeJson,
+      deletedAt: null,
+      updatedAt: '2026-12-17T01:00:00Z',
+      dirty: false,
+    });
+
+    await vaultItems.refresh();
+
+    const task = vaultItems.tasks()[0];
+    expect(task?.payload.title).toBe('Legacy task');
+    expect(task?.payload.subtasks).toEqual([]);
+    expect(task?.payload.recurrence).toBe('none');
+    expect(task?.payload.project).toBe('');
+  });
+
+  it('calculates recurring next due dates and builds reset next occurrences', () => {
+    expect(calculateNextDueDate('2026-12-20', 'daily')).toBe('2026-12-21');
+    expect(calculateNextDueDate('2026-12-20', 'weekly')).toBe('2026-12-27');
+    expect(calculateNextDueDate('2026-01-31', 'monthly')).toBe('2026-02-28');
+    expect(calculateNextDueDate('2024-01-31', 'monthly')).toBe('2024-02-29');
+    expect(calculateNextDueDate('2026-12-20', 'none')).toBeNull();
+    expect(calculateNextDueDate(null, 'daily', new Date(2026, 11, 17))).toBe('2026-12-18');
+
+    const payload: TaskPayload = {
+      title: 'Recurring task',
+      notes: 'Notes',
+      status: 'done',
+      priority: 'high',
+      dueDate: '2026-12-20',
+      tags: ['ops'],
+      subtasks: [{ id: 'old-sub', title: 'Step', done: true }],
+      recurrence: 'weekly',
+      project: 'Ops',
+      updatedAt: '2026-12-17T00:00:00Z',
+    };
+
+    const next = buildNextRecurringTaskInput(payload, new Date(2026, 11, 17));
+    expect(next).not.toBeNull();
+    expect(next?.status).toBe('todo');
+    expect(next?.dueDate).toBe('2026-12-27');
+    expect(next?.recurrence).toBe('weekly');
+    expect(next?.project).toBe('Ops');
+    expect(next?.tags).toEqual(['ops']);
+    expect(next?.subtasks).toHaveLength(1);
+    expect(next?.subtasks?.[0]?.title).toBe('Step');
+    expect(next?.subtasks?.[0]?.done).toBe(false);
+    expect(next?.subtasks?.[0]?.id).not.toBe('old-sub');
+
+    expect(buildNextRecurringTaskInput({ ...payload, recurrence: 'none' })).toBeNull();
   });
 });

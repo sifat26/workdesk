@@ -5,31 +5,29 @@
 ## Summary
 
 - **Stack (ADR-037):** ASP.NET Core **.NET 10 LTS** API (`apps/api`), Angular 22 web app (`apps/web`), Chrome MV3 extension (`apps/extension`), shared packages (`packages/`), single-VPS deployment bundle (`infrastructure/vps`).
-- **Phases 1–6:** complete — backend auth/vault/sync APIs, shared OpenAPI client, client crypto, Angular shell, encrypted productivity modules, Chrome extension, MVP hardening and single-VPS deployment bundle.
-- **Phase 7 (V2.1 Secure Vault upgrade):** complete inside `apps/web/`.
-- **Phase 8:** not started.
+- **Phases 1–7:** complete — backend auth/vault/sync APIs, shared OpenAPI client, client crypto, Angular shell, encrypted modules, Chrome extension, MVP hardening/VPS deployment, upgraded Secure Vault + encrypted export/restore.
+- **Phase 8 (V2.2 modules upgrade):** complete inside `apps/web/`.
+- **Phase 9:** not started.
 
-## Phase 7 — Secure Vault upgrade & encrypted export/restore
+## Phase 8 — Modules upgrade
 
-- **`VaultSecretsService`:** typed encrypted `itemType: 'secret'` storage over `VaultSessionService` + `SyncEngineService` for `login`, `api_key`, `database`, `ssh_key`, `wifi`, `recovery_codes`, and `note`; optional `customFields`, `favorite`, `passwordHistory` (last 5 on password changes), `updatedAt`; strict `http(s)` login URL validation; legacy Phase 4B `{ title, body }` secret payloads read as note secrets; reactive security health (total/weak/reused) and unreadable-item flagging.
-- **`password-utils.ts`:** CSPRNG password generator via `crypto.getRandomValues` (length 8–64, charset toggles, avoid `0O1lI`), memorable passphrase mode (4–8 words), entropy/strength estimator (`weak`/`fair`/`strong`/`very strong`), and duplicate/reused password detector across in-memory `login`/`database`/`wifi` secrets (returns IDs only, never plaintext).
-- **Auto-lock & clipboard clearing:** configurable inactivity auto-lock (`Off / 5 / 15 / 30`, preference stored under `workdesk.autolockMinutes` only), reset on pointer/key activity, zeroes master key on timeout; `copySecret()` copies and attempts best-effort clipboard clearing after 20 seconds with a live countdown banner.
-- **`/vault` Synced Vault UI:** filter chips (All, Login, API Key, Database, SSH, Wi-Fi, Recovery, Note, Favorites, Reused), search by title/username/provider/tag, kind-aware create/edit form with show/hide sensitive fields, copy buttons, inline password generator panel, custom fields add/remove, password history viewer, favorite toggle, soft-delete confirmation, sync controls/conflicts, and local backup panel. Local Sandbox tab remains intact.
-- **Encrypted export/restore:** `VaultBackupService` exports `.workdesk-backup.json` containing only `version`, `exportedAt`, opaque `vaultKdfSalt` / `vaultKdfParamsJson` / `encryptedVaultKeyJson`, and ciphertext `items`; import validates structure, rejects malformed files, and queues ciphertext into the sync outbox without overwriting newer/dirty local items. `VaultBackupPanel` is available in `/settings` and `/vault`.
-- **Settings:** added auto-lock selector and backup panel for authenticated users.
-- **Tests:** added `password-utils`, `vault-secrets`, `vault-backup` specs and auto-lock/clipboard tests; web total is 57 tests across 13 files.
+- **Developer Toolbox (`/toolbox`):** now 10 local zero-network tools — JSON, Base64/Base64URL, JWT decoder, UUID v4, SHA-256, plus **URL Encode/Decode + query-parameter table**, **Regex Tester** (g/i/m/s flags, highlighted matches, capture groups, invalid-pattern guard), **Unix Timestamp Converter** (seconds/ms/auto ↔ ISO UTC + local + Now button), **Color Converter** (HEX/RGB/HSL, live swatch, WCAG contrast ratio with AA/AAA checks), and **SQL Formatter** (pure-TS uppercase clauses and indentation for SELECT/FROM/WHERE/JOIN/GROUP BY/ORDER BY/LIMIT/INSERT/UPDATE/DELETE), all with copy buttons and inline errors.
+- **Tasks & Reminders (`/tasks`):** backward-compatible task payload extensions — `subtasks` (inline add/toggle/delete + done/total progress), `recurrence` (`daily`/`weekly`/`monthly`, automatically creating the next occurrence with rolled-forward due date and undone subtasks when marked done), and `project` (optional label + filter). Added explicit-click browser reminder toggle (requests `Notification.requestPermission()` only on click; notifies due-today tasks when granted). Legacy tasks missing new fields default cleanly.
+- **Link Manager (`/links`):** encrypted-at-rest import/export — JSON (`workdesk-links.json`) and Netscape HTML bookmark exports with strict escaping; import parses JSON/HTML, rejects non-`http(s)` URLs (`javascript:`/`data:` etc.), deduplicates existing/in-batch URLs, and saves new links via `VaultItemsService.createLink()`.
+- **Knowledge Hub (`/knowledge`):** Download `.md` with safe filename sanitization, tag filter chips with counts and clear action, Duplicate note, word/character count footer, and read-only Markdown preview/code-block styling via sanitized preview (DOMPurify retained; no unsafe innerHTML).
+- **Tooling:** Angular CLI disk cache disabled in `apps/web/angular.json`; added 15 web tests (web total 72 across 15 files).
 
 ## Verification baseline
 
-- `dotnet build apps/api/WorkDesk.sln` / `dotnet test apps/api/WorkDesk.sln` — PASS (81 unit + 9 integration; backend unchanged).
 - `pnpm format:check`, `pnpm lint`, `pnpm typecheck` (8/8), `pnpm build` (6/6), `pnpm exec turbo run test --force` (12/12, 0 cached) — PASS.
+- `dotnet test apps/api/WorkDesk.sln` — PASS (81 unit + 9 integration).
 
 ## Known limitations / follow-ups
 
-- Backup export uses locally cached ciphertext items (run Sync first to include remote changes); import queues ciphertext for sync and preserves conflicts.
-- Password history/reuse tracking covers `login`, `database`, and `wifi` password fields; other secrets remain encrypted with show/hide and copy controls.
-- No browser IndexedDB/Playwright E2E or live Chrome extension run yet.
-- `dotnet` is installed at `C:\Program Files\dotnet` but not on this machine's default `PATH`.
+- Browser reminders require an explicit permission click and only notify for tasks due today while the app page is open.
+- Markdown code styling is CSS-only for read-only previews (no tokenizer/syntax highlighter library).
+- Link HTML import targets Netscape `<A>`/`<DD>` bookmarks; malformed files are rejected or entries skipped with a summary.
+- No browser IndexedDB/Playwright E2E or live extension run yet; `dotnet` requires `C:\Program Files\dotnet` on PATH.
 
 ## Roadmap state
 
@@ -42,4 +40,5 @@
 - [x] Phase 5B — Chrome MV3 Extension
 - [x] Phase 6 — Single-VPS Production Hardening & Deployment
 - [x] Phase 7 — Secure Vault Upgrade & Encrypted Export/Restore
-- [ ] Phase 8 — not started
+- [x] Phase 8 — Modules Upgrade (Toolbox, Tasks, Links, Knowledge)
+- [ ] Phase 9 — not started

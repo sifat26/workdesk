@@ -2,6 +2,8 @@
 import { RouterLink } from '@angular/router';
 import {
   LucideCloudOff,
+  LucideCopy,
+  LucideDownload,
   LucideFileText,
   LucideInfo,
   LucideLoaderCircle,
@@ -19,6 +21,7 @@ import {
   LucideX,
 } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
+import { downloadTextFile, sanitizeFilename } from '../../core/download';
 import { renderMarkdownPreview } from '../../core/markdown';
 import { SyncEngineService } from '../../core/sync-engine.service';
 import { isSafeHttpUrl, VaultItemsService, type VaultItem } from '../../core/vault-items.service';
@@ -47,6 +50,8 @@ function parseTagInput(value: string): string[] {
   imports: [
     RouterLink,
     LucideCloudOff,
+    LucideCopy,
+    LucideDownload,
     LucideFileText,
     LucideInfo,
     LucideLoaderCircle,
@@ -89,10 +94,23 @@ export class KnowledgePage {
   protected readonly pendingCount = this.items.pendingCount;
   protected readonly syncing = this.syncEngine.syncing;
 
-  protected readonly allTags = computed(() => {
-    const tags = new Set<string>();
-    for (const note of this.notes()) for (const tag of note.payload.tags) tags.add(tag);
-    return [...tags].sort((left, right) => left.localeCompare(right));
+  protected readonly tagCounts = computed(() => {
+    const counts = new Map<string, number>();
+    for (const note of this.notes()) {
+      for (const tag of note.payload.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    }
+    return [...counts.entries()]
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([tag, count]) => ({ tag, count }));
+  });
+
+  protected readonly contentStats = computed(() => {
+    const markdown = this.draftMarkdown();
+    const trimmed = markdown.trim();
+    return {
+      words: trimmed.length === 0 ? 0 : trimmed.split(/\s+/u).length,
+      characters: markdown.length,
+    };
   });
 
   protected readonly pinnedNotes = computed(() =>
@@ -148,6 +166,65 @@ export class KnowledgePage {
 
   protected toggleTag(tag: string): void {
     this.selectedTag.update((current) => (current === tag ? null : tag));
+  }
+
+  protected clearTagFilter(): void {
+    this.selectedTag.set(null);
+  }
+
+  protected downloadMarkdown(): void {
+    const title = this.draftTitle().trim();
+    if (title.length === 0 && this.draftMarkdown().trim().length === 0) {
+      this.localError.set('Nothing to download yet.');
+      return;
+    }
+    const filename = `${sanitizeFilename(title.length > 0 ? title : 'note')}.md`;
+    downloadTextFile(filename, this.draftMarkdown(), 'text/markdown;charset=utf-8');
+    this.localError.set(null);
+    this.notice.set(`Downloaded ${filename} locally.`);
+  }
+
+  protected async duplicateNote(): Promise<void> {
+    if (this.busy()) return;
+    if (!this.items.canRead()) {
+      this.localError.set('Unlock your synced vault to duplicate notes.');
+      return;
+    }
+    const existing =
+      this.editingId() === null
+        ? undefined
+        : this.notes().find((note) => note.id === this.editingId());
+    const baseTitle =
+      this.draftTitle().trim().length > 0
+        ? this.draftTitle().trim()
+        : existing?.payload.title || 'Untitled note';
+    const baseMarkdown = this.draftMarkdown();
+    if (baseMarkdown.trim().length === 0 && this.draftTitle().trim().length === 0) {
+      this.localError.set('Nothing to duplicate yet.');
+      return;
+    }
+    this.busy.set(true);
+    this.localError.set(null);
+    this.notice.set(null);
+    try {
+      const created = await this.items.createNote({
+        title: `${baseTitle} (copy)`,
+        markdown: baseMarkdown,
+        tags: parseTagInput(this.draftTags()),
+        pinned: false,
+      });
+      this.editingId.set(created.id);
+      this.draftTitle.set(created.payload.title);
+      this.draftMarkdown.set(created.payload.markdown);
+      this.draftTags.set(created.payload.tags.join(', '));
+      this.draftPinned.set(false);
+      this.draftPreview.set(renderMarkdownPreview(created.payload.markdown));
+      this.notice.set('Note duplicated as a new encrypted note.');
+    } catch {
+      this.localError.set('Unable to duplicate the note.');
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected setView(view: EditorView): void {
