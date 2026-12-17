@@ -1,36 +1,35 @@
-# Latest Session — Phase 5B: Chrome MV3 extension & Phase 5A review fixes
+# Latest Session — Phase 6: MVP hardening & single-VPS deployment
 
-**Date:** 2026-12-17. **Outcome:** COMPLETE for Phase 5B; all checks green.
+**Date:** 2026-12-17. **Outcome:** COMPLETE for Phase 6; all checks green.
 
 ## What changed
 
-- **Web review fixes:** `VaultItemsService` includes `envelopeJson` when mapping decrypted items so `deleteItem` sends the original ciphertext envelope; Markdown preview returns DOMPurify sanitized output directly (even empty) and fallback sanitization is fail-closed. Added regression specs (web tests now 38).
-- **New `apps/extension` (`@workdesk/extension`):**
-  - MV3 `manifest.json` with `activeTab`, `contextMenus`, `storage`; ES-module service worker; popup action; loopback host permissions.
-  - Popup quick capture: configurable API Base URL, sign-in via `@workdesk/api-client` (token in `chrome.storage.session` only), vault passphrase unlock in memory via `@workdesk/crypto`, Save current tab (`http(s)` validation), Capture note, Capture task, pending queue UI and Flush queue.
-  - Background service worker: restart-safe right-click menus for link, selection note and page captures queued in `chrome.storage.local`; badge count updated from storage.
-  - Encryption: captures encrypt as `vault-record` envelopes before `/api/v1/sync/push`; signed-out/locked/offline captures stay local in the pending queue until encrypted flush.
-  - `esbuild` build to gitignored `apps/extension/dist/`; 10 extension tests for URL validation, payload builders, queue persistence/dedup/flush.
-- Added `esbuild 0.28.2` and `@types/chrome 0.3.10`; added TypeScript 6 peer allowance in `pnpm-workspace.yaml` for `openapi-typescript`; updated lockfile and extension README.
-- `apps/api/`, `packages/crypto/`, `packages/api-client/` untouched.
+- **`JwtSettings`:** `RequireHttpsCookie` now parses `true`/`false`/`True`/`False` cleanly (no env override needed); invalid values still throw. Added casing/invalid tests.
+- **`ApiSettings`:** loopback-only remains default in Development/Testing; Production allows non-loopback host (`0.0.0.0`) and PostgreSQL hostname (`postgres`) only with `WorkDesk:AllowContainerNetworking=true`. Added tests.
+- **`SyncService`:** per-user `SyncSeq` serialized in a transaction with `pg_advisory_xact_lock` on Npgsql; EF InMemory uses a static per-user `SemaphoreSlim` fallback. Added concurrent push test.
+- **Docker:** `apps/api/Dockerfile` (multi-stage .NET 10 SDK -> aspnet, non-root `app`, port 8080, healthcheck on `/api/v1/health/live`), `apps/web/Dockerfile` (Node 24 + pnpm frozen install, builds crypto/api-client/web, exports static files), Dockerfile-specific `.dockerignore` files.
+- **`infrastructure/vps/`:** compose prod stack (Caddy 2, internal API, PostgreSQL 18, daily backup loop, optional migrate profile), Caddyfile with security headers/CSP and cache rules, POSIX backup/restore scripts, `.env.prod.example`, and Ubuntu deployment README.
+- `packages/crypto/`, `packages/api-client/`, `apps/extension/` unchanged.
 
 ## Exact command results
 
 | Command | Result |
 | --- | --- |
+| `dotnet build apps/api/WorkDesk.sln` | **PASS** — 0 warnings, 0 errors |
+| `dotnet test apps/api/WorkDesk.sln` | **PASS** — 81 unit + 9 integration |
 | `pnpm format:check` | **PASS** — exit 0 |
 | `pnpm lint` | **PASS** — exit 0 |
 | `pnpm typecheck` | **PASS** — 8/8 tasks |
-| `pnpm build` | **PASS** — 6/6 tasks; extension popup 602.9 kB, background 7.4 kB; web initial 484.61 kB |
+| `pnpm build` | **PASS** — 6/6 tasks; web initial 484.61 kB, extension bundled |
 | `pnpm exec turbo run test --force` | **PASS** — 12/12 tasks, 0 cached |
-| `dotnet test apps/api/WorkDesk.sln` | **PASS** — 65 unit + 9 integration |
-
-Test totals: config 4, api-client 8, crypto 27, extension 10, web 38, api 65 unit + 9 integration.
+| `docker compose -f infrastructure/vps/docker-compose.prod.yml --env-file infrastructure/vps/.env.prod.example config -q` | **PASS** — exit 0 |
+| `caddy validate` via `caddy:2-alpine` | **PASS** — "Valid configuration", exit 0 |
+| `sh -n backup.sh` / `sh -n restore.sh` in Alpine | **PASS** — exit 0 each |
 
 ## Notes / limitations
 
-- Extension host permissions cover loopback only; custom API hosts need manifest updates. Vault bootstrap creation is done in the web app; popup unlock requires an existing bootstrap.
-- Pending queue drafts live in `chrome.storage.local` until encrypted on flush; nothing plaintext is sent to the API.
-- No live Chrome load or E2E test yet; extension logic is unit-tested with `node:test`.
+- No live VPS deploy or full container image build/live test performed; compose/Caddy/scripts validated statically.
+- `docker compose config` showed the optional migrate service under profile; run via `--profile migrate run --rm migrate` as documented.
+- Extension manifest host permissions remain loopback-only; production domain must be added and extension rebuilt (documented).
 - `dotnet` requires `C:\Program Files\dotnet` prepended to PATH on this machine.
-- Stopped before Phase 6 pending review, commit and push.
+- Stopped for final review, commit, and push.

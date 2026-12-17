@@ -1,0 +1,33 @@
+{
+	admin off
+}
+
+{$WORKDESK_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests"
+		Cache-Control "no-cache"
+		-Server
+	}
+
+	@immutable path_regexp ^/[^/]+-[A-Za-z0-9_-]{8,}\.(?:js|css|woff2?|map|png|jpg|jpeg|svg|webp)$
+	header @immutable Cache-Control "public, max-age=31536000, immutable"
+
+	handle /api/* {
+		reverse_proxy api:8080 {
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	handle {
+		root * /srv/workdesk-web
+		try_files {path} /index.html
+		file_server
+	}
+}

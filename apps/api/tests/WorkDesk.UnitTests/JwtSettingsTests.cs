@@ -88,6 +88,45 @@ public sealed class JwtSettingsTests
         shortAct.Should().Throw<InvalidOperationException>().WithMessage("Invalid Jwt:SigningKey.");
     }
 
+    [Theory]
+    [InlineData("true", true)]
+    [InlineData("false", false)]
+    [InlineData("True", true)]
+    [InlineData("False", false)]
+    public void Load_parses_boolean_cookie_flag_regardless_of_common_casing(
+        string value,
+        bool expected)
+    {
+        var configuration = Configuration(
+            ("Jwt:Issuer", "WorkDesk.Tests"),
+            ("Jwt:Audience", "WorkDesk.Tests.Clients"),
+            ("Jwt:SigningKey", ValidKey),
+            ("Jwt:RequireHttpsCookie", value));
+
+        var settings = JwtSettings.Load(configuration, Environment("Development"));
+
+        settings.RequireHttpsCookie.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("yes")]
+    [InlineData("1")]
+    [InlineData("on")]
+    [InlineData("")]
+    [InlineData("TRUE")]
+    public void Load_rejects_invalid_boolean_cookie_flag_values(string value)
+    {
+        var configuration = Configuration(
+            ("Jwt:Issuer", "WorkDesk.Tests"),
+            ("Jwt:Audience", "WorkDesk.Tests.Clients"),
+            ("Jwt:SigningKey", ValidKey),
+            ("Jwt:RequireHttpsCookie", value));
+
+        var act = () => JwtSettings.Load(configuration, Environment("Development"));
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("Invalid Jwt:RequireHttpsCookie.");
+    }
+
     [Fact]
     public void Load_rejects_invalid_issuer_audience_minutes_days_and_cookie_flag()
     {

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Microsoft.EntityFrameworkCore;
 using WorkDesk.Core.Entities;
 using WorkDesk.Core.Exceptions;
@@ -54,6 +55,8 @@ public sealed class SyncService(WorkDeskDbContext database, TimeProvider timePro
     private const int MinLimit = 1;
     private const int MaxLimit = 200;
 
+    private static readonly ConcurrentDictionary<Guid, SemaphoreSlim> UserLocks = new();
+
     private static readonly HashSet<string> AllowedItemTypes = new(StringComparer.Ordinal)
     {
         "note",
@@ -96,7 +99,44 @@ public sealed class SyncService(WorkDeskDbContext database, TimeProvider timePro
         var now = timeProvider.GetUtcNow();
         var normalized = mutations.Select(ValidateAndNormalize).ToList();
 
-        var explicitIds = normalized.Where(mutation => mutation.Id != Guid.Empty).Select(mutation => mutation.Id).Distinct().ToList();
+        if (IsNpgsqlProvider())
+        {
+            var lockKey = BitConverter.ToInt64(userId.ToByteArray(), 0);
+            await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+            await database.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT pg_advisory_xact_lock({lockKey})",
+                cancellationToken);
+            var result = await ProcessPushAsync(userId, normalized, now, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return result;
+        }
+
+        var userLock = UserLocks.GetOrAdd(userId, _ => new SemaphoreSlim(1, 1));
+        await userLock.WaitAsync(cancellationToken);
+        try
+        {
+            return await ProcessPushAsync(userId, normalized, now, cancellationToken);
+        }
+        finally
+        {
+            userLock.Release();
+        }
+    }
+
+    private bool IsNpgsqlProvider() =>
+        database.Database.ProviderName?.Contains("Npgsql", StringComparison.OrdinalIgnoreCase) == true;
+
+    private async Task<SyncPushResult> ProcessPushAsync(
+        Guid userId,
+        IReadOnlyList<SyncMutation> normalized,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        var explicitIds = normalized
+            .Where(mutation => mutation.Id != Guid.Empty)
+            .Select(mutation => mutation.Id)
+            .Distinct()
+            .ToList();
         var foreignIds = explicitIds.Count == 0
             ? new HashSet<Guid>()
             : (await database.VaultItems

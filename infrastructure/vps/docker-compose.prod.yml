@@ -1,0 +1,155 @@
+name: workdesk
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    environment:
+      WORKDESK_DOMAIN: ${WORKDESK_DOMAIN:?set WORKDESK_DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - webdist:/srv/workdesk-web:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_completed_successfully
+      api:
+        condition: service_healthy
+    networks:
+      - proxy
+
+  web:
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+    restart: 'no'
+    network_mode: none
+    volumes:
+      - webdist:/export
+
+  api:
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://0.0.0.0:8080
+      WorkDesk__Host: 0.0.0.0
+      WorkDesk__Port: '8080'
+      WorkDesk__DocsEnabled: 'false'
+      WorkDesk__AllowContainerNetworking: 'true'
+      ConnectionStrings__WorkDesk: Host=postgres;Port=5432;Database=${POSTGRES_DB:?set POSTGRES_DB in .env};Username=${POSTGRES_USER:?set POSTGRES_USER in .env};Password=${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      Jwt__Issuer: ${JWT_ISSUER:?set JWT_ISSUER in .env}
+      Jwt__Audience: ${JWT_AUDIENCE:?set JWT_AUDIENCE in .env}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY in .env}
+      Jwt__AccessTokenMinutes: ${JWT_ACCESS_TOKEN_MINUTES:-15}
+      Jwt__RefreshTokenDays: ${JWT_REFRESH_TOKEN_DAYS:-14}
+      Jwt__RequireHttpsCookie: ${JWT_REQUIRE_HTTPS_COOKIE:-true}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - proxy
+      - backend
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'curl',
+          '--fail',
+          '--silent',
+          '--show-error',
+          'http://127.0.0.1:8080/api/v1/health/live',
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - backend
+
+  backup:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+    volumes:
+      - ./backup.sh:/usr/local/bin/backup.sh:ro
+      - ./restore.sh:/usr/local/bin/restore.sh:ro
+      - backups:/backups
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - |
+        set -eu
+        while true; do
+          sh /usr/local/bin/backup.sh || echo "WorkDesk backup failed"
+          sleep 86400
+        done
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - backend
+
+  migrate:
+    image: mcr.microsoft.com/dotnet/sdk:10.0
+    profiles: ['migrate']
+    working_dir: /src/apps/api
+    environment:
+      DOTNET_CLI_HOME: /tmp/dotnet
+      NUGET_PACKAGES: /tmp/nuget
+      ConnectionStrings__WorkDesk: Host=postgres;Port=5432;Database=${POSTGRES_DB:?};Username=${POSTGRES_USER:?};Password=${POSTGRES_PASSWORD:?}
+    volumes:
+      - ../..:/src
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - |
+        set -eu
+        dotnet tool install --tool-path /tmp/tools dotnet-ef --version 10.0.15
+        /tmp/tools/dotnet-ef database update --project src/WorkDesk.Data --startup-project src/WorkDesk.Data --connection "$$ConnectionStrings__WorkDesk"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - backend
+
+networks:
+  proxy:
+  backend:
+    internal: true
+
+volumes:
+  pgdata:
+    name: workdesk_pgdata
+  backups:
+    name: workdesk_backups
+  webdist:
+    name: workdesk_webdist
+  caddy_data:
+    name: workdesk_caddy_data
+  caddy_config:
+    name: workdesk_caddy_config

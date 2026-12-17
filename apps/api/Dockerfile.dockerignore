@@ -1,0 +1,12 @@
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+**/build/
+**/.git/
+**/.turbo/
+**/.angular/
+**/TestResults/
+reports/
+docs/
+infrastructure/

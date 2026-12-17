@@ -30,12 +30,20 @@ public sealed class ApiSettingsTests
         string? host = null,
         string? port = null,
         string? docsEnabled = null,
-        string? connectionString = null) =>
-        Configuration(
+        string? connectionString = null,
+        string? allowContainerNetworking = null)
+    {
+        var values = new List<(string Key, string? Value)>
+        {
             ("WorkDesk:Host", host ?? "127.0.0.1"),
             ("WorkDesk:Port", port ?? "3001"),
             ("WorkDesk:DocsEnabled", docsEnabled ?? "false"),
-            ("ConnectionStrings:WorkDesk", connectionString ?? ValidConnection));
+            ("ConnectionStrings:WorkDesk", connectionString ?? ValidConnection),
+        };
+        if (allowContainerNetworking is not null)
+            values.Add(("WorkDesk:AllowContainerNetworking", allowContainerNetworking));
+        return Configuration(values.ToArray());
+    }
 
     [Fact]
     public void Load_accepts_valid_development_configuration()
@@ -110,6 +118,59 @@ public sealed class ApiSettingsTests
         var act = () => ApiSettings.Load(ValidConfiguration(host: host), Environment("Development"));
 
         act.Should().Throw<InvalidOperationException>().WithMessage("Invalid WorkDesk:Host.");
+    }
+
+    [Theory]
+    [InlineData("0.0.0.0", "Host=postgres;Port=5432;Database=workdesk;Username=workdesk;Password=secret")]
+    [InlineData("127.0.0.1", "Host=postgres;Port=5432;Database=workdesk;Username=workdesk;Password=secret")]
+    public void Load_production_rejects_non_loopback_networking_without_opt_in(string host, string connectionString)
+    {
+        var act = () => ApiSettings.Load(
+            ValidConfiguration(host: host, connectionString: connectionString),
+            Environment("Production"));
+
+        act.Should().Throw<InvalidOperationException>();
+    }
+
+    [Fact]
+    public void Load_production_accepts_container_networking_with_explicit_opt_in()
+    {
+        var settings = ApiSettings.Load(
+            ValidConfiguration(
+                host: "0.0.0.0",
+                port: "8080",
+                connectionString: "Host=postgres;Port=5432;Database=workdesk;Username=workdesk;Password=secret",
+                allowContainerNetworking: "true"),
+            Environment("Production"));
+
+        settings.Host.Should().Be("0.0.0.0");
+        settings.Port.Should().Be(8080);
+        settings.AllowContainerNetworking.Should().BeTrue();
+        new NpgsqlConnectionStringBuilder(settings.ConnectionString).Host.Should().Be("postgres");
+    }
+
+    [Theory]
+    [InlineData("Development")]
+    [InlineData("Testing")]
+    public void Load_rejects_container_networking_opt_in_outside_production(string environment)
+    {
+        var act = () => ApiSettings.Load(
+            ValidConfiguration(allowContainerNetworking: "true"),
+            Environment(environment));
+
+        act.Should().Throw<InvalidOperationException>()
+            .WithMessage("Invalid WorkDesk:AllowContainerNetworking.");
+    }
+
+    [Fact]
+    public void Load_rejects_invalid_container_networking_flag()
+    {
+        var act = () => ApiSettings.Load(
+            ValidConfiguration(allowContainerNetworking: "maybe"),
+            Environment("Production"));
+
+        act.Should().Throw<InvalidOperationException>()
+            .WithMessage("Invalid WorkDesk:AllowContainerNetworking.");
     }
 
     [Theory]

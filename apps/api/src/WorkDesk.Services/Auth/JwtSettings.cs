@@ -44,7 +44,9 @@ public sealed record JwtSettings
         var secureDefault = !environment.IsDevelopment()
             && !environment.IsEnvironment("Testing");
         var secureValue = configuration["Jwt:RequireHttpsCookie"] ?? (secureDefault ? "true" : "false");
-        if (secureValue is not ("true" or "false"))
+        var trimmedSecureValue = secureValue.Trim();
+        if (!bool.TryParse(trimmedSecureValue, out var requireHttpsCookie)
+            || trimmedSecureValue is not ("true" or "false" or "True" or "False"))
             throw new InvalidOperationException("Invalid Jwt:RequireHttpsCookie.");
 
         return new JwtSettings
@@ -54,7 +56,7 @@ public sealed record JwtSettings
             SigningKey = signingKey,
             AccessTokenMinutes = accessMinutes,
             RefreshTokenDays = refreshDays,
-            RequireHttpsCookie = secureValue == "true",
+            RequireHttpsCookie = requireHttpsCookie,
         };
     }
 }

@@ -246,4 +246,42 @@ public sealed class SyncServiceTests
         result.Conflicts.Should().ContainSingle(conflict => conflict.Revision == 2);
         result.ServerCursor.Should().Be(2);
     }
+
+    [Fact]
+    public async Task Concurrent_pushes_for_the_same_user_assign_unique_sequences()
+    {
+        var databaseName = $"workdesk-concurrency-{Guid.NewGuid():N}";
+        var options = new DbContextOptionsBuilder<WorkDeskDbContext>()
+            .UseInMemoryDatabase(databaseName)
+            .Options;
+        using var seedDatabase = new WorkDeskDbContext(options);
+        var userId = Guid.NewGuid();
+        seedDatabase.Users.Add(new User
+        {
+            Id = userId,
+            Email = "concurrent@example.com",
+            PasswordHash = "hash",
+            CreatedAt = Start,
+        });
+        await seedDatabase.SaveChangesAsync();
+
+        async Task<SyncPushResult> PushAsync(int index)
+        {
+            await using var context = new WorkDeskDbContext(options);
+            var service = new SyncService(context, new FixedTimeProvider(Start));
+            return await service.PushAsync(
+                userId,
+                [new SyncMutation(Guid.NewGuid(), "note", 0, EnvelopeA, false)],
+                CancellationToken.None);
+        }
+
+        var results = await Task.WhenAll(Enumerable.Range(0, 6).Select(PushAsync));
+
+        results.Select(result => result.Applied.Single().SyncSeq).Should().BeEquivalentTo([1L, 2L, 3L, 4L, 5L, 6L]);
+        await using var verifyContext = new WorkDeskDbContext(options);
+        var stored = await verifyContext.VaultItems.Where(item => item.UserId == userId).ToListAsync();
+        stored.Should().HaveCount(6);
+        stored.Select(item => item.SyncSeq).Should().OnlyHaveUniqueItems();
+        stored.Select(item => item.SyncSeq).OrderBy(seq => seq).Should().Equal(1L, 2L, 3L, 4L, 5L, 6L);
+    }
 }
