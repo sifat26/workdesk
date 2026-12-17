@@ -1,37 +1,37 @@
-# Latest Session — Phase 1: .NET 10 N-Tier backend scaffold
+# Latest Session — Phase 2: `@workdesk/crypto` implemented
 
-**Date:** 2026-12-17. **Outcome:** COMPLETE for Phase 1; monorepo checks green.
+**Date:** 2026-12-17. **Outcome:** COMPLETE for Phase 2; monorepo and backend checks green.
 
 ## What changed
 
-- Appended **ADR-037** to `docs/DECISIONS.md`: pivot to ASP.NET Core .NET 10 LTS N-Tier API, Angular 22 web app (Phase 3), and single-VPS self-hosting per `docs/PLAN_DOTNET_ANGULAR_VPS.md`.
-- Replaced the NestJS implementation under `apps/api/` with `WorkDesk.sln` and six projects:
-  - `src/WorkDesk.Core` — `User`, `Device`, `ApiResponse<T>`, domain exceptions, interfaces.
-  - `src/WorkDesk.Data` — `WorkDeskDbContext`, EF Core + Npgsql configs, initial migration, repositories, readiness.
-  - `src/WorkDesk.Services` — `HealthService` and service registration.
-  - `src/WorkDesk.Api` — controllers, `GlobalExceptionHandler`, strict `ApiSettings`, Development-only OpenAPI/Swagger UI.
-  - `tests/WorkDesk.UnitTests` — xUnit, FluentAssertions, NSubstitute, Bogus (36 tests).
-  - `tests/WorkDesk.IntegrationTests` — WebApplicationFactory, xUnit, FluentAssertions (5 tests).
-- Deleted legacy NestJS source, tests, migrations, scripts and build artifacts from `apps/api/`; updated `apps/api` pnpm scripts, README, root `test:db:local` script and `pnpm-lock.yaml`.
-- Rewrote `docs/CURRENT_STATUS.md`; added this report. `apps/web/` untouched.
+- Created `packages/crypto/` (`@workdesk/crypto`) with strict ESM/NodeNext TypeScript config and `node:test` suite.
+- Added `libsodium-wrappers-sumo 0.8.4` and `libsodium-sumo 0.8.4` as package dependencies; updated `pnpm-lock.yaml`.
+- Implemented:
+  - `src/sodium.ts` — lazy singleton `getSodium()`, `sodium.ready` wait, CSPRNG probe, `zeroBytes()`.
+  - `src/types.ts` + `src/errors.ts` — typed contracts, bounds, sanitized `CryptoError` codes.
+  - `src/kdf.ts` — 16-byte salts, Argon2id13 wrapping-key derivation, `KDF_INTERACTIVE`/`KDF_MODERATE`, input/bounds validation.
+  - `src/envelope.ts` — XChaCha20-Poly1305-IETF envelopes, fresh 24-byte nonces, canonical length-prefixed AAD, `wrapKey`/`unwrapKey`, tamper handling.
+  - `src/encoding.ts` — strict canonical base64url.
+  - `test/*.test.ts` — 27 unit tests.
+- Updated `docs/CURRENT_STATUS.md`, `reports/latest-session.md`, and added a dated milestone report.
+- `apps/api/` and `apps/web/` untouched. No harnesses, receipts, or SHA inventories created.
 
 ## Exact command results
 
 | Command | Result |
 | --- | --- |
-| `dotnet --version` | `10.0.405` (invoked via `C:\Program Files\dotnet`, not on default PATH) |
-| `dotnet build apps/api/WorkDesk.sln` | **PASS** — build succeeded, 0 warnings, 0 errors |
-| `dotnet test apps/api/WorkDesk.sln` | **PASS** — UnitTests 36/36, IntegrationTests 5/5, exit 0 |
-| `pnpm format:check` | **PASS** — exit 0 |
+| `pnpm format:check` | **PASS** — exit 0, all matched files formatted |
 | `pnpm lint` | **PASS** — exit 0 |
-| `pnpm typecheck` | **PASS** — 3/3 turbo tasks, exit 0 |
-| `pnpm build` | **PASS** — 3/3 turbo tasks, exit 0 |
-| `pnpm exec turbo run test --force` | **PASS** — 6/6 tasks, 0 cached, exit 0 |
+| `pnpm typecheck` | **PASS** — 4/4 turbo tasks, exit 0 |
+| `pnpm build` | **PASS** — 4/4 turbo tasks, exit 0 |
+| `pnpm exec turbo run test --force` | **PASS** — 8/8 tasks, 0 cached, exit 0 |
+| `dotnet test apps/api/WorkDesk.sln` | **PASS** — UnitTests 36/36, IntegrationTests 5/5, exit 0 |
+
+Test counts: `@workdesk/config` 4, `@workdesk/crypto` 27, `@workdesk/web` 11, `@workdesk/api` 36 unit + 5 integration.
 
 ## Notes / limitations
 
-- `dotnet` is not on the default shell PATH on this machine; commands were run with `C:\Program Files\dotnet` prepended to PATH.
-- Initial migration was generated with `dotnet-ef 10.0.15` and edited to include `ON UPDATE RESTRICT` (EF model API does not express update actions).
-- No live PostgreSQL container integration test was run; readiness 503 path uses an unreachable loopback target and migration SQL is asserted without connecting.
-- `.github/workflows/ci.yml` still targets the old Node/database harness; CI update is a follow-up and was not modified.
-- `apps/web/` untouched; Angular 22 pivot is Phase 3. Phase 2 (`packages/crypto`) not started.
+- `dotnet` is not on the default shell PATH; backend checks were run with `C:\Program Files\dotnet` prepended to PATH.
+- Non-fatal turbo warning remains for `@workdesk/api#build` outputs (existing).
+- No browser tests or KDF device profiling yet; key lifecycle/recovery/API integration are later phases.
+- Stopped before Phase 3 (Angular 22) pending user review, commit and push.

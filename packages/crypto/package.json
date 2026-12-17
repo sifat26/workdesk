@@ -1,0 +1,27 @@
+{
+  "name": "@workdesk/crypto",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.json",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "test:compile": "tsc --project tsconfig.test.json",
+    "test": "pnpm test:compile && node --test --test-timeout=30000 build/test/test/*.test.js"
+  },
+  "dependencies": {
+    "libsodium-sumo": "0.8.4",
+    "libsodium-wrappers-sumo": "0.8.4"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "@workdesk/config": "workspace:*",
+    "typescript": "6.0.3"
+  }
+}
