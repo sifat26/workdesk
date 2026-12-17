@@ -1,15 +1,17 @@
-# Latest Session — Phase 4B: Shared API client, Angular auth, vault bootstrap & offline sync
+# Latest Session — Phase 5A: Encrypted productivity modules
 
-**Date:** 2026-12-17. **Outcome:** COMPLETE for Phase 4B; all checks green.
+**Date:** 2026-12-17. **Outcome:** COMPLETE for Phase 5A; all checks green.
 
 ## What changed
 
-- Added `packages/api-client` (`@workdesk/api-client`): OpenAPI snapshot `openapi/v1.json`, generated `src/schema.d.ts`, strict ESM `WorkDeskApiClient` fetch wrapper with `ApiResponse<T>` unwrapping, typed `ApiError`, `credentials: 'include'` on all calls, typed auth/device/vault/sync helpers, `generate` script, and 8 `node:test` tests.
-- Added Angular `AuthService` (memory-only access token, refresh-cookie restore, single-flight 401 refresh-and-retry, logout), `/auth` page, topbar auth indicator, and `DevicesService` with `/settings` device list/enroll/revoke confirmation.
-- Added `VaultSessionService` (bootstrap wrapped master key upload of opaque material only, unlock round-trip, lock zeroing) and `SyncedVault` UI mode; kept local sandbox mode for signed-out users and cleared copy-button timer on destroy.
-- Added `LocalStoreService` (IndexedDB items/outbox/meta per user) and `SyncEngineService` (offline ciphertext outbox, batch push, conflict preservation + resolution, cursor pull, reactive signals).
-- Converted routes to lazy `loadComponent`, added `apps/web/proxy.conf.json` (`/api` -> `127.0.0.1:3001`) wired into `angular.json` serve; added web Vitest specs (27 total across 7 files).
-- Updated `eslint.config.mjs` to ignore generated `schema.d.ts`. `apps/api/` and `packages/crypto/` untouched.
+- Added `VaultItemsService` (`apps/web/src/app/core/vault-items.service.ts`): typed encrypted `note`/`link`/`task` payloads over `VaultSessionService` + `SyncEngineService`, reactive lists excluding tombstones, unreadable-item flagging, strict `http(s)` URL validation, tag normalization.
+- Added `marked` + `dompurify` (+ `@types/dompurify`); `core/markdown.ts` renders sanitized Markdown preview using DOMPurify.
+- Built `/knowledge` (Markdown editor, write/split/preview, pin, tags, search/filter, soft-delete confirm, pending badge, Sync now).
+- Built `/links` (safe bookmark cards, quick-add, favorites, tags, edit, search/filter, `javascript:` URL rejection inline).
+- Built `/tasks` (quick-add, status cycling, priority, due date/overdue, tags, edit, soft-delete, All/Active/Overdue/Completed filters, search).
+- Built `/toolbox` 100% local: JSON format/validate/minify, UTF-8 Base64/Base64URL, JWT decoder, UUID v4 batch, SHA-256 via Web Crypto.
+- Updated `/` Overview with real decrypted counts when signed in and unlocked, neutral state otherwise; routes now point to real modules and placeholder pages were removed.
+- Added 10 Vitest specs (web total 37 across 10 files). `apps/api/`, `packages/crypto/`, `packages/api-client/` untouched.
 
 ## Exact command results
 
@@ -18,16 +20,15 @@
 | `pnpm format:check` | **PASS** — exit 0 |
 | `pnpm lint` | **PASS** — exit 0 |
 | `pnpm typecheck` | **PASS** — 7/7 tasks |
-| `pnpm build` | **PASS** — 5/5 tasks; initial 438.93 kB, lazy vault chunk 596.40 kB |
+| `pnpm build` | **PASS** — 5/5 tasks; initial 484.61 kB, knowledge lazy chunk 118.86 kB |
 | `pnpm exec turbo run test --force` | **PASS** — 10/10 tasks, 0 cached |
 | `dotnet test apps/api/WorkDesk.sln` | **PASS** — 65 unit + 9 integration |
 
-Test totals: config 4, api-client 8, crypto 27, web 27 (7 files), api 65 unit + 9 integration.
+Test totals: config 4, api-client 8, crypto 27, web 37 (10 files), api 65 unit + 9 integration.
 
 ## Notes / limitations
 
-- Vault key wrap uses existing `vault-root-wrap` envelope purpose because `@workdesk/crypto` defines no `vault-key-wrap` value and was not modified in this task.
-- Sync/cache tests use an in-memory store fake; no browser IndexedDB/Playwright E2E yet.
-- Local API dev startup currently needs `Jwt__RequireHttpsCookie=false` env override due Phase 4A boolean-case parsing; proxy targets API port 3001.
+- DOMPurify is resolved with a namespace/function guard and a DOMParser fallback for environments without full DOM support; in browsers DOMPurify sanitizes preview HTML.
+- Sync/cache tests use in-memory fakes; no browser IndexedDB/Playwright E2E yet.
 - `dotnet` requires `C:\Program Files\dotnet` prepended to PATH on this machine.
-- Stopped before Phase 5 pending review, commit and push.
+- Stopped before Phase 5B (Chrome MV3 extension) pending review, commit and push.

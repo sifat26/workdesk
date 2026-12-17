@@ -1,0 +1,399 @@
+<section class="mx-auto flex max-w-6xl flex-col gap-6" data-testid="links-page">
+  <header class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div class="flex flex-col gap-2">
+      <span
+        class="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted-foreground"
+      >
+        <svg lucideLink [size]="13" class="text-primary"></svg>
+        Encrypted bookmarks · client-side envelopes
+      </span>
+      <h1 class="text-3xl font-semibold tracking-tight">Links</h1>
+      <p class="max-w-2xl text-sm leading-6 text-muted-foreground">
+        Save research references as encrypted envelopes. Only http(s) URLs are accepted before links
+        become clickable.
+      </p>
+    </div>
+    @if (items.canRead()) {
+      <div class="flex flex-wrap items-center gap-2">
+        <span
+          class="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-muted px-2.5 py-1 text-xs font-medium text-muted-foreground"
+          data-testid="links-pending"
+        >
+          <svg lucideCloudOff [size]="13"></svg>
+          Pending: {{ pendingCount() }}
+        </span>
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+          [disabled]="syncing()"
+          data-testid="links-sync"
+          (click)="syncNow()"
+        >
+          @if (syncing()) {
+            <svg lucideLoaderCircle [size]="15" class="animate-spin"></svg>
+          } @else {
+            <svg lucideRefreshCw [size]="15"></svg>
+          }
+          Sync now
+        </button>
+      </div>
+    }
+  </header>
+
+  @if (localError()) {
+    <div
+      role="alert"
+      class="flex items-start gap-2 rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger"
+    >
+      <svg lucideInfo [size]="16" class="mt-0.5 shrink-0"></svg>
+      <span>{{ localError() }}</span>
+    </div>
+  }
+  @if (notice()) {
+    <div
+      role="status"
+      class="flex items-start gap-2 rounded-xl border border-success/40 bg-success/10 px-4 py-3 text-sm text-success"
+    >
+      <svg lucideInfo [size]="16" class="mt-0.5 shrink-0"></svg>
+      <span>{{ notice() }}</span>
+    </div>
+  }
+
+  @if (auth.status() === 'loading') {
+    <div
+      class="flex items-center gap-3 rounded-2xl border border-border bg-surface p-6 text-sm text-muted-foreground"
+    >
+      <svg lucideLoaderCircle [size]="18" class="animate-spin"></svg>
+      Checking your session…
+    </div>
+  } @else if (auth.status() !== 'authenticated') {
+    <div
+      class="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-border bg-surface/60 px-8 py-14 text-center"
+    >
+      <span class="flex size-12 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+        <svg lucideLock [size]="24"></svg>
+      </span>
+      <h2 class="text-xl font-semibold">Sign in to use Link Manager</h2>
+      <p class="max-w-md text-sm leading-6 text-muted-foreground">
+        Bookmarks are encrypted and stored in your synced vault. Sign in to start saving links.
+      </p>
+      <a
+        routerLink="/auth"
+        class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+      >
+        Sign in
+      </a>
+    </div>
+  } @else if (!vaultSession.unlocked()) {
+    <div
+      class="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-border bg-surface/60 px-8 py-14 text-center"
+    >
+      <span class="flex size-12 items-center justify-center rounded-xl bg-surface-muted text-muted-foreground">
+        <svg lucideLockOpen [size]="24"></svg>
+      </span>
+      <h2 class="text-xl font-semibold">Unlock your vault to view bookmarks</h2>
+      <p class="max-w-md text-sm leading-6 text-muted-foreground">
+        Your vault master key is only available while unlocked. Open the vault to decrypt bookmarks.
+      </p>
+      <a
+        routerLink="/vault"
+        class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+      >
+        Open vault
+      </a>
+    </div>
+  } @else {
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
+      <form
+        class="flex h-fit flex-col gap-4 rounded-2xl border border-border bg-surface p-5"
+        (submit)="$event.preventDefault(); saveLink()"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base font-semibold">{{ editingId() === null ? 'Add bookmark' : 'Edit bookmark' }}</h2>
+          @if (editingId() !== null) {
+            <button
+              type="button"
+              class="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+              (click)="cancelEdit()"
+            >
+              <svg lucideX [size]="13"></svg>
+              Cancel
+            </button>
+          }
+        </div>
+
+        <label class="flex flex-col gap-1.5 text-sm font-medium">
+          URL
+          <input
+            type="url"
+            inputmode="url"
+            spellcheck="false"
+            class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+            placeholder="https://example.com"
+            data-testid="link-url"
+            [value]="draftUrl()"
+            (input)="onUrlInput($event)"
+          />
+          @if (urlError()) {
+            <span class="text-xs font-normal text-danger" role="alert" data-testid="link-url-error">
+              {{ urlError() }}
+            </span>
+          } @else {
+            <span class="text-xs font-normal text-muted-foreground">
+              Only http:// and https:// links are allowed.
+            </span>
+          }
+        </label>
+
+        <label class="flex flex-col gap-1.5 text-sm font-medium">
+          Title
+          <input
+            type="text"
+            class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+            placeholder="Optional — defaults to hostname"
+            data-testid="link-title"
+            [value]="draftTitle()"
+            (input)="onTitleInput($event)"
+          />
+        </label>
+
+        <label class="flex flex-col gap-1.5 text-sm font-medium">
+          Description
+          <textarea
+            rows="3"
+            class="resize-y rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
+            placeholder="Why is this useful?"
+            [value]="draftDescription()"
+            (input)="onDescriptionInput($event)"
+          ></textarea>
+        </label>
+
+        <label class="flex flex-col gap-1.5 text-sm font-medium">
+          Tags
+          <input
+            type="text"
+            class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+            placeholder="reading, research"
+            data-testid="link-tags"
+            [value]="draftTags()"
+            (input)="onTagsInput($event)"
+          />
+        </label>
+
+        <label class="inline-flex items-center gap-2 text-sm font-medium">
+          <input
+            type="checkbox"
+            class="size-4 accent-[var(--primary)]"
+            [checked]="draftFavorite()"
+            (change)="onFavoriteChange($event)"
+          />
+          Favorite
+        </label>
+
+        <button
+          type="submit"
+          class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+          [disabled]="busy()"
+          data-testid="link-save"
+        >
+          @if (busy()) {
+            <svg lucideLoaderCircle [size]="15" class="animate-spin"></svg>
+          } @else if (editingId() === null) {
+            <svg lucidePlus [size]="15"></svg>
+          } @else {
+            <svg lucideSave [size]="15"></svg>
+          }
+          {{ editingId() === null ? 'Encrypt & save link' : 'Save encrypted changes' }}
+        </button>
+      </form>
+
+      <div class="flex min-w-0 flex-col gap-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="relative flex min-w-0 flex-1 items-center">
+            <span class="sr-only">Search bookmarks</span>
+            <svg
+              lucideSearch
+              [size]="15"
+              class="pointer-events-none absolute left-3 text-muted-foreground"
+            ></svg>
+            <input
+              type="search"
+              class="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm text-foreground"
+              placeholder="Search title, URL, description or tags…"
+              data-testid="links-search"
+              [value]="query()"
+              (input)="onQueryInput($event)"
+            />
+          </label>
+          <button
+            type="button"
+            class="inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors"
+            [class.border-primary]="favoritesOnly()"
+            [class.bg-accent]="favoritesOnly()"
+            [class.border-border]="!favoritesOnly()"
+            data-testid="links-favorites-toggle"
+            (click)="toggleFavoritesOnly()"
+          >
+            @if (favoritesOnly()) {
+              <svg lucideStar [size]="15"></svg>
+            } @else {
+              <svg lucideStarOff [size]="15"></svg>
+            }
+            Favorites
+          </button>
+        </div>
+
+        @if (allTags().length > 0) {
+          <div class="flex flex-wrap gap-1.5">
+            @for (tag of allTags(); track tag) {
+              <button
+                type="button"
+                class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors"
+                [class.border-primary]="selectedTag() === tag"
+                [class.bg-accent]="selectedTag() === tag"
+                [class.border-border]="selectedTag() !== tag"
+                [class.text-muted-foreground]="selectedTag() !== tag"
+                (click)="toggleTag(tag)"
+              >
+                <svg lucideTag [size]="11"></svg>
+                {{ tag }}
+              </button>
+            }
+          </div>
+        }
+
+        @if (items.loading()) {
+          <div class="flex items-center gap-2 py-6 text-sm text-muted-foreground">
+            <svg lucideLoaderCircle [size]="16" class="animate-spin"></svg>
+            Decrypting bookmarks…
+          </div>
+        } @else if (filteredLinks().length === 0) {
+          <div
+            class="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-surface/60 px-6 py-12 text-center"
+          >
+            <span
+              class="flex size-11 items-center justify-center rounded-xl bg-surface-muted text-muted-foreground"
+            >
+              <svg lucideLink [size]="21"></svg>
+            </span>
+            <p class="text-sm font-medium">No bookmarks match this view</p>
+            <p class="max-w-sm text-sm text-muted-foreground">
+              Add a link with the form on the left or clear your filters.
+            </p>
+          </div>
+        } @else {
+          <div class="grid gap-3 md:grid-cols-2">
+            @for (link of filteredLinks(); track link.id) {
+              <article
+                class="flex flex-col gap-2.5 rounded-2xl border border-border bg-surface p-4"
+                data-testid="link-card"
+              >
+                <div class="flex items-start justify-between gap-2">
+                  <a
+                    class="inline-flex min-w-0 items-center gap-1.5 text-sm font-semibold text-foreground underline-offset-2 hover:underline"
+                    [href]="link.payload.url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span class="truncate">{{ link.payload.title || link.payload.url }}</span>
+                    <svg lucideExternalLink [size]="13" class="shrink-0"></svg>
+                  </a>
+                  <button
+                    type="button"
+                    class="shrink-0 text-muted-foreground hover:text-primary"
+                    [attr.aria-label]="link.payload.favorite ? 'Remove favorite' : 'Mark favorite'"
+                    data-testid="link-favorite"
+                    (click)="toggleFavorite(link)"
+                  >
+                    @if (link.payload.favorite) {
+                      <svg lucideStar [size]="16" class="fill-current text-primary"></svg>
+                    } @else {
+                      <svg lucideStarOff [size]="16"></svg>
+                    }
+                  </button>
+                </div>
+                <p class="break-all font-mono text-[11px] text-muted-foreground">
+                  {{ link.payload.url }}
+                </p>
+                @if (link.payload.description.length > 0) {
+                  <p class="text-sm leading-6 text-muted-foreground">
+                    {{ link.payload.description }}
+                  </p>
+                }
+                <div class="flex flex-wrap items-center gap-1">
+                  @for (tag of link.payload.tags; track tag) {
+                    <span
+                      class="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
+                    >
+                      #{{ tag }}
+                    </span>
+                  }
+                </div>
+                <div class="mt-auto flex items-center justify-end gap-2 border-t border-border pt-2.5">
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-surface-muted"
+                    (click)="editLink(link)"
+                  >
+                    <svg lucidePencil [size]="13"></svg>
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-surface-muted"
+                    (click)="askDelete(link.id)"
+                  >
+                    <svg lucideTrash [size]="13"></svg>
+                    Delete
+                  </button>
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    @if (confirmDeleteId()) {
+      <div
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+        role="presentation"
+        (click)="cancelDelete()"
+      >
+        <div
+          class="w-full max-w-sm rounded-2xl border border-border bg-surface p-5 shadow-2xl"
+          role="alertdialog"
+          aria-modal="true"
+          aria-label="Delete bookmark"
+          (click)="$event.stopPropagation()"
+        >
+          <h2 class="text-base font-semibold">Delete this bookmark?</h2>
+          <p class="mt-1 text-sm text-muted-foreground">
+            A tombstone is queued for sync. The ciphertext is removed from this device on the next
+            sync.
+          </p>
+          <div class="mt-4 flex flex-wrap gap-2">
+            @if (pendingDeleteLink(); as pendingLink) {
+              <button
+                type="button"
+                class="inline-flex items-center gap-2 rounded-lg bg-danger px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90"
+                data-testid="link-delete-confirm"
+                (click)="deleteLink(pendingLink)"
+              >
+                <svg lucideTrash [size]="14"></svg>
+                Delete bookmark
+              </button>
+            }
+            <button
+              type="button"
+              class="rounded-lg border border-border px-4 py-2 text-sm font-medium transition-colors hover:bg-surface-muted"
+              (click)="cancelDelete()"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  }
+</section>

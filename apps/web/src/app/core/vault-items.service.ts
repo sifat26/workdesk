@@ -1,0 +1,377 @@
+﻿import { computed, inject, Injectable, signal } from '@angular/core';
+import { AuthService } from './auth.service';
+import { SyncEngineService } from './sync-engine.service';
+import { VaultSessionService } from './vault-session.service';
+
+export type VaultItemType = 'note' | 'link' | 'task';
+export type TaskStatus = 'todo' | 'doing' | 'done';
+export type TaskPriority = 'low' | 'medium' | 'high';
+
+export interface NotePayload {
+  readonly title: string;
+  readonly markdown: string;
+  readonly tags: string[];
+  readonly pinned: boolean;
+  readonly updatedAt: string;
+}
+
+export interface LinkPayload {
+  readonly title: string;
+  readonly url: string;
+  readonly description: string;
+  readonly tags: string[];
+  readonly favorite: boolean;
+  readonly updatedAt: string;
+}
+
+export interface TaskPayload {
+  readonly title: string;
+  readonly notes: string;
+  readonly status: TaskStatus;
+  readonly priority: TaskPriority;
+  readonly dueDate: string | null;
+  readonly tags: string[];
+  readonly updatedAt: string;
+}
+
+export interface PayloadMap {
+  note: NotePayload;
+  link: LinkPayload;
+  task: TaskPayload;
+}
+
+export interface VaultItem<TType extends VaultItemType = VaultItemType> {
+  readonly id: string;
+  readonly itemType: TType;
+  readonly revision: number;
+  readonly updatedAt: string;
+  readonly payload: PayloadMap[TType];
+  readonly envelopeJson: string;
+}
+
+export interface UnreadableItem {
+  readonly id: string;
+  readonly itemType: VaultItemType;
+  readonly updatedAt: string;
+  readonly reason: string;
+  readonly envelopeJson: string;
+}
+
+export type NoteInput = Omit<NotePayload, 'updatedAt'> & { readonly updatedAt?: string };
+export type LinkInput = Omit<LinkPayload, 'updatedAt'> & { readonly updatedAt?: string };
+export type TaskInput = Omit<TaskPayload, 'updatedAt'> & { readonly updatedAt?: string };
+
+export class InvalidUrlError extends Error {
+  constructor(message = 'Enter a valid http(s) URL.') {
+    super(message);
+    this.name = 'InvalidUrlError';
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function stringValue(value: unknown, fallback = ''): string {
+  return typeof value === 'string' ? value : fallback;
+}
+
+function stringArray(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((entry): entry is string => typeof entry === 'string');
+}
+
+function booleanValue(value: unknown, fallback = false): boolean {
+  return typeof value === 'boolean' ? value : fallback;
+}
+
+export function normalizeTags(tags: readonly string[]): string[] {
+  const seen = new Set<string>();
+  for (const tag of tags) {
+    const cleaned = tag.trim().replace(/^#+/u, '').toLowerCase();
+    if (cleaned.length > 0) seen.add(cleaned);
+  }
+  return [...seen];
+}
+
+export function parseTagsInput(value: string): string[] {
+  return normalizeTags(value.split(/[,\n]+/u));
+}
+
+export function validateHttpUrl(value: string): URL | null {
+  const trimmed = value.trim();
+  if (trimmed.length === 0) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    if (parsed.hostname.length === 0) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function isSafeHttpUrl(value: string): boolean {
+  return validateHttpUrl(value) !== null;
+}
+
+function normalizeDate(value: unknown): string | null {
+  if (typeof value !== 'string' || value.trim().length === 0) return null;
+  const trimmed = value.trim();
+  return Number.isNaN(Date.parse(trimmed)) ? null : trimmed;
+}
+
+function validateNotePayload(raw: unknown, fallbackUpdatedAt: string): NotePayload {
+  if (!isRecord(raw)) throw new Error('Invalid note payload.');
+  return {
+    title: stringValue(raw['title']),
+    markdown: stringValue(raw['markdown']),
+    tags: normalizeTags(stringArray(raw['tags'])),
+    pinned: booleanValue(raw['pinned']),
+    updatedAt: stringValue(raw['updatedAt'], fallbackUpdatedAt),
+  };
+}
+
+function validateLinkPayload(raw: unknown, fallbackUpdatedAt: string): LinkPayload {
+  if (!isRecord(raw)) throw new Error('Invalid link payload.');
+  const url = stringValue(raw['url']);
+  if (!isSafeHttpUrl(url)) throw new Error('Saved bookmark URL is not http(s).');
+  return {
+    title: stringValue(raw['title']),
+    url,
+    description: stringValue(raw['description']),
+    tags: normalizeTags(stringArray(raw['tags'])),
+    favorite: booleanValue(raw['favorite']),
+    updatedAt: stringValue(raw['updatedAt'], fallbackUpdatedAt),
+  };
+}
+
+function validateTaskPayload(raw: unknown, fallbackUpdatedAt: string): TaskPayload {
+  if (!isRecord(raw)) throw new Error('Invalid task payload.');
+  const status = raw['status'];
+  const priority = raw['priority'];
+  const validStatus: TaskStatus =
+    status === 'todo' || status === 'doing' || status === 'done' ? status : 'todo';
+  const validPriority: TaskPriority =
+    priority === 'low' || priority === 'medium' || priority === 'high' ? priority : 'medium';
+  return {
+    title: stringValue(raw['title']),
+    notes: stringValue(raw['notes']),
+    status: validStatus,
+    priority: validPriority,
+    dueDate: normalizeDate(raw['dueDate']),
+    tags: normalizeTags(stringArray(raw['tags'])),
+    updatedAt: stringValue(raw['updatedAt'], fallbackUpdatedAt),
+  };
+}
+
+function validatePayload<TType extends VaultItemType>(
+  itemType: TType,
+  raw: unknown,
+  fallbackUpdatedAt: string,
+): PayloadMap[TType] {
+  if (itemType === 'note') return validateNotePayload(raw, fallbackUpdatedAt) as PayloadMap[TType];
+  if (itemType === 'link') return validateLinkPayload(raw, fallbackUpdatedAt) as PayloadMap[TType];
+  return validateTaskPayload(raw, fallbackUpdatedAt) as PayloadMap[TType];
+}
+
+function isVaultItemType(value: string): value is VaultItemType {
+  return value === 'note' || value === 'link' || value === 'task';
+}
+
+@Injectable({ providedIn: 'root' })
+export class VaultItemsService {
+  private readonly auth = inject(AuthService);
+  private readonly vaultSession = inject(VaultSessionService);
+  private readonly syncEngine = inject(SyncEngineService);
+
+  private readonly itemsState = signal<readonly VaultItem[]>([]);
+  private readonly unreadableState = signal<readonly UnreadableItem[]>([]);
+  private readonly loadingState = signal(false);
+  private readonly errorState = signal<string | null>(null);
+
+  readonly items = this.itemsState.asReadonly();
+  readonly unreadable = this.unreadableState.asReadonly();
+  readonly loading = this.loadingState.asReadonly();
+  readonly error = this.errorState.asReadonly();
+  readonly canRead = computed(
+    () =>
+      this.auth.status() === 'authenticated' &&
+      this.vaultSession.unlocked() &&
+      this.auth.user() !== null,
+  );
+  readonly notes = computed(() =>
+    this.itemsState().filter((item): item is VaultItem<'note'> => item.itemType === 'note'),
+  );
+  readonly links = computed(() =>
+    this.itemsState().filter((item): item is VaultItem<'link'> => item.itemType === 'link'),
+  );
+  readonly tasks = computed(() =>
+    this.itemsState().filter((item): item is VaultItem<'task'> => item.itemType === 'task'),
+  );
+  readonly pendingCount = this.syncEngine.pendingCount;
+
+  clear(): void {
+    this.itemsState.set([]);
+    this.unreadableState.set([]);
+    this.errorState.set(null);
+  }
+
+  async refresh(): Promise<void> {
+    if (!this.canRead()) {
+      this.clear();
+      return;
+    }
+    this.loadingState.set(true);
+    this.errorState.set(null);
+    const items: VaultItem[] = [];
+    const unreadable: UnreadableItem[] = [];
+    try {
+      await this.syncEngine.loadLocalState();
+      const activeRows = this.syncEngine.items().filter((row) => row.deletedAt === null);
+      for (const row of activeRows) {
+        if (!isVaultItemType(row.itemType)) continue;
+        let plaintext: Uint8Array | null = null;
+        try {
+          plaintext = await this.vaultSession.decryptRecord(row.envelopeJson, row.id);
+          const parsed: unknown = JSON.parse(new TextDecoder().decode(plaintext));
+          const payload = validatePayload(row.itemType, parsed, row.updatedAt);
+          items.push({
+            id: row.id,
+            itemType: row.itemType,
+            revision: row.revision,
+            updatedAt: row.updatedAt,
+            payload,
+          } as VaultItem);
+        } catch {
+          unreadable.push({
+            id: row.id,
+            itemType: row.itemType,
+            updatedAt: row.updatedAt,
+            reason: 'Unable to decrypt or validate this item.',
+            envelopeJson: row.envelopeJson,
+          });
+        } finally {
+          if (plaintext !== null) plaintext.fill(0);
+        }
+      }
+      items.sort((left, right) => right.payload.updatedAt.localeCompare(left.payload.updatedAt));
+      this.itemsState.set(items);
+      this.unreadableState.set(unreadable);
+    } catch {
+      this.errorState.set('Unable to read local encrypted items.');
+    } finally {
+      this.loadingState.set(false);
+    }
+  }
+
+  createNote(input: NoteInput): Promise<VaultItem<'note'>> {
+    const payload: NotePayload = {
+      title: input.title.trim(),
+      markdown: input.markdown,
+      tags: normalizeTags(input.tags),
+      pinned: input.pinned,
+      updatedAt: new Date().toISOString(),
+    };
+    return this.saveItem('note', globalThis.crypto.randomUUID(), payload);
+  }
+
+  updateNote(id: string, input: NoteInput): Promise<VaultItem<'note'>> {
+    const payload: NotePayload = {
+      title: input.title.trim(),
+      markdown: input.markdown,
+      tags: normalizeTags(input.tags),
+      pinned: input.pinned,
+      updatedAt: new Date().toISOString(),
+    };
+    return this.saveItem('note', id, payload);
+  }
+
+  createLink(input: LinkInput): Promise<VaultItem<'link'>> {
+    const validatedUrl = this.validateLinkUrl(input.url);
+    const payload: LinkPayload = {
+      title: input.title.trim(),
+      url: validatedUrl,
+      description: input.description.trim(),
+      tags: normalizeTags(input.tags),
+      favorite: input.favorite,
+      updatedAt: new Date().toISOString(),
+    };
+    return this.saveItem('link', globalThis.crypto.randomUUID(), payload);
+  }
+
+  updateLink(id: string, input: LinkInput): Promise<VaultItem<'link'>> {
+    const validatedUrl = this.validateLinkUrl(input.url);
+    const payload: LinkPayload = {
+      title: input.title.trim(),
+      url: validatedUrl,
+      description: input.description.trim(),
+      tags: normalizeTags(input.tags),
+      favorite: input.favorite,
+      updatedAt: new Date().toISOString(),
+    };
+    return this.saveItem('link', id, payload);
+  }
+
+  createTask(input: TaskInput): Promise<VaultItem<'task'>> {
+    const payload: TaskPayload = {
+      title: input.title.trim(),
+      notes: input.notes.trim(),
+      status: input.status,
+      priority: input.priority,
+      dueDate: normalizeDate(input.dueDate),
+      tags: normalizeTags(input.tags),
+      updatedAt: new Date().toISOString(),
+    };
+    return this.saveItem('task', globalThis.crypto.randomUUID(), payload);
+  }
+
+  updateTask(id: string, input: TaskInput): Promise<VaultItem<'task'>> {
+    const payload: TaskPayload = {
+      title: input.title.trim(),
+      notes: input.notes.trim(),
+      status: input.status,
+      priority: input.priority,
+      dueDate: normalizeDate(input.dueDate),
+      tags: normalizeTags(input.tags),
+      updatedAt: new Date().toISOString(),
+    };
+    return this.saveItem('task', id, payload);
+  }
+
+  async deleteItem(item: VaultItem): Promise<void> {
+    if (!this.canRead()) throw new Error('Vault is locked.');
+    await this.syncEngine.queueMutation({
+      id: item.id,
+      itemType: item.itemType,
+      envelopeJson: item.envelopeJson,
+      deleted: true,
+    });
+    await this.refresh();
+  }
+
+  private validateLinkUrl(value: string): string {
+    const parsed = validateHttpUrl(value);
+    if (parsed === null) throw new InvalidUrlError();
+    return parsed.toString();
+  }
+
+  private async saveItem<TType extends VaultItemType>(
+    itemType: TType,
+    id: string,
+    payload: PayloadMap[TType],
+  ): Promise<VaultItem<TType>> {
+    if (!this.canRead()) throw new Error('Vault is locked.');
+    const plaintext = new TextEncoder().encode(JSON.stringify(payload));
+    try {
+      const envelopeJson = await this.vaultSession.encryptRecord(plaintext, id);
+      await this.syncEngine.queueMutation({ id, itemType, envelopeJson });
+      await this.refresh();
+      const saved = this.itemsState().find((item) => item.id === id);
+      if (saved === undefined) throw new Error('Saved item could not be read back.');
+      return saved as VaultItem<TType>;
+    } finally {
+      plaintext.fill(0);
+    }
+  }
+}

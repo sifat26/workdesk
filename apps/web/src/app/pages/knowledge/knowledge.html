@@ -1,0 +1,454 @@
+﻿<section class="mx-auto flex max-w-6xl flex-col gap-6" data-testid="knowledge-page">
+  <header class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div class="flex flex-col gap-2">
+      <span
+        class="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted-foreground"
+      >
+        <svg lucideFileText [size]="13" class="text-primary"></svg>
+        Encrypted Markdown notes Â· client-side envelopes
+      </span>
+      <h1 class="text-3xl font-semibold tracking-tight">Knowledge Hub</h1>
+      <p class="max-w-2xl text-sm leading-6 text-muted-foreground">
+        Write Markdown notes with sanitized live preview. Every note is encrypted locally before it
+        enters the sync queue.
+      </p>
+    </div>
+    @if (items.canRead()) {
+      <div class="flex flex-wrap items-center gap-2">
+        <span
+          class="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-muted px-2.5 py-1 text-xs font-medium text-muted-foreground"
+          data-testid="knowledge-pending"
+        >
+          <svg lucideCloudOff [size]="13"></svg>
+          Pending: {{ pendingCount() }}
+        </span>
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+          [disabled]="syncing()"
+          data-testid="knowledge-sync"
+          (click)="syncNow()"
+        >
+          @if (syncing()) {
+            <svg lucideLoaderCircle [size]="15" class="animate-spin"></svg>
+          } @else {
+            <svg lucideRefreshCw [size]="15"></svg>
+          }
+          Sync now
+        </button>
+      </div>
+    }
+  </header>
+
+  @if (localError()) {
+    <div
+      role="alert"
+      class="flex items-start gap-2 rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger"
+    >
+      <svg lucideInfo [size]="16" class="mt-0.5 shrink-0"></svg>
+      <span>{{ localError() }}</span>
+    </div>
+  }
+  @if (notice()) {
+    <div
+      role="status"
+      class="flex items-start gap-2 rounded-xl border border-success/40 bg-success/10 px-4 py-3 text-sm text-success"
+    >
+      <svg lucideInfo [size]="16" class="mt-0.5 shrink-0"></svg>
+      <span>{{ notice() }}</span>
+    </div>
+  }
+
+  @if (auth.status() === 'loading') {
+    <div
+      class="flex items-center gap-3 rounded-2xl border border-border bg-surface p-6 text-sm text-muted-foreground"
+    >
+      <svg lucideLoaderCircle [size]="18" class="animate-spin"></svg>
+      Checking your sessionâ€¦
+    </div>
+  } @else if (auth.status() !== 'authenticated') {
+    <div
+      class="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-border bg-surface/60 px-8 py-14 text-center"
+    >
+      <span class="flex size-12 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+        <svg lucideLock [size]="24"></svg>
+      </span>
+      <h2 class="text-xl font-semibold">Sign in to open Knowledge Hub</h2>
+      <p class="max-w-md text-sm leading-6 text-muted-foreground">
+        Notes are stored as encrypted envelopes in the synced vault. Sign in and unlock your vault to
+        read and write them.
+      </p>
+      <a
+        routerLink="/auth"
+        class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+      >
+        Sign in
+      </a>
+    </div>
+  } @else if (!vaultSession.unlocked()) {
+    <div
+      class="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-border bg-surface/60 px-8 py-14 text-center"
+    >
+      <span class="flex size-12 items-center justify-center rounded-xl bg-surface-muted text-muted-foreground">
+        <svg lucideLockOpen [size]="24"></svg>
+      </span>
+      <h2 class="text-xl font-semibold">Unlock your vault to view notes</h2>
+      <p class="max-w-md text-sm leading-6 text-muted-foreground">
+        Your vault master key is held in memory only while unlocked. Open the vault to decrypt your
+        notes.
+      </p>
+      <a
+        routerLink="/vault"
+        class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+      >
+        Open vault
+      </a>
+    </div>
+  } @else {
+    @if (items.unreadable().length > 0) {
+      <div
+        class="flex flex-wrap items-center gap-2 rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-xs text-danger"
+        role="status"
+      >
+        <svg lucideShieldCheck [size]="15"></svg>
+        {{ items.unreadable().length }} item(s) could not be decrypted or validated and were skipped.
+      </div>
+    }
+
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+      <aside class="flex min-w-0 flex-col gap-4">
+        <div class="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
+          <label class="relative flex items-center">
+            <span class="sr-only">Search notes</span>
+            <svg
+              lucideSearch
+              [size]="15"
+              class="pointer-events-none absolute left-3 text-muted-foreground"
+            ></svg>
+            <input
+              type="search"
+              class="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm text-foreground"
+              placeholder="Search title, content or tagsâ€¦"
+              data-testid="knowledge-search"
+              [value]="query()"
+              (input)="onQueryInput($event)"
+            />
+          </label>
+
+          @if (allTags().length > 0) {
+            <div class="flex flex-wrap gap-1.5">
+              @for (tag of allTags(); track tag) {
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors"
+                  [class.border-primary]="selectedTag() === tag"
+                  [class.bg-accent]="selectedTag() === tag"
+                  [class.border-border]="selectedTag() !== tag"
+                  [class.text-muted-foreground]="selectedTag() !== tag"
+                  (click)="toggleTag(tag)"
+                >
+                  <svg lucideTag [size]="11"></svg>
+                  {{ tag }}
+                </button>
+              }
+            </div>
+          }
+
+          <div class="flex flex-col gap-2">
+            @if (items.loading()) {
+              <div class="flex items-center gap-2 py-3 text-sm text-muted-foreground">
+                <svg lucideLoaderCircle [size]="16" class="animate-spin"></svg>
+                Decrypting notesâ€¦
+              </div>
+            } @else if (filteredNotes().length === 0) {
+              <p
+                class="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground"
+              >
+                No notes match this view yet.
+              </p>
+            } @else {
+              @for (note of pinnedNotes(); track note.id) {
+                <article
+                  class="flex flex-col gap-1.5 rounded-xl border border-border bg-background p-3"
+                  data-testid="knowledge-note"
+                >
+                  <button
+                    type="button"
+                    class="flex items-start justify-between gap-2 text-left"
+                    (click)="editNote(note)"
+                  >
+                    <span class="flex min-w-0 items-center gap-1.5">
+                      <svg lucidePin [size]="13" class="shrink-0 text-primary"></svg>
+                      <span class="truncate text-sm font-semibold">
+                        {{ note.payload.title || 'Untitled note' }}
+                      </span>
+                    </span>
+                  </button>
+                  <p class="line-clamp-2 text-xs text-muted-foreground">
+                    {{ note.payload.markdown || 'No content' }}
+                  </p>
+                  <div class="flex flex-wrap items-center gap-1">
+                    @for (tag of note.payload.tags; track tag) {
+                      <span
+                        class="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
+                      >
+                        #{{ tag }}
+                      </span>
+                    }
+                  </div>
+                  <div class="flex items-center justify-between gap-2 pt-1">
+                    <button
+                      type="button"
+                      class="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+                      (click)="togglePinned(note)"
+                    >
+                      <svg lucidePinOff [size]="12"></svg>
+                      Unpin
+                    </button>
+                    <button
+                      type="button"
+                      class="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-danger"
+                      (click)="askDelete(note.id)"
+                    >
+                      <svg lucideTrash [size]="12"></svg>
+                      Delete
+                    </button>
+                  </div>
+                </article>
+              }
+              @for (note of regularNotes(); track note.id) {
+                <article
+                  class="flex flex-col gap-1.5 rounded-xl border border-border bg-background p-3"
+                  data-testid="knowledge-note"
+                >
+                  <button
+                    type="button"
+                    class="flex items-start justify-between gap-2 text-left"
+                    (click)="editNote(note)"
+                  >
+                    <span class="truncate text-sm font-semibold">
+                      {{ note.payload.title || 'Untitled note' }}
+                    </span>
+                  </button>
+                  <p class="line-clamp-2 text-xs text-muted-foreground">
+                    {{ note.payload.markdown || 'No content' }}
+                  </p>
+                  <div class="flex flex-wrap items-center gap-1">
+                    @for (tag of note.payload.tags; track tag) {
+                      <span
+                        class="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
+                      >
+                        #{{ tag }}
+                      </span>
+                    }
+                  </div>
+                  <div class="flex items-center justify-between gap-2 pt-1">
+                    <button
+                      type="button"
+                      class="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+                      (click)="togglePinned(note)"
+                    >
+                      <svg lucidePin [size]="12"></svg>
+                      Pin
+                    </button>
+                    <button
+                      type="button"
+                      class="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-danger"
+                      (click)="askDelete(note.id)"
+                    >
+                      <svg lucideTrash [size]="12"></svg>
+                      Delete
+                    </button>
+                  </div>
+                </article>
+              }
+            }
+          </div>
+        </div>
+      </aside>
+
+      <div class="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-surface p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base font-semibold">
+            {{ editingId() === null ? 'New note' : 'Edit note' }}
+          </h2>
+          <div class="flex flex-wrap items-center gap-2">
+            @if (editingId() !== null) {
+              <button
+                type="button"
+                class="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-surface-muted"
+                (click)="cancelEdit()"
+              >
+                <svg lucideX [size]="13"></svg>
+                New
+              </button>
+            }
+            <div class="inline-flex rounded-lg border border-border bg-background p-1 text-xs font-medium">
+              <button
+                type="button"
+                class="rounded-md px-2.5 py-1 transition-colors"
+                [class.bg-accent]="view() === 'write'"
+                [class.text-muted-foreground]="view() !== 'write'"
+                data-testid="knowledge-view-write"
+                (click)="setView('write')"
+              >
+                Write
+              </button>
+              <button
+                type="button"
+                class="rounded-md px-2.5 py-1 transition-colors"
+                [class.bg-accent]="view() === 'split'"
+                [class.text-muted-foreground]="view() !== 'split'"
+                data-testid="knowledge-view-split"
+                (click)="setView('split')"
+              >
+                Split
+              </button>
+              <button
+                type="button"
+                class="rounded-md px-2.5 py-1 transition-colors"
+                [class.bg-accent]="view() === 'preview'"
+                [class.text-muted-foreground]="view() !== 'preview'"
+                data-testid="knowledge-view-preview"
+                (click)="setView('preview')"
+              >
+                Preview
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px_auto]">
+          <label class="flex flex-col gap-1.5 text-sm font-medium">
+            Title
+            <input
+              type="text"
+              class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              placeholder="Note title"
+              data-testid="knowledge-title"
+              [value]="draftTitle()"
+              (input)="onTitleInput($event)"
+            />
+          </label>
+          <label class="flex flex-col gap-1.5 text-sm font-medium">
+            Tags
+            <input
+              type="text"
+              class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              placeholder="work, ideas"
+              data-testid="knowledge-tags"
+              [value]="draftTags()"
+              (input)="onTagsInput($event)"
+            />
+          </label>
+          <label class="flex items-end gap-2 pb-2 text-sm font-medium">
+            <input
+              type="checkbox"
+              class="size-4 accent-[var(--primary)]"
+              [checked]="draftPinned()"
+              (change)="onPinnedChange($event)"
+            />
+            Pin
+          </label>
+        </div>
+
+        <div
+          class="grid gap-3"
+          [class.lg:grid-cols-2]="view() === 'split'"
+          data-testid="knowledge-editor-grid"
+        >
+          @if (view() !== 'preview') {
+            <label class="flex flex-col gap-1.5 text-sm font-medium">
+              Markdown
+              <textarea
+                rows="14"
+                spellcheck="false"
+                class="resize-y rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5 text-foreground"
+                placeholder="# Heading&#10;&#10;Write **Markdown** hereâ€¦"
+                data-testid="knowledge-markdown"
+                [value]="draftMarkdown()"
+                (input)="onMarkdownInput($event)"
+              ></textarea>
+            </label>
+          }
+          @if (view() !== 'write') {
+            <div class="flex flex-col gap-1.5 text-sm font-medium">
+              Sanitized preview
+              <div
+                class="markdown-preview min-h-72 overflow-auto rounded-lg border border-border bg-background p-3 text-sm leading-6 text-foreground"
+                data-testid="knowledge-preview"
+                [innerHTML]="draftPreview()"
+              ></div>
+            </div>
+          }
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+            [disabled]="busy()"
+            data-testid="knowledge-save"
+            (click)="saveNote()"
+          >
+            @if (busy()) {
+              <svg lucideLoaderCircle [size]="15" class="animate-spin"></svg>
+            } @else if (editingId() === null) {
+              <svg lucidePlus [size]="15"></svg>
+            } @else {
+              <svg lucideSave [size]="15"></svg>
+            }
+            {{ editingId() === null ? 'Encrypt & save' : 'Save encrypted changes' }}
+          </button>
+          <span class="text-xs text-muted-foreground">
+            Saves are encrypted locally and queued for sync.
+          </span>
+        </div>
+      </div>
+    </div>
+
+    @if (confirmDeleteId()) {
+      <div
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+        role="presentation"
+        (click)="cancelDelete()"
+      >
+        <div
+          class="w-full max-w-sm rounded-2xl border border-border bg-surface p-5 shadow-2xl"
+          role="alertdialog"
+          aria-modal="true"
+          aria-label="Delete note"
+          (click)="$event.stopPropagation()"
+        >
+          <h2 class="text-base font-semibold">Delete this note?</h2>
+          <p class="mt-1 text-sm text-muted-foreground">
+            A tombstone is queued for sync. The ciphertext is removed from this device on the next
+            sync.
+          </p>
+          <div class="mt-4 flex flex-wrap gap-2">
+            @if (pendingDeleteNote(); as pendingNote) {
+              <button
+                type="button"
+                class="inline-flex items-center gap-2 rounded-lg bg-danger px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90"
+                data-testid="knowledge-delete-confirm"
+                (click)="deleteNote(pendingNote)"
+              >
+                <svg lucideTrash [size]="14"></svg>
+                Delete note
+              </button>
+            }
+            <button
+              type="button"
+              class="rounded-lg border border-border px-4 py-2 text-sm font-medium transition-colors hover:bg-surface-muted"
+              (click)="cancelDelete()"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  }
+</section>
+
+

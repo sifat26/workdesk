@@ -1,0 +1,266 @@
+<section class="mx-auto flex max-w-5xl flex-col gap-6" data-testid="toolbox-page">
+  <header class="flex flex-col gap-2">
+    <span
+      class="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted-foreground"
+    >
+      <svg lucideWrench [size]="13" class="text-primary"></svg>
+      100% local · in-memory · zero network
+    </span>
+    <h1 class="text-3xl font-semibold tracking-tight">Dev Toolbox</h1>
+    <p class="max-w-2xl text-sm leading-6 text-muted-foreground">
+      Offline developer utilities that work immediately even when signed out. Nothing entered here
+      is stored or sent anywhere.
+    </p>
+  </header>
+
+  <div class="inline-flex w-fit flex-wrap rounded-xl border border-border bg-surface p-1 text-sm font-medium" role="tablist" aria-label="Developer tools">
+    @for (item of tabs; track item.id) {
+      <button
+        type="button"
+        role="tab"
+        class="rounded-lg px-3 py-1.5 transition-colors"
+        [attr.aria-selected]="tab() === item.id"
+        [class.bg-accent]="tab() === item.id"
+        [class.text-accent-foreground]="tab() === item.id"
+        [class.text-muted-foreground]="tab() !== item.id"
+        [attr.data-testid]="'toolbox-tab-' + item.id"
+        (click)="setTab(item.id)"
+      >
+        {{ item.label }}
+      </button>
+    }
+  </div>
+
+  @switch (tab()) {
+    @case ('json') {
+      <div class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5" data-testid="toolbox-json">
+        <div class="flex items-center gap-2">
+          <svg lucideBraces [size]="18"></svg>
+          <h2 class="text-base font-semibold">JSON Formatter / Validator / Minifier</h2>
+        </div>
+        <label class="flex flex-col gap-1.5 text-sm font-medium">
+          JSON input
+          <textarea
+            rows="8"
+            spellcheck="false"
+            class="resize-y rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5"
+            data-testid="json-input"
+            [value]="jsonInput()"
+            (input)="onJsonInput($event)"
+          ></textarea>
+        </label>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            class="rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground"
+            data-testid="json-format"
+            (click)="formatJsonInput(false)"
+          >
+            Format
+          </button>
+          <button
+            type="button"
+            class="rounded-lg border border-border px-3 py-2 text-sm font-medium"
+            data-testid="json-minify"
+            (click)="formatJsonInput(true)"
+          >
+            Minify
+          </button>
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium"
+            (click)="copy(jsonResult().output, 'json')"
+          >
+            @if (copiedKey() === 'json') {
+              <svg lucideCheck [size]="14" class="text-success"></svg>
+              Copied
+            } @else {
+              <svg lucideCopy [size]="14"></svg>
+              Copy
+            }
+          </button>
+          @if (jsonResult().ok) {
+            <span class="text-xs font-medium text-success" data-testid="json-status">Valid JSON</span>
+          } @else {
+            <span class="text-xs font-medium text-danger" role="alert" data-testid="json-error">
+              Syntax error at line {{ jsonResult().errorLine }}, column {{ jsonResult().errorColumn }}:
+              {{ jsonResult().error }}
+            </span>
+          }
+        </div>
+        @if (jsonResult().ok) {
+          <pre class="max-h-80 overflow-auto rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5" data-testid="json-output">{{ jsonResult().output }}</pre>
+        }
+      </div>
+    }
+    @case ('base64') {
+      <div class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5" data-testid="toolbox-base64">
+        <div class="flex items-center gap-2">
+          <svg lucideBinary [size]="18"></svg>
+          <h2 class="text-base font-semibold">Base64 / Base64URL Encode &amp; Decode</h2>
+        </div>
+        <label class="flex flex-col gap-1.5 text-sm font-medium">
+          Input text or encoded value
+          <textarea
+            rows="5"
+            spellcheck="false"
+            class="resize-y rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5"
+            data-testid="base64-input"
+            [value]="base64Input()"
+            (input)="onBase64Input($event)"
+          ></textarea>
+        </label>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground" data-testid="base64-encode" (click)="encodeBase64()">Encode Base64</button>
+          <button type="button" class="rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground" data-testid="base64url-encode" (click)="encodeBase64Url()">Encode Base64URL</button>
+          <button type="button" class="rounded-lg border border-border px-3 py-2 text-sm font-medium" data-testid="base64-decode" (click)="decodeBase64()">Decode</button>
+          <button type="button" class="rounded-lg border border-border px-3 py-2 text-sm font-medium" data-testid="base64url-decode" (click)="decodeBase64Url()">Decode Base64URL</button>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Output</h3>
+          <button type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium" (click)="copy(base64Output(), 'base64')">
+            @if (copiedKey() === 'base64') {
+              <svg lucideCheck [size]="13" class="text-success"></svg>
+              Copied
+            } @else {
+              <svg lucideCopy [size]="13"></svg>
+              Copy
+            }
+          </button>
+        </div>
+        <pre class="min-h-12 overflow-auto rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5" data-testid="base64-output">{{ base64Output() }}</pre>
+      </div>
+    }
+    @case ('jwt') {
+      <div class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5" data-testid="toolbox-jwt">
+        <div class="flex items-center gap-2">
+          <svg lucideKeyRound [size]="18"></svg>
+          <h2 class="text-base font-semibold">JWT Decoder</h2>
+        </div>
+        <p class="flex items-start gap-2 rounded-lg border border-border bg-surface-muted px-3 py-2 text-xs leading-5 text-muted-foreground">
+          <svg lucideInfo [size]="14" class="mt-0.5 shrink-0"></svg>
+          This tool only decodes the header and payload JSON. It does NOT verify the signature or trust
+          the token.
+        </p>
+        <label class="flex flex-col gap-1.5 text-sm font-medium">
+          JWT token
+          <textarea
+            rows="3"
+            spellcheck="false"
+            class="resize-y rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5"
+            placeholder="eyJhbGciOi..."
+            data-testid="jwt-input"
+            [value]="jwtInput()"
+            (input)="onJwtInput($event)"
+          ></textarea>
+        </label>
+        @if (!jwtResult().ok) {
+          @if (jwtResult().error !== null) {
+            <p class="text-xs font-medium text-danger" role="alert" data-testid="jwt-error">{{ jwtResult().error }}</p>
+          }
+        } @else {
+          <div class="grid gap-3 md:grid-cols-2">
+            <div>
+              <h3 class="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Header</h3>
+              <pre class="overflow-auto rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5" data-testid="jwt-header">{{ jwtResult().header }}</pre>
+            </div>
+            <div>
+              <h3 class="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Payload</h3>
+              <pre class="overflow-auto rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5" data-testid="jwt-payload">{{ jwtResult().payload }}</pre>
+            </div>
+          </div>
+          <dl class="grid gap-2 text-xs sm:grid-cols-3">
+            <div class="rounded-lg bg-surface-muted/60 px-3 py-2">
+              <dt class="text-muted-foreground">iat</dt>
+              <dd class="mt-0.5 font-mono" data-testid="jwt-iat">{{ jwtResult().issuedAt ?? '—' }}</dd>
+            </div>
+            <div class="rounded-lg bg-surface-muted/60 px-3 py-2">
+              <dt class="text-muted-foreground">exp</dt>
+              <dd class="mt-0.5 font-mono" data-testid="jwt-exp">{{ jwtResult().expiresAt ?? '—' }}</dd>
+            </div>
+            <div class="rounded-lg bg-surface-muted/60 px-3 py-2">
+              <dt class="text-muted-foreground">Status</dt>
+              <dd class="mt-0.5 font-mono">{{ jwtResult().expired ? 'Expired' : 'Not expired' }}</dd>
+            </div>
+          </dl>
+        }
+      </div>
+    }
+    @case ('uuid') {
+      <div class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5" data-testid="toolbox-uuid">
+        <div class="flex items-center gap-2">
+          <svg lucideHash [size]="18"></svg>
+          <h2 class="text-base font-semibold">UUID v4 Generator</h2>
+        </div>
+        <div class="flex flex-wrap items-end gap-3">
+          <label class="flex flex-col gap-1.5 text-sm font-medium">
+            Count (1–20)
+            <input
+              type="number"
+              min="1"
+              max="20"
+              class="h-10 w-28 rounded-lg border border-border bg-background px-3 text-sm"
+              data-testid="uuid-count"
+              [value]="uuidCount()"
+              (input)="onUuidCountInput($event)"
+            />
+          </label>
+          <button type="button" class="h-10 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground" data-testid="uuid-generate" (click)="generateUuids()">Generate</button>
+        </div>
+        @if (uuids().length > 0) {
+          <ul class="flex flex-col gap-2" data-testid="uuid-list">
+            @for (uuid of uuids(); track uuid) {
+              <li class="flex items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs">
+                <span data-testid="uuid-value">{{ uuid }}</span>
+                <button type="button" class="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] font-medium" (click)="copy(uuid, uuid)">
+                  @if (copiedKey() === uuid) {
+                    <svg lucideCheck [size]="12" class="text-success"></svg>
+                  } @else {
+                    <svg lucideCopy [size]="12"></svg>
+                  }
+                  Copy
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    }
+    @case ('hash') {
+      <div class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5" data-testid="toolbox-hash">
+        <div class="flex items-center gap-2">
+          <svg lucideHash [size]="18"></svg>
+          <h2 class="text-base font-semibold">SHA-256 Hash Generator</h2>
+        </div>
+        <label class="flex flex-col gap-1.5 text-sm font-medium">
+          Text to hash
+          <textarea
+            rows="4"
+            spellcheck="false"
+            class="resize-y rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5"
+            placeholder="Type text here…"
+            data-testid="hash-input"
+            [value]="hashInput()"
+            (input)="onHashInput($event)"
+          ></textarea>
+        </label>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" class="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground" data-testid="hash-compute" (click)="computeHash()">Compute SHA-256</button>
+          <button type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium" (click)="copy(hashOutput(), 'hash')">
+            @if (copiedKey() === 'hash') {
+              <svg lucideCheck [size]="14" class="text-success"></svg>
+              Copied
+            } @else {
+              <svg lucideCopy [size]="14"></svg>
+              Copy
+            }
+          </button>
+        </div>
+        @if (hashError()) {
+          <p class="text-xs font-medium text-danger" role="alert">{{ hashError() }}</p>
+        }
+        <pre class="min-h-12 break-all rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5" data-testid="hash-output">{{ hashOutput() }}</pre>
+      </div>
+    }
+  }
+</section>

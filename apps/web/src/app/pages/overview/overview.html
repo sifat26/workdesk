@@ -4,14 +4,61 @@
       class="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted-foreground"
     >
       <svg lucideSparkles [size]="13" class="text-primary"></svg>
-      Phase 3 · Angular 22 workspace shell
+      Local-first encrypted workspace
     </span>
     <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Overview</h1>
     <p class="max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
-      A local-first workspace shell wired to client-side encryption. The vault sandbox below runs
-      entirely in your browser; no data leaves this device.
+      Notes, links and tasks are encrypted on this device before they reach the sync queue. Only
+      ciphertext envelopes are sent to the server.
     </p>
   </header>
+
+  <section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Workspace counts">
+    <a
+      routerLink="/knowledge"
+      class="flex flex-col gap-1 rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-primary/50"
+      data-testid="overview-notes-count"
+    >
+      <span class="text-xs font-medium text-muted-foreground">Notes</span>
+      @if (hasUnlockedData()) {
+        <span class="text-2xl font-semibold">{{ counts().notes }}</span>
+      } @else {
+        <span class="text-sm font-medium text-muted-foreground">Locked</span>
+      }
+    </a>
+    <a
+      routerLink="/links"
+      class="flex flex-col gap-1 rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-primary/50"
+      data-testid="overview-links-count"
+    >
+      <span class="text-xs font-medium text-muted-foreground">Links</span>
+      @if (hasUnlockedData()) {
+        <span class="text-2xl font-semibold">{{ counts().links }}</span>
+      } @else {
+        <span class="text-sm font-medium text-muted-foreground">Locked</span>
+      }
+    </a>
+    <a
+      routerLink="/tasks"
+      class="flex flex-col gap-1 rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-primary/50"
+      data-testid="overview-tasks-count"
+    >
+      <span class="text-xs font-medium text-muted-foreground">Open tasks</span>
+      @if (hasUnlockedData()) {
+        <span class="text-2xl font-semibold">{{ counts().openTasks }}</span>
+      } @else {
+        <span class="text-sm font-medium text-muted-foreground">Locked</span>
+      }
+    </a>
+    <div class="flex flex-col gap-1 rounded-2xl border border-border bg-surface p-4" data-testid="overview-pending-count">
+      <span class="text-xs font-medium text-muted-foreground">Pending sync</span>
+      @if (hasUnlockedData()) {
+        <span class="text-2xl font-semibold">{{ counts().pending }}</span>
+      } @else {
+        <span class="text-sm font-medium text-muted-foreground">—</span>
+      }
+    </div>
+  </section>
 
   <div class="grid gap-4 md:grid-cols-2">
     <a
@@ -23,15 +70,18 @@
           <app-nav-icon name="vault" [size]="20" />
         </span>
         <span
-          class="rounded-full bg-success/15 px-2.5 py-0.5 text-[11px] font-medium text-success"
+          class="rounded-full px-2.5 py-0.5 text-[11px] font-medium"
+          [class.bg-success/15]="vaultUnlocked()"
+          [class.text-success]="vaultUnlocked()"
+          [class.bg-surface-muted]="!vaultUnlocked()"
+          [class.text-muted-foreground]="!vaultUnlocked()"
         >
-          Live sandbox
+          {{ vaultUnlocked() ? 'Unlocked' : 'Locked' }}
         </span>
       </span>
-      <span class="text-base font-semibold">Local Vault Sandbox</span>
+      <span class="text-base font-semibold">Vault</span>
       <span class="text-sm leading-6 text-muted-foreground">
-        Derive a key with Argon2id, encrypt a sample secret note into an XChaCha20-Poly1305
-        envelope, inspect the ciphertext, and lock or unlock it locally.
+        Try the local vault sandbox or unlock your synced vault to decrypt notes, links and tasks.
       </span>
       <span class="mt-auto inline-flex items-center gap-1.5 text-sm font-medium text-primary">
         Open vault
@@ -43,14 +93,25 @@
       <span class="flex size-10 items-center justify-center rounded-xl bg-surface-muted text-muted-foreground">
         <svg lucideDatabase [size]="20"></svg>
       </span>
-      <span class="text-base font-semibold">Encrypted sync ready</span>
+      <span class="text-base font-semibold">
+        @if (authStatus() === 'authenticated' && user(); as currentUser) {
+          Synced as {{ currentUser.email }}
+        } @else if (authStatus() === 'authenticated') {
+          Encrypted sync ready
+        } @else {
+          Signed out
+        }
+      </span>
       <span class="text-sm leading-6 text-muted-foreground">
-        Sign in to bootstrap a synced vault. Notes are encrypted with your local vault master key
-        before they enter IndexedDB or the sync outbox; only ciphertext envelopes reach the API.
+        @if (hasUnlockedData()) {
+          Vault unlocked in memory. Counts above are decrypted locally from your cached envelopes.
+        } @else if (authStatus() === 'authenticated') {
+          Sign in is complete. Unlock your vault to see real decrypted counts and edit modules.
+        } @else {
+          Sign in and unlock a synced vault to see counts. Dev Toolbox works without an account.
+        }
       </span>
-      <span class="mt-auto text-xs text-muted-foreground">
-        No plaintext vault data · no telemetry
-      </span>
+      <span class="mt-auto text-xs text-muted-foreground">No plaintext vault data · no telemetry</span>
     </div>
   </div>
 
@@ -70,9 +131,7 @@
           [routerLink]="item.path"
           class="flex items-start gap-3 rounded-xl border border-border bg-surface p-4 transition-colors hover:border-primary/50 hover:bg-surface-muted/40"
         >
-          <span
-            class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-muted-foreground"
-          >
+          <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-muted-foreground">
             <app-nav-icon [name]="item.icon" [size]="17" />
           </span>
           <span class="min-w-0">
