@@ -8,289 +8,1143 @@
     </div>
   } @else if (user(); as currentUser) {
     @if (unlocked()) {
-      <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div class="flex flex-col gap-5 rounded-2xl border border-border bg-surface p-5 sm:p-6">
-          <div class="flex flex-wrap items-start justify-between gap-3">
-            <div class="flex items-start gap-3">
-              <span
-                class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-success/15 text-success"
-              >
-                <svg lucideLockOpen [size]="20"></svg>
-              </span>
-              <div>
-                <h2 class="text-base font-semibold">Synced vault unlocked</h2>
-                <p class="text-sm leading-6 text-muted-foreground">
-                  Unlocked in memory for {{ currentUser.email }}. Plaintext never leaves this tab.
+      <div class="grid gap-3 sm:grid-cols-3">
+        <div
+          class="flex flex-col gap-1 rounded-2xl border border-border bg-surface p-4"
+          data-testid="vault-health-total"
+        >
+          <span class="text-xs font-medium text-muted-foreground">Total secrets</span>
+          <span class="text-2xl font-semibold">{{ health().total }}</span>
+        </div>
+        <div
+          class="flex flex-col gap-1 rounded-2xl border border-border bg-surface p-4"
+          data-testid="vault-health-weak"
+        >
+          <span class="text-xs font-medium text-muted-foreground">Weak passwords</span>
+          <span class="text-2xl font-semibold" [class.text-danger]="health().weak > 0">
+            {{ health().weak }}
+          </span>
+        </div>
+        <div
+          class="flex flex-col gap-1 rounded-2xl border border-border bg-surface p-4"
+          data-testid="vault-health-reused"
+        >
+          <span class="text-xs font-medium text-muted-foreground">Reused passwords</span>
+          <span class="text-2xl font-semibold" [class.text-danger]="health().reused > 0">
+            {{ health().reused }}
+          </span>
+        </div>
+      </div>
+
+      @if (clipboardLabel(); as copiedLabel) {
+        <div
+          role="status"
+          class="flex items-center gap-2 rounded-xl border border-border bg-surface-muted px-4 py-2.5 text-xs text-muted-foreground"
+          data-testid="clipboard-banner"
+        >
+          <svg lucideCheck [size]="14" class="text-success"></svg>
+          Copied {{ copiedLabel }} — clipboard clears in {{ clipboardCountdown() ?? 0 }}s (best effort
+          while this tab is focused).
+        </div>
+      }
+
+      @if (error()) {
+        <div
+          role="alert"
+          class="flex items-start gap-2 rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger"
+        >
+          <svg lucideInfo [size]="16" class="mt-0.5 shrink-0"></svg>
+          <span>{{ error() }}</span>
+        </div>
+      }
+      @if (notice()) {
+        <div
+          role="status"
+          class="flex items-start gap-2 rounded-xl border border-success/40 bg-success/10 px-4 py-3 text-sm text-success"
+        >
+          <svg lucideInfo [size]="16" class="mt-0.5 shrink-0"></svg>
+          <span>{{ notice() }}</span>
+        </div>
+      }
+
+      <div
+        class="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-surface p-4"
+      >
+        <span
+          class="inline-flex items-center gap-1.5 rounded-full bg-success/15 px-3 py-1 text-xs font-medium text-success"
+        >
+          <svg lucideLockOpen [size]="13"></svg>
+          Synced vault unlocked
+        </span>
+        <span
+          class="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-muted px-2.5 py-1 text-xs font-medium text-muted-foreground"
+          data-testid="synced-pending"
+        >
+          <svg lucideCloudOff [size]="13"></svg>
+          Pending: {{ pendingCount() }}
+        </span>
+        <span class="text-xs text-muted-foreground">
+          Last synced: {{ lastSyncedAt() ?? 'Not yet' }}
+        </span>
+        <div class="ml-auto flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+            [disabled]="syncing()"
+            data-testid="sync-now"
+            (click)="syncNow()"
+          >
+            @if (syncing()) {
+              <svg lucideLoaderCircle [size]="15" class="animate-spin"></svg>
+              Syncing…
+            } @else {
+              <svg lucideRefreshCw [size]="15"></svg>
+              Sync now
+            }
+          </button>
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium transition-colors hover:bg-surface-muted"
+            data-testid="synced-lock"
+            (click)="lockVault()"
+          >
+            <svg lucideLock [size]="15"></svg>
+            Lock
+          </button>
+        </div>
+      </div>
+
+      @if (conflicts().length > 0) {
+        <div class="flex flex-col gap-3 rounded-xl border border-border bg-surface-muted p-4 text-sm">
+          <div class="flex items-center gap-2 font-medium">
+            <svg lucideInfo [size]="16"></svg>
+            {{ conflicts().length }} sync conflict(s) preserved for review
+          </div>
+          @for (conflict of conflicts(); track conflict.id) {
+            <div
+              class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface px-3 py-2"
+              data-testid="sync-conflict"
+            >
+              <div class="min-w-0">
+                <p class="font-mono text-xs">{{ conflict.id }}</p>
+                <p class="text-xs text-muted-foreground">
+                  Server revision {{ conflict.serverRevision }} · local change not overwritten
                 </p>
               </div>
-            </div>
-            <span
-              class="inline-flex items-center gap-1.5 rounded-full bg-success/15 px-3 py-1 text-xs font-medium text-success"
-            >
-              <svg lucideShieldCheck [size]="13"></svg>
-              Unlocked
-            </span>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2 border-t border-border pt-4">
-            <button
-              type="button"
-              class="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
-              [disabled]="syncing()"
-              data-testid="sync-now"
-              (click)="syncNow()"
-            >
-              @if (syncing()) {
-                <svg lucideLoaderCircle [size]="15" class="animate-spin"></svg>
-                Syncing…
-              } @else {
-                <svg lucideRefreshCw [size]="15"></svg>
-                Sync now
-              }
-            </button>
-            <span
-              class="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-muted px-2.5 py-1 text-xs font-medium text-muted-foreground"
-              data-testid="synced-pending"
-            >
-              <svg lucideCloudOff [size]="13"></svg>
-              Pending: {{ pendingCount() }}
-            </span>
-            <span class="text-xs text-muted-foreground">
-              Last synced: {{ lastSyncedAt() ?? 'Not yet' }}
-            </span>
-            <button
-              type="button"
-              class="ml-auto inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium transition-colors hover:bg-surface-muted"
-              data-testid="synced-lock"
-              (click)="lockVault()"
-            >
-              <svg lucideLock [size]="15"></svg>
-              Lock
-            </button>
-          </div>
-
-          @if (conflicts().length > 0) {
-            <div class="flex flex-col gap-3 rounded-xl border border-border bg-surface-muted p-4 text-sm">
-              <div class="flex items-center gap-2 font-medium">
-                <svg lucideInfo [size]="16"></svg>
-                {{ conflicts().length }} sync conflict(s) preserved for review
-              </div>
-              @for (conflict of conflicts(); track conflict.id) {
-                <div
-                  class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface px-3 py-2"
-                  data-testid="sync-conflict"
+              <div class="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  class="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium transition-colors hover:bg-surface-muted"
+                  data-testid="conflict-keep-server"
+                  (click)="resolveKeepServer(conflict.id)"
                 >
-                  <div class="min-w-0">
-                    <p class="font-mono text-xs">{{ conflict.id }}</p>
-                    <p class="text-xs text-muted-foreground">
-                      Server revision {{ conflict.serverRevision }} · local change not overwritten
-                    </p>
+                  Keep server version
+                </button>
+                <button
+                  type="button"
+                  class="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
+                  data-testid="conflict-overwrite-local"
+                  (click)="resolveOverwriteLocal(conflict.id)"
+                >
+                  Overwrite with local
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      @if (unreadable().length > 0) {
+        <div
+          class="flex flex-wrap items-center gap-2 rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-xs text-danger"
+          role="status"
+        >
+          <svg lucideShieldCheck [size]="15"></svg>
+          {{ unreadable().length }} secret item(s) could not be decrypted or validated and were skipped.
+        </div>
+      }
+
+      <div class="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
+        <aside class="flex min-w-0 flex-col gap-4">
+          <div class="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
+            <label class="relative flex items-center">
+              <span class="sr-only">Search secrets</span>
+              <svg
+                lucideSearch
+                [size]="15"
+                class="pointer-events-none absolute left-3 text-muted-foreground"
+              ></svg>
+              <input
+                type="search"
+                class="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm text-foreground"
+                placeholder="Search title, user, provider, tag…"
+                data-testid="vault-secret-search"
+                [value]="query()"
+                (input)="onQueryInput($event)"
+              />
+            </label>
+            <nav class="flex flex-col gap-1" aria-label="Secret filters">
+              @for (option of filterOptions; track option.id) {
+                <button
+                  type="button"
+                  class="flex items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors"
+                  [class.bg-accent]="filter() === option.id"
+                  [class.text-accent-foreground]="filter() === option.id"
+                  [class.text-muted-foreground]="filter() !== option.id"
+                  [attr.aria-current]="filter() === option.id ? 'true' : null"
+                  [attr.data-testid]="'vault-filter-' + option.id"
+                  (click)="setFilter(option.id)"
+                >
+                  <span>{{ option.label }}</span>
+                </button>
+              }
+            </nav>
+          </div>
+        </aside>
+
+        <div class="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+          <form
+            class="flex h-fit flex-col gap-4 rounded-2xl border border-border bg-surface p-5"
+            (submit)="$event.preventDefault(); saveSecret()"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-base font-semibold">
+                {{ editingId() === null ? 'New secret' : 'Edit secret' }}
+              </h2>
+              @if (editingId() !== null) {
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                  (click)="cancelEdit()"
+                >
+                  <svg lucideX [size]="13"></svg>
+                  New
+                </button>
+              }
+            </div>
+
+            <label class="flex flex-col gap-1.5 text-sm font-medium">
+              Kind
+              <select
+                class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                data-testid="secret-kind"
+                (change)="onKindChange($event)"
+              >
+                @for (kind of secretKinds; track kind) {
+                  <option [value]="kind" [selected]="draftKind() === kind">
+                    {{ kindLabel(kind) }}
+                  </option>
+                }
+              </select>
+            </label>
+
+            <label class="flex flex-col gap-1.5 text-sm font-medium">
+              Title
+              <input
+                type="text"
+                class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                placeholder="Secret title"
+                data-testid="secret-title"
+                [value]="field('title')"
+                (input)="onFieldInput('title', $event)"
+              />
+            </label>
+
+            @switch (draftKind()) {
+              @case ('login') {
+                <label class="flex flex-col gap-1.5 text-sm font-medium">
+                  Login URL
+                  <input
+                    type="url"
+                    spellcheck="false"
+                    class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                    placeholder="https://example.com"
+                    data-testid="secret-url"
+                    [value]="field('url')"
+                    (input)="onFieldInput('url', $event)"
+                  />
+                  <span class="text-xs font-normal text-muted-foreground">
+                    Only http:// and https:// URLs are accepted.
+                  </span>
+                </label>
+                <label class="flex flex-col gap-1.5 text-sm font-medium">
+                  Username
+                  <input
+                    type="text"
+                    spellcheck="false"
+                    class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                    data-testid="secret-username"
+                    [value]="field('username')"
+                    (input)="onFieldInput('username', $event)"
+                  />
+                </label>
+                <label class="flex flex-col gap-1.5 text-sm font-medium">
+                  Password
+                  <div class="flex items-center gap-2">
+                    <input
+                      [type]="inputTypeFor('password')"
+                      spellcheck="false"
+                      class="h-10 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 font-mono text-sm text-foreground"
+                      data-testid="secret-password"
+                      [value]="field('password')"
+                      (input)="onFieldInput('password', $event)"
+                    />
+                    <button
+                      type="button"
+                      class="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-surface-muted"
+                      [attr.aria-label]="isFieldVisible('password') ? 'Hide password' : 'Show password'"
+                      (click)="toggleFieldVisibility('password')"
+                    >
+                      @if (isFieldVisible('password')) {
+                        <svg lucideEyeOff [size]="15"></svg>
+                      } @else {
+                        <svg lucideEye [size]="15"></svg>
+                      }
+                    </button>
+                    <button
+                      type="button"
+                      class="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-surface-muted"
+                      aria-label="Copy password"
+                      data-testid="secret-copy-password"
+                      (click)="copyValue(field('password'), 'password')"
+                    >
+                      <svg lucideCopy [size]="15"></svg>
+                    </button>
+                  </div>
+                </label>
+              }
+              @case ('api_key') {
+                <label class="flex flex-col gap-1.5 text-sm font-medium">
+                  Provider
+                  <input
+                    type="text"
+                    class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                    placeholder="e.g. Stripe"
+                    [value]="field('provider')"
+                    (input)="onFieldInput('provider', $event)"
+                  />
+                </label>
+                <label class="flex flex-col gap-1.5 text-sm font-medium">
+                  Key ID
+                  <input
+                    type="text"
+                    spellcheck="false"
+                    class="h-10 rounded-lg border border-border bg-background px-3 font-mono text-sm text-foreground"
+                    [value]="field('key')"
+                    (input)="onFieldInput('key', $event)"
+                  />
+                </label>
+                <label class="flex flex-col gap-1.5 text-sm font-medium">
+                  Secret
+                  <div class="flex items-center gap-2">
+                    <input
+                      [type]="inputTypeFor('secret')"
+                      spellcheck="false"
+                      class="h-10 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 font-mono text-sm text-foreground"
+                      [value]="field('secret')"
+                      (input)="onFieldInput('secret', $event)"
+                    />
+                    <button
+                      type="button"
+                      class="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-surface-muted"
+                      [attr.aria-label]="isFieldVisible('secret') ? 'Hide secret' : 'Show secret'"
+                      (click)="toggleFieldVisibility('secret')"
+                    >
+                      @if (isFieldVisible('secret')) {
+                        <svg lucideEyeOff [size]="15"></svg>
+                      } @else {
+                        <svg lucideEye [size]="15"></svg>
+                      }
+                    </button>
+                    <button
+                      type="button"
+                      class="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-surface-muted"
+                      aria-label="Copy secret"
+                      (click)="copyValue(field('secret'), 'api secret')"
+                    >
+                      <svg lucideCopy [size]="15"></svg>
+                    </button>
+                  </div>
+                </label>
+              }
+              @case ('database') {
+                <div class="grid grid-cols-2 gap-3">
+                  <label class="flex flex-col gap-1.5 text-sm font-medium">
+                    Engine
+                    <input
+                      type="text"
+                      class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                      placeholder="PostgreSQL"
+                      [value]="field('engine')"
+                      (input)="onFieldInput('engine', $event)"
+                    />
+                  </label>
+                  <label class="flex flex-col gap-1.5 text-sm font-medium">
+                    Port
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                      placeholder="5432"
+                      [value]="field('port')"
+                      (input)="onFieldInput('port', $event)"
+                    />
+                  </label>
+                </div>
+                <label class="flex flex-col gap-1.5 text-sm font-medium">
+                  Host
+                  <input
+                    type="text"
+                    spellcheck="false"
+                    class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                    [value]="field('host')"
+                    (input)="onFieldInput('host', $event)"
+                  />
+                </label>
+                <div class="grid grid-cols-2 gap-3">
+                  <label class="flex flex-col gap-1.5 text-sm font-medium">
+                    Database
+                    <input
+                      type="text"
+                      spellcheck="false"
+                      class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                      [value]="field('database')"
+                      (input)="onFieldInput('database', $event)"
+                    />
+                  </label>
+                  <label class="flex flex-col gap-1.5 text-sm font-medium">
+                    Username
+                    <input
+                      type="text"
+                      spellcheck="false"
+                      class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                      [value]="field('username')"
+                      (input)="onFieldInput('username', $event)"
+                    />
+                  </label>
+                </div>
+                <label class="flex flex-col gap-1.5 text-sm font-medium">
+                  Password
+                  <div class="flex items-center gap-2">
+                    <input
+                      [type]="inputTypeFor('password')"
+                      spellcheck="false"
+                      class="h-10 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 font-mono text-sm text-foreground"
+                      [value]="field('password')"
+                      (input)="onFieldInput('password', $event)"
+                    />
+                    <button
+                      type="button"
+                      class="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-surface-muted"
+                      [attr.aria-label]="isFieldVisible('password') ? 'Hide password' : 'Show password'"
+                      (click)="toggleFieldVisibility('password')"
+                    >
+                      @if (isFieldVisible('password')) {
+                        <svg lucideEyeOff [size]="15"></svg>
+                      } @else {
+                        <svg lucideEye [size]="15"></svg>
+                      }
+                    </button>
+                    <button
+                      type="button"
+                      class="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-surface-muted"
+                      aria-label="Copy password"
+                      (click)="copyValue(field('password'), 'password')"
+                    >
+                      <svg lucideCopy [size]="15"></svg>
+                    </button>
+                  </div>
+                </label>
+                <label class="flex flex-col gap-1.5 text-sm font-medium">
+                  Connection string
+                  <div class="flex items-center gap-2">
+                    <input
+                      [type]="inputTypeFor('connectionString')"
+                      spellcheck="false"
+                      class="h-10 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 font-mono text-xs text-foreground"
+                      [value]="field('connectionString')"
+                      (input)="onFieldInput('connectionString', $event)"
+                    />
+                    <button
+                      type="button"
+                      class="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-surface-muted"
+                      [attr.aria-label]="
+                        isFieldVisible('connectionString')
+                          ? 'Hide connection string'
+                          : 'Show connection string'
+                      "
+                      (click)="toggleFieldVisibility('connectionString')"
+                    >
+                      @if (isFieldVisible('connectionString')) {
+                        <svg lucideEyeOff [size]="15"></svg>
+                      } @else {
+                        <svg lucideEye [size]="15"></svg>
+                      }
+                    </button>
+                    <button
+                      type="button"
+                      class="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-surface-muted"
+                      aria-label="Copy connection string"
+                      (click)="copyValue(field('connectionString'), 'connection string')"
+                    >
+                      <svg lucideCopy [size]="15"></svg>
+                    </button>
+                  </div>
+                </label>
+              }
+              @case ('ssh_key') {
+                <div class="grid grid-cols-2 gap-3">
+                  <label class="flex flex-col gap-1.5 text-sm font-medium">
+                    Host
+                    <input
+                      type="text"
+                      spellcheck="false"
+                      class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                      [value]="field('host')"
+                      (input)="onFieldInput('host', $event)"
+                    />
+                  </label>
+                  <label class="flex flex-col gap-1.5 text-sm font-medium">
+                    Username
+                    <input
+                      type="text"
+                      spellcheck="false"
+                      class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                      [value]="field('username')"
+                      (input)="onFieldInput('username', $event)"
+                    />
+                  </label>
+                </div>
+                <label class="flex flex-col gap-1.5 text-sm font-medium">
+                  Public key
+                  <textarea
+                    rows="3"
+                    spellcheck="false"
+                    class="resize-y rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs text-foreground"
+                    [value]="field('publicKey')"
+                    (input)="onFieldInput('publicKey', $event)"
+                  ></textarea>
+                </label>
+                <label class="flex flex-col gap-1.5 text-sm font-medium">
+                  Private key
+                  <div class="flex items-center gap-2">
+                    <input
+                      [type]="inputTypeFor('privateKey')"
+                      spellcheck="false"
+                      class="h-10 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 font-mono text-xs text-foreground"
+                      [value]="field('privateKey')"
+                      (input)="onFieldInput('privateKey', $event)"
+                    />
+                    <button
+                      type="button"
+                      class="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-surface-muted"
+                      [attr.aria-label]="isFieldVisible('privateKey') ? 'Hide private key' : 'Show private key'"
+                      (click)="toggleFieldVisibility('privateKey')"
+                    >
+                      @if (isFieldVisible('privateKey')) {
+                        <svg lucideEyeOff [size]="15"></svg>
+                      } @else {
+                        <svg lucideEye [size]="15"></svg>
+                      }
+                    </button>
+                    <button
+                      type="button"
+                      class="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-surface-muted"
+                      aria-label="Copy private key"
+                      (click)="copyValue(field('privateKey'), 'private key')"
+                    >
+                      <svg lucideCopy [size]="15"></svg>
+                    </button>
+                  </div>
+                </label>
+                <label class="flex flex-col gap-1.5 text-sm font-medium">
+                  Passphrase
+                  <div class="flex items-center gap-2">
+                    <input
+                      [type]="inputTypeFor('passphrase')"
+                      spellcheck="false"
+                      class="h-10 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 font-mono text-sm text-foreground"
+                      [value]="field('passphrase')"
+                      (input)="onFieldInput('passphrase', $event)"
+                    />
+                    <button
+                      type="button"
+                      class="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-surface-muted"
+                      [attr.aria-label]="isFieldVisible('passphrase') ? 'Hide passphrase' : 'Show passphrase'"
+                      (click)="toggleFieldVisibility('passphrase')"
+                    >
+                      @if (isFieldVisible('passphrase')) {
+                        <svg lucideEyeOff [size]="15"></svg>
+                      } @else {
+                        <svg lucideEye [size]="15"></svg>
+                      }
+                    </button>
+                    <button
+                      type="button"
+                      class="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-surface-muted"
+                      aria-label="Copy passphrase"
+                      (click)="copyValue(field('passphrase'), 'passphrase')"
+                    >
+                      <svg lucideCopy [size]="15"></svg>
+                    </button>
+                  </div>
+                </label>
+              }
+              @case ('wifi') {
+                <label class="flex flex-col gap-1.5 text-sm font-medium">
+                  SSID
+                  <input
+                    type="text"
+                    spellcheck="false"
+                    class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                    [value]="field('ssid')"
+                    (input)="onFieldInput('ssid', $event)"
+                  />
+                </label>
+                <div class="grid grid-cols-2 gap-3">
+                  <label class="flex flex-col gap-1.5 text-sm font-medium">
+                    Security
+                    <input
+                      type="text"
+                      class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                      placeholder="WPA2"
+                      [value]="field('security')"
+                      (input)="onFieldInput('security', $event)"
+                    />
+                  </label>
+                  <label class="flex flex-col gap-1.5 text-sm font-medium">
+                    Password
+                    <div class="flex items-center gap-1.5">
+                      <input
+                        [type]="inputTypeFor('password')"
+                        spellcheck="false"
+                        class="h-10 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 font-mono text-sm text-foreground"
+                        [value]="field('password')"
+                        (input)="onFieldInput('password', $event)"
+                      />
+                      <button
+                        type="button"
+                        class="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-surface-muted"
+                        [attr.aria-label]="isFieldVisible('password') ? 'Hide password' : 'Show password'"
+                        (click)="toggleFieldVisibility('password')"
+                      >
+                        @if (isFieldVisible('password')) {
+                          <svg lucideEyeOff [size]="15"></svg>
+                        } @else {
+                          <svg lucideEye [size]="15"></svg>
+                        }
+                      </button>
+                    </div>
+                  </label>
+                </div>
+              }
+              @case ('recovery_codes') {
+                <label class="flex flex-col gap-1.5 text-sm font-medium">
+                  Service
+                  <input
+                    type="text"
+                    class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                    [value]="field('service')"
+                    (input)="onFieldInput('service', $event)"
+                  />
+                </label>
+                <label class="flex flex-col gap-1.5 text-sm font-medium">
+                  Recovery codes (one per line)
+                  <textarea
+                    rows="5"
+                    spellcheck="false"
+                    class="resize-y rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs text-foreground"
+                    data-testid="secret-recovery-codes"
+                    [value]="field('codes')"
+                    (input)="onFieldInput('codes', $event)"
+                  ></textarea>
+                </label>
+              }
+              @case ('note') {
+                <label class="flex flex-col gap-1.5 text-sm font-medium">
+                  Content
+                  <textarea
+                    rows="6"
+                    spellcheck="false"
+                    class="resize-y rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
+                    data-testid="secret-note-content"
+                    [value]="field('content')"
+                    (input)="onFieldInput('content', $event)"
+                  ></textarea>
+                </label>
+              }
+            }
+
+            @if (draftKind() !== 'note') {
+              <label class="flex flex-col gap-1.5 text-sm font-medium">
+                Notes
+                <textarea
+                  rows="2"
+                  class="resize-y rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
+                  [value]="field('notes')"
+                  (input)="onFieldInput('notes', $event)"
+                ></textarea>
+              </label>
+            }
+
+            <label class="flex flex-col gap-1.5 text-sm font-medium">
+              Tags
+              <input
+                type="text"
+                class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                placeholder="work, finance"
+                data-testid="secret-tags"
+                [value]="draftTags()"
+                (input)="onTagsInput($event)"
+              />
+            </label>
+
+            <label class="inline-flex items-center gap-2 text-sm font-medium">
+              <input
+                type="checkbox"
+                class="size-4 accent-[var(--primary)]"
+                [checked]="draftFavorite()"
+                (change)="onFavoriteChange($event)"
+              />
+              Favorite
+            </label>
+
+            <div class="flex flex-col gap-2 border-t border-border pt-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Custom fields
+                </h3>
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-[11px] font-medium transition-colors hover:bg-surface-muted"
+                  data-testid="secret-add-custom-field"
+                  (click)="addCustomField()"
+                >
+                  <svg lucidePlus [size]="12"></svg>
+                  Add field
+                </button>
+              </div>
+              @for (custom of draftCustomFields(); track $index; let index = $index) {
+                <div class="flex flex-col gap-1.5 rounded-lg border border-border bg-background p-2">
+                  <div class="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      class="h-8 min-w-0 flex-1 rounded-md border border-border bg-surface px-2 text-xs"
+                      placeholder="Label"
+                      [value]="custom.label"
+                      (input)="onCustomLabelInput(index, $event)"
+                    />
+                    <button
+                      type="button"
+                      class="flex size-8 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground hover:text-danger"
+                      aria-label="Remove custom field"
+                      (click)="removeCustomField(index)"
+                    >
+                      <svg lucideX [size]="13"></svg>
+                    </button>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <input
+                      [type]="custom.sensitive && !isCustomFieldVisible(index) ? 'password' : 'text'"
+                      class="h-8 min-w-0 flex-1 rounded-md border border-border bg-surface px-2 font-mono text-xs"
+                      placeholder="Value"
+                      [value]="custom.value"
+                      (input)="onCustomValueInput(index, $event)"
+                    />
+                    @if (custom.sensitive) {
+                      <button
+                        type="button"
+                        class="flex size-8 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-surface-muted"
+                        [attr.aria-label]="
+                          isCustomFieldVisible(index) ? 'Hide custom field' : 'Show custom field'
+                        "
+                        (click)="toggleCustomFieldVisibility(index)"
+                      >
+                        @if (isCustomFieldVisible(index)) {
+                          <svg lucideEyeOff [size]="13"></svg>
+                        } @else {
+                          <svg lucideEye [size]="13"></svg>
+                        }
+                      </button>
+                    }
+                    <label class="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                      <input
+                        type="checkbox"
+                        class="size-3.5 accent-[var(--primary)]"
+                        [checked]="custom.sensitive"
+                        (change)="onCustomSensitiveChange(index, $event)"
+                      />
+                      Sensitive
+                    </label>
+                  </div>
+                </div>
+              }
+            </div>
+
+            <div class="flex flex-col gap-2 border-t border-border pt-3">
+              <button
+                type="button"
+                class="inline-flex w-fit items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-medium transition-colors hover:bg-surface-muted"
+                data-testid="open-generator"
+                (click)="openGenerator()"
+              >
+                <svg lucideSparkles [size]="14"></svg>
+                Password generator
+              </button>
+
+              @if (generatorOpen()) {
+                <div
+                  class="flex flex-col gap-3 rounded-xl border border-border bg-surface-muted p-3"
+                  data-testid="password-generator"
+                >
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="inline-flex rounded-lg border border-border bg-background p-1 text-xs font-medium">
+                      <button
+                        type="button"
+                        class="rounded-md px-2.5 py-1"
+                        [class.bg-accent]="generatorMode() === 'password'"
+                        [class.text-muted-foreground]="generatorMode() !== 'password'"
+                        (click)="setGeneratorMode('password')"
+                      >
+                        Password
+                      </button>
+                      <button
+                        type="button"
+                        class="rounded-md px-2.5 py-1"
+                        [class.bg-accent]="generatorMode() === 'passphrase'"
+                        [class.text-muted-foreground]="generatorMode() !== 'passphrase'"
+                        (click)="setGeneratorMode('passphrase')"
+                      >
+                        Passphrase
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      class="flex size-7 items-center justify-center rounded-md border border-border text-muted-foreground"
+                      aria-label="Close generator"
+                      (click)="closeGenerator()"
+                    >
+                      <svg lucideX [size]="13"></svg>
+                    </button>
+                  </div>
+
+                  @if (generatorMode() === 'password') {
+                    <label class="flex items-center gap-2 text-xs font-medium">
+                      Length (8–64)
+                      <input
+                        type="number"
+                        min="8"
+                        max="64"
+                        class="h-8 w-20 rounded-md border border-border bg-background px-2 text-xs"
+                        data-testid="generator-length"
+                        [value]="generatorLength()"
+                        (input)="onGeneratorLengthInput($event)"
+                      />
+                    </label>
+                    <div class="flex flex-wrap gap-2 text-[11px]">
+                      <label class="inline-flex items-center gap-1">
+                        <input type="checkbox" [checked]="generatorUppercase()" (change)="toggleGeneratorOption('uppercase')" />
+                        A-Z
+                      </label>
+                      <label class="inline-flex items-center gap-1">
+                        <input type="checkbox" [checked]="generatorLowercase()" (change)="toggleGeneratorOption('lowercase')" />
+                        a-z
+                      </label>
+                      <label class="inline-flex items-center gap-1">
+                        <input type="checkbox" [checked]="generatorDigits()" (change)="toggleGeneratorOption('digits')" />
+                        0-9
+                      </label>
+                      <label class="inline-flex items-center gap-1">
+                        <input type="checkbox" [checked]="generatorSymbols()" (change)="toggleGeneratorOption('symbols')" />
+                        Symbols
+                      </label>
+                      <label class="inline-flex items-center gap-1">
+                        <input type="checkbox" [checked]="generatorAvoidAmbiguous()" (change)="toggleGeneratorOption('avoidAmbiguous')" />
+                        Avoid 0O1lI
+                      </label>
+                    </div>
+                  } @else {
+                    <label class="flex items-center gap-2 text-xs font-medium">
+                      Words (4–8)
+                      <input
+                        type="number"
+                        min="4"
+                        max="8"
+                        class="h-8 w-20 rounded-md border border-border bg-background px-2 text-xs"
+                        data-testid="generator-words"
+                        [value]="generatorWordCount()"
+                        (input)="onGeneratorWordCountInput($event)"
+                      />
+                    </label>
+                  }
+
+                  <div class="rounded-lg border border-border bg-background p-2 font-mono text-xs break-all">
+                    {{ generatedValue() || 'Select at least one character set.' }}
                   </div>
                   <div class="flex flex-wrap gap-2">
                     <button
                       type="button"
-                      class="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium transition-colors hover:bg-surface-muted"
-                      data-testid="conflict-keep-server"
-                      (click)="resolveKeepServer(conflict.id)"
+                      class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-2.5 py-1.5 text-xs font-medium text-primary-foreground"
+                      (click)="generateValue()"
                     >
-                      Keep server version
+                      Regenerate
                     </button>
                     <button
                       type="button"
-                      class="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
-                      data-testid="conflict-overwrite-local"
-                      (click)="resolveOverwriteLocal(conflict.id)"
+                      class="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium"
+                      (click)="copyValue(generatedValue(), 'generated value')"
                     >
-                      Overwrite with local
+                      <svg lucideCopy [size]="12"></svg>
+                      Copy
+                    </button>
+                    <button
+                      type="button"
+                      class="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium"
+                      data-testid="generator-use"
+                      (click)="useGeneratedValue()"
+                    >
+                      @if (generatorTarget() === null) {
+                        Copy
+                      } @else {
+                        Use {{ generatorTarget() }}
+                      }
                     </button>
                   </div>
                 </div>
               }
             </div>
-          }
-        </div>
 
-        <aside class="flex h-fit flex-col gap-3 rounded-2xl border border-border bg-surface-muted/50 p-5 text-sm">
-          <h2 class="text-sm font-semibold">Sync status</h2>
-          <dl class="flex flex-col gap-2 text-xs">
-            <div class="flex items-center justify-between gap-4">
-              <dt class="text-muted-foreground">Mode</dt>
-              <dd class="font-mono">Ciphertext-only</dd>
+            @if (editingSecret(); as editSecret) {
+              @if (editSecret.payload.passwordHistory.length > 0) {
+                <div class="flex flex-col gap-2 border-t border-border pt-3" data-testid="password-history">
+                  <div class="flex items-center justify-between gap-2">
+                    <h3 class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      <svg lucideClock [size]="13"></svg>
+                      Password history (last 5)
+                    </h3>
+                    <button
+                      type="button"
+                      class="text-[11px] font-medium text-muted-foreground underline-offset-2 hover:underline"
+                      (click)="toggleHistoryVisibility()"
+                    >
+                      {{ historyVisible() ? 'Hide' : 'Show' }}
+                    </button>
+                  </div>
+                  @if (historyVisible()) {
+                    <ul class="flex flex-col gap-1.5">
+                      @for (entry of editSecret.payload.passwordHistory; track $index) {
+                        <li
+                          class="flex items-center justify-between gap-2 rounded-lg border border-border bg-background px-2 py-1.5 font-mono text-[11px]"
+                        >
+                          <span class="truncate">{{ entry.value }}</span>
+                          <span class="shrink-0 text-[10px] text-muted-foreground">
+                            {{ entry.changedAt }}
+                          </span>
+                          <button
+                            type="button"
+                            class="shrink-0 text-muted-foreground hover:text-foreground"
+                            aria-label="Copy previous password"
+                            (click)="copyValue(entry.value, 'previous password')"
+                          >
+                            <svg lucideCopy [size]="12"></svg>
+                          </button>
+                        </li>
+                      }
+                    </ul>
+                  }
+                </div>
+              }
+            }
+
+            <button
+              type="submit"
+              class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+              [disabled]="itemBusy()"
+              data-testid="secret-save"
+            >
+              @if (itemBusy()) {
+                <svg lucideLoaderCircle [size]="15" class="animate-spin"></svg>
+              } @else if (editingId() === null) {
+                <svg lucidePlus [size]="15"></svg>
+              } @else {
+                <svg lucideSave [size]="15"></svg>
+              }
+              {{ editingId() === null ? 'Encrypt & save secret' : 'Save encrypted changes' }}
+            </button>
+          </form>
+
+          <div class="flex min-w-0 flex-col gap-4">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-base font-semibold">Secrets</h2>
+              <span class="text-xs text-muted-foreground">
+                {{ filteredSecrets().length }} shown · {{ health().total }} total
+              </span>
             </div>
-            <div class="flex items-center justify-between gap-4">
-              <dt class="text-muted-foreground">Local cache</dt>
-              <dd class="font-mono">IndexedDB</dd>
-            </div>
-            <div class="flex items-center justify-between gap-4">
-              <dt class="text-muted-foreground">Pending mutations</dt>
-              <dd class="font-mono" data-testid="synced-pending-count">{{ pendingCount() }}</dd>
-            </div>
-          </dl>
-          <p class="rounded-lg border border-border bg-surface px-3 py-2 text-xs leading-5 text-muted-foreground">
-            Notes are encrypted with your vault master key as
-            <span class="font-mono">vault-record</span> envelopes before entering IndexedDB or the
-            outbox.
-          </p>
-        </aside>
+
+            @if (loadingSecrets()) {
+              <div
+                class="flex items-center gap-2 rounded-2xl border border-border bg-surface p-6 text-sm text-muted-foreground"
+              >
+                <svg lucideLoaderCircle [size]="16" class="animate-spin"></svg>
+                Decrypting secrets…
+              </div>
+            } @else if (filteredSecrets().length === 0) {
+              <div
+                class="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-surface/60 px-6 py-12 text-center"
+              >
+                <span
+                  class="flex size-11 items-center justify-center rounded-xl bg-surface-muted text-muted-foreground"
+                >
+                  <svg lucideFileText [size]="21"></svg>
+                </span>
+                <p class="text-sm font-medium">No secrets in this view</p>
+                <p class="max-w-sm text-sm text-muted-foreground">
+                  Add a login, API key, database, SSH key, Wi-Fi network, recovery codes or secure
+                  note with the form.
+                </p>
+              </div>
+            } @else {
+              <ul class="flex flex-col gap-3">
+                @for (secret of filteredSecrets(); track secret.id) {
+                  <li
+                    class="flex flex-col gap-2.5 rounded-2xl border border-border bg-surface p-4"
+                    data-testid="secret-card"
+                  >
+                    <div class="flex items-start justify-between gap-3">
+                      <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            class="text-muted-foreground hover:text-primary"
+                            [attr.aria-label]="
+                              secret.payload.favorite ? 'Remove favorite' : 'Mark favorite'
+                            "
+                            data-testid="secret-favorite"
+                            (click)="toggleFavorite(secret)"
+                          >
+                            @if (secret.payload.favorite) {
+                              <svg lucideStar [size]="15" class="fill-current text-primary"></svg>
+                            } @else {
+                              <svg lucideStarOff [size]="15"></svg>
+                            }
+                          </button>
+                          <span class="truncate text-sm font-semibold">{{ secret.payload.title }}</span>
+                          <span
+                            class="rounded-full bg-accent px-2 py-0.5 text-[10px] font-medium text-accent-foreground"
+                          >
+                            {{ kindLabel(secret.payload.kind) }}
+                          </span>
+                          @if (isReused(secret)) {
+                            <span
+                              class="rounded-full bg-danger/10 px-2 py-0.5 text-[10px] font-medium text-danger"
+                            >
+                              Reused password
+                            </span>
+                          }
+                          @if (strengthLabel(secret).length > 0) {
+                            <span
+                              class="rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground"
+                            >
+                              {{ strengthLabel(secret) }}
+                            </span>
+                          }
+                        </div>
+                        @if (summaryText(secret).length > 0) {
+                          <p class="mt-1 truncate text-xs text-muted-foreground">
+                            {{ summaryText(secret) }}
+                          </p>
+                        }
+                        @if (secret.payload.tags.length > 0) {
+                          <div class="mt-1 flex flex-wrap gap-1">
+                            @for (tag of secret.payload.tags; track tag) {
+                              <span
+                                class="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
+                              >
+                                #{{ tag }}
+                              </span>
+                            }
+                          </div>
+                        }
+                      </div>
+                      <div class="flex shrink-0 items-center gap-1.5">
+                        @if (primaryPassword(secret).length > 0) {
+                          <button
+                            type="button"
+                            class="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1.5 text-[11px] font-medium transition-colors hover:bg-surface-muted"
+                            aria-label="Copy password"
+                            data-testid="secret-copy-card-password"
+                            (click)="copyValue(primaryPassword(secret), 'password')"
+                          >
+                            <svg lucideCopy [size]="13"></svg>
+                          </button>
+                        }
+                        <button
+                          type="button"
+                          class="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1.5 text-[11px] font-medium transition-colors hover:bg-surface-muted"
+                          (click)="editSecret(secret)"
+                        >
+                          <svg lucidePencil [size]="13"></svg>
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          class="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1.5 text-[11px] font-medium transition-colors hover:bg-surface-muted"
+                          (click)="askDelete(secret.id)"
+                        >
+                          <svg lucideTrash [size]="13"></svg>
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        </div>
       </div>
 
-      <div class="grid gap-6 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
-        <form
-          class="flex h-fit flex-col gap-4 rounded-2xl border border-border bg-surface p-5"
-          (submit)="$event.preventDefault(); saveItem()"
+      @if (confirmDeleteId()) {
+        <div
+          class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          role="presentation"
+          (click)="cancelDelete()"
         >
-          <div class="flex items-center justify-between gap-2">
-            <h2 class="text-base font-semibold">
-              {{ editingId() === null ? 'New encrypted note' : 'Edit encrypted note' }}
-            </h2>
-            @if (editingId() !== null) {
+          <div
+            class="w-full max-w-sm rounded-2xl border border-border bg-surface p-5 shadow-2xl"
+            role="alertdialog"
+            aria-modal="true"
+            aria-label="Delete secret"
+            (click)="$event.stopPropagation()"
+          >
+            <h2 class="text-base font-semibold">Delete this secret?</h2>
+            <p class="mt-1 text-sm text-muted-foreground">
+              A tombstone is queued for sync. The ciphertext is removed from this device on the next
+              sync.
+            </p>
+            <div class="mt-4 flex flex-wrap gap-2">
+              @if (pendingDeleteSecret(); as pendingSecret) {
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-2 rounded-lg bg-danger px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90"
+                  data-testid="secret-delete-confirm"
+                  (click)="deleteSecret(pendingSecret)"
+                >
+                  <svg lucideTrash [size]="14"></svg>
+                  Delete secret
+                </button>
+              }
               <button
                 type="button"
-                class="text-xs font-medium text-muted-foreground underline-offset-2 hover:underline"
-                (click)="cancelEdit()"
+                class="rounded-lg border border-border px-4 py-2 text-sm font-medium transition-colors hover:bg-surface-muted"
+                (click)="cancelDelete()"
               >
                 Cancel
               </button>
-            }
-          </div>
-
-          <label class="flex flex-col gap-2 text-sm font-medium">
-            Title
-            <input
-              type="text"
-              class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
-              placeholder="Private note"
-              data-testid="synced-note-title"
-              [value]="draftTitle()"
-              (input)="onDraftTitleInput($event)"
-            />
-          </label>
-
-          <label class="flex flex-col gap-2 text-sm font-medium">
-            Type
-            <select
-              class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
-              data-testid="synced-note-type"
-              (change)="onDraftTypeChange($event)"
-            >
-              <option value="note" [selected]="draftType() === 'note'">Note</option>
-              <option value="secret" [selected]="draftType() === 'secret'">Secret</option>
-            </select>
-          </label>
-
-          <label class="flex flex-col gap-2 text-sm font-medium">
-            Body
-            <textarea
-              rows="6"
-              class="resize-y rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
-              data-testid="synced-note-body"
-              [value]="draftBody()"
-              (input)="onDraftBodyInput($event)"
-            ></textarea>
-          </label>
-
-          <button
-            type="submit"
-            class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
-            [disabled]="itemBusy()"
-            data-testid="synced-save"
-          >
-            @if (itemBusy()) {
-              <svg lucideLoaderCircle [size]="15" class="animate-spin"></svg>
-            } @else if (editingId() === null) {
-              <svg lucidePlus [size]="15"></svg>
-            } @else {
-              <svg lucideSave [size]="15"></svg>
-            }
-            {{ editingId() === null ? 'Encrypt & queue' : 'Save encrypted changes' }}
-          </button>
-        </form>
-
-        <div class="flex flex-col gap-4">
-          <div class="flex items-center justify-between gap-2">
-            <h2 class="text-base font-semibold">Encrypted synced items</h2>
-            <span class="text-xs text-muted-foreground">{{ items().length }} active item(s)</span>
-          </div>
-          @if (items().length === 0) {
-            <div
-              class="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-surface/60 px-6 py-12 text-center"
-            >
-              <span
-                class="flex size-11 items-center justify-center rounded-xl bg-surface-muted text-muted-foreground"
-              >
-                <svg lucideFileText [size]="21"></svg>
-              </span>
-              <p class="text-sm font-medium">No synced items yet</p>
-              <p class="max-w-sm text-sm text-muted-foreground">
-                Create an encrypted note on the left, then use Sync now to push ciphertext to your
-                account.
-              </p>
             </div>
-          } @else {
-            <ul class="flex flex-col gap-3">
-              @for (item of items(); track item.id) {
-                <li
-                  class="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4"
-                  data-testid="synced-item"
-                >
-                  <div class="flex flex-wrap items-start justify-between gap-3">
-                    <div class="min-w-0">
-                      <div class="flex flex-wrap items-center gap-2">
-                        <span class="truncate text-sm font-semibold">{{ item.title }}</span>
-                        <span
-                          class="rounded-full bg-accent px-2 py-0.5 font-mono text-[11px] text-accent-foreground"
-                        >
-                          {{ item.itemType }}
-                        </span>
-                        <span
-                          class="rounded-full border border-border px-2 py-0.5 font-mono text-[11px] text-muted-foreground"
-                        >
-                          rev {{ item.revision }}
-                        </span>
-                        @if (item.unreadable) {
-                          <span
-                            class="rounded-full bg-danger/10 px-2 py-0.5 text-[11px] font-medium text-danger"
-                          >
-                            Unreadable
-                          </span>
-                        }
-                      </div>
-                      <p class="mt-0.5 font-mono text-[11px] text-muted-foreground">
-                        {{ item.id }} · updated {{ item.updatedAt }}
-                      </p>
-                    </div>
-                    <div class="flex items-center gap-2">
-                      <button
-                        type="button"
-                        class="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-surface-muted disabled:opacity-50"
-                        [disabled]="item.unreadable || itemBusy()"
-                        (click)="editItem(item)"
-                      >
-                        <svg lucidePencil [size]="13"></svg>
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        class="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-surface-muted disabled:opacity-50"
-                        [disabled]="itemBusy()"
-                        (click)="deleteItem(item)"
-                      >
-                        <svg lucideTrash [size]="13"></svg>
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-                  @if (item.body.length > 0) {
-                    <p class="whitespace-pre-wrap break-words rounded-lg bg-background px-3 py-2 text-sm text-foreground">
-                      {{ item.body }}
-                    </p>
-                  }
-                </li>
-              }
-            </ul>
-          }
+          </div>
         </div>
-      </div>
+      }
     } @else if (bootstrapRequired()) {
       <form
         class="mx-auto flex w-full max-w-md flex-col gap-4 rounded-2xl border border-border bg-surface p-6"
@@ -308,6 +1162,9 @@
             protects a random 32-byte vault master key; only opaque wrapped material is uploaded.
           </p>
         </div>
+        @if (error()) {
+          <p role="alert" class="text-sm text-danger">{{ error() }}</p>
+        }
         <label class="flex flex-col gap-2 text-sm font-medium">
           Vault passphrase
           <input
@@ -349,9 +1206,20 @@
           <h2 class="text-xl font-semibold tracking-tight">Unlock synced vault</h2>
           <p class="mt-1 text-sm leading-6 text-muted-foreground">
             Enter your vault passphrase to derive the wrapping key and unwrap your vault master key
-            in memory.
+            in memory for {{ currentUser.email }}.
           </p>
         </div>
+        @if (lockReason() === 'auto') {
+          <p
+            role="status"
+            class="rounded-lg border border-border bg-surface-muted px-3 py-2 text-xs text-muted-foreground"
+          >
+            Vault auto-locked after inactivity. Unlock to continue.
+          </p>
+        }
+        @if (error()) {
+          <p role="alert" class="text-sm text-danger">{{ error() }}</p>
+        }
         <label class="flex flex-col gap-2 text-sm font-medium">
           Vault passphrase
           <input
@@ -380,6 +1248,8 @@
         </button>
       </form>
     }
+
+    <app-vault-backup-panel />
   } @else {
     <div
       class="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-border bg-surface/60 px-8 py-14 text-center"

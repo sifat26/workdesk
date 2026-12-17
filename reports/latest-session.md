@@ -1,35 +1,32 @@
-# Latest Session — Phase 6: MVP hardening & single-VPS deployment
+# Latest Session — Phase 7: Secure Vault upgrade & encrypted export/restore
 
-**Date:** 2026-12-17. **Outcome:** COMPLETE for Phase 6; all checks green.
+**Date:** 2026-12-17. **Outcome:** COMPLETE for Phase 7; all checks green.
 
 ## What changed
 
-- **`JwtSettings`:** `RequireHttpsCookie` now parses `true`/`false`/`True`/`False` cleanly (no env override needed); invalid values still throw. Added casing/invalid tests.
-- **`ApiSettings`:** loopback-only remains default in Development/Testing; Production allows non-loopback host (`0.0.0.0`) and PostgreSQL hostname (`postgres`) only with `WorkDesk:AllowContainerNetworking=true`. Added tests.
-- **`SyncService`:** per-user `SyncSeq` serialized in a transaction with `pg_advisory_xact_lock` on Npgsql; EF InMemory uses a static per-user `SemaphoreSlim` fallback. Added concurrent push test.
-- **Docker:** `apps/api/Dockerfile` (multi-stage .NET 10 SDK -> aspnet, non-root `app`, port 8080, healthcheck on `/api/v1/health/live`), `apps/web/Dockerfile` (Node 24 + pnpm frozen install, builds crypto/api-client/web, exports static files), Dockerfile-specific `.dockerignore` files.
-- **`infrastructure/vps/`:** compose prod stack (Caddy 2, internal API, PostgreSQL 18, daily backup loop, optional migrate profile), Caddyfile with security headers/CSP and cache rules, POSIX backup/restore scripts, `.env.prod.example`, and Ubuntu deployment README.
-- `packages/crypto/`, `packages/api-client/`, `apps/extension/` unchanged.
+- Added `core/vault-secrets.service.ts`: typed encrypted `secret` records for login, API key, database, SSH key, Wi-Fi, recovery codes and note; legacy `{title, body}` payload compatibility; custom fields, favorite, password history capped at 5, strict login URL validation, reactive health summary and unreadable handling.
+- Added `core/password-utils.ts`: CSPRNG password generator (8–64, charset toggles, avoid `0O1lI`), 4–8 word passphrase generator, strength/entropy estimator and in-memory reuse detector (IDs only).
+- Extended `VaultSessionService`: auto-lock timer (Off/5/15/30, persisted as `workdesk.autolockMinutes`, activity reset, zeroing on timeout), `onLock` listeners, and `copySecret()` with 20s best-effort clipboard clearing and countdown signals.
+- Rebuilt `pages/vault/synced-vault` UI: filter chips (all kinds, favorites, reused), search, kind-aware create/edit form with sensitive show/hide toggles and copy buttons, inline password generator, custom fields add/remove, password history viewer, security health strip, sync/conflict controls, lock/unlock/bootstrap gates and backup panel.
+- Added `core/vault-backup.service.ts` + `shared/vault-backup-panel.ts`: exports `.workdesk-backup.json` with only version/exportedAt/opaque bootstrap fields/ciphertext items; validates imports and queues ciphertext to the outbox while skipping newer/dirty local items.
+- Updated `/settings` with auto-lock selector and backup panel. Added 19 web Vitest specs (web total 57 across 13 files). Only `apps/web/` and docs touched.
 
 ## Exact command results
 
 | Command | Result |
 | --- | --- |
-| `dotnet build apps/api/WorkDesk.sln` | **PASS** — 0 warnings, 0 errors |
-| `dotnet test apps/api/WorkDesk.sln` | **PASS** — 81 unit + 9 integration |
 | `pnpm format:check` | **PASS** — exit 0 |
 | `pnpm lint` | **PASS** — exit 0 |
 | `pnpm typecheck` | **PASS** — 8/8 tasks |
-| `pnpm build` | **PASS** — 6/6 tasks; web initial 484.61 kB, extension bundled |
+| `pnpm build` | **PASS** — 6/6 tasks; web initial 501.48 kB |
 | `pnpm exec turbo run test --force` | **PASS** — 12/12 tasks, 0 cached |
-| `docker compose -f infrastructure/vps/docker-compose.prod.yml --env-file infrastructure/vps/.env.prod.example config -q` | **PASS** — exit 0 |
-| `caddy validate` via `caddy:2-alpine` | **PASS** — "Valid configuration", exit 0 |
-| `sh -n backup.sh` / `sh -n restore.sh` in Alpine | **PASS** — exit 0 each |
+| `dotnet test apps/api/WorkDesk.sln` | **PASS** — 81 unit + 9 integration |
+
+Test totals: config 4, api-client 8, crypto 27, extension 10, web 57 (13 files), api 81 unit + 9 integration.
 
 ## Notes / limitations
 
-- No live VPS deploy or full container image build/live test performed; compose/Caddy/scripts validated statically.
-- `docker compose config` showed the optional migrate service under profile; run via `--profile migrate run --rm migrate` as documented.
-- Extension manifest host permissions remain loopback-only; production domain must be added and extension rebuilt (documented).
-- `dotnet` requires `C:\Program Files\dotnet` prepended to PATH on this machine.
-- Stopped for final review, commit, and push.
+- Backup export reads locally cached ciphertext items; run Sync first to include remote changes.
+- Password history/reuse checks cover login/database/wifi password fields; all secret kinds are encrypted as `vault-record` envelopes through `VaultSessionService`/`SyncEngineService`.
+- No browser IndexedDB/Playwright E2E run; backend/crypto/api-client/extension/VPS untouched.
+- Stopped for review, commit and push; Phase 8 not started.

@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { ApiError } from '@workdesk/api-client';
 import { CryptoError, type EncryptedEnvelope, type EnvelopeContext } from '@workdesk/crypto';
 import { API_CLIENT } from './api-client';
@@ -13,6 +13,29 @@ const RECORD_KEY_ID = 'vault-record-key';
 const RECORD_EPOCH = 1;
 const INVALID_KDF_MESSAGE = 'Invalid vault KDF parameters.';
 const INVALID_MASTER_KEY_MESSAGE = 'Invalid vault master key.';
+export const AUTOLOCK_STORAGE_KEY = 'workdesk.autolockMinutes';
+export const AUTOLOCK_OPTIONS = [0, 5, 15, 30] as const;
+export type AutoLockMinutes = (typeof AUTOLOCK_OPTIONS)[number];
+export const CLIPBOARD_CLEAR_SECONDS = 20;
+
+export type VaultLockReason = 'manual' | 'auto' | 'session' | null;
+
+function isAutoLockMinutes(value: number): value is AutoLockMinutes {
+  return (AUTOLOCK_OPTIONS as readonly number[]).includes(value);
+}
+
+function readAutoLockPreference(): AutoLockMinutes {
+  try {
+    const stored = globalThis.localStorage.getItem(AUTOLOCK_STORAGE_KEY);
+    if (stored !== null) {
+      const parsed = Number.parseInt(stored, 10);
+      if (Number.isInteger(parsed) && isAutoLockMinutes(parsed)) return parsed;
+    }
+  } catch {
+    // localStorage may be unavailable.
+  }
+  return 15;
+}
 
 interface BootstrapParams {
   readonly opslimit: number;
@@ -53,12 +76,22 @@ export class VaultSessionService {
   private readonly crypto = inject(VaultCryptoService);
   private readonly auth = inject(AuthService);
   private readonly api = inject(API_CLIENT);
+  private readonly destroyRef = inject(DestroyRef);
 
   private masterKey: Uint8Array | null = null;
+  private autoLockTimer: ReturnType<typeof setTimeout> | null = null;
+  private activityHandler: (() => void) | null = null;
+  private clipboardTimeout: ReturnType<typeof setTimeout> | null = null;
+  private clipboardInterval: ReturnType<typeof setInterval> | null = null;
+  private readonly lockListeners = new Set<() => void>();
 
   readonly unlocked = signal(false);
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
+  readonly autolockMinutes = signal<AutoLockMinutes>(readAutoLockPreference());
+  readonly clipboardCountdown = signal<number | null>(null);
+  readonly clipboardLabel = signal<string | null>(null);
+  readonly lockReason = signal<VaultLockReason>(null);
   readonly bootstrapRequired = computed(() => {
     const user = this.auth.user();
     return user !== null && !user.hasVaultBootstrap;
@@ -66,7 +99,11 @@ export class VaultSessionService {
 
   constructor() {
     this.auth.onSessionCleared(() => {
-      this.lock();
+      this.lockInternal('session');
+    });
+    this.destroyRef.onDestroy(() => {
+      this.clearAutoLock();
+      this.clearClipboardTimers();
     });
   }
 
@@ -74,13 +111,144 @@ export class VaultSessionService {
     return this.masterKey;
   }
 
+  onLock(listener: () => void): () => void {
+    this.lockListeners.add(listener);
+    return () => {
+      this.lockListeners.delete(listener);
+    };
+  }
+
   lock(): void {
+    this.lockInternal('manual');
+  }
+
+  setAutolockMinutes(minutes: number): void {
+    if (!Number.isInteger(minutes) || !isAutoLockMinutes(minutes)) {
+      throw new Error('Invalid auto-lock interval.');
+    }
+    this.autolockMinutes.set(minutes);
+    try {
+      globalThis.localStorage.setItem(AUTOLOCK_STORAGE_KEY, String(minutes));
+    } catch {
+      // Preference persistence is best-effort only.
+    }
+    this.resetAutoLockTimer();
+  }
+
+  async copySecret(value: string, label: string): Promise<boolean> {
+    if (
+      value.length === 0 ||
+      typeof navigator === 'undefined' ||
+      navigator.clipboard?.writeText === undefined
+    ) {
+      return false;
+    }
+    try {
+      await navigator.clipboard.writeText(value);
+    } catch {
+      return false;
+    }
+    this.clearClipboardTimers();
+    this.clipboardLabel.set(label);
+    this.clipboardCountdown.set(CLIPBOARD_CLEAR_SECONDS);
+    this.clipboardInterval = globalThis.setInterval(() => {
+      const current = this.clipboardCountdown();
+      if (current === null) return;
+      const next = current - 1;
+      if (next <= 0) {
+        this.clipboardCountdown.set(0);
+        void this.clearClipboard();
+      } else {
+        this.clipboardCountdown.set(next);
+      }
+    }, 1000);
+    this.clipboardTimeout = globalThis.setTimeout(() => {
+      void this.clearClipboard();
+    }, CLIPBOARD_CLEAR_SECONDS * 1000);
+    return true;
+  }
+
+  private lockInternal(reason: VaultLockReason): void {
     if (this.masterKey !== null) {
       this.crypto.zeroBytes(this.masterKey);
       this.masterKey = null;
     }
+    this.clearAutoLock();
+    this.clearClipboardTimers();
+    this.clipboardCountdown.set(null);
+    this.clipboardLabel.set(null);
     this.unlocked.set(false);
     this.error.set(null);
+    this.lockReason.set(reason);
+    for (const listener of this.lockListeners) listener();
+  }
+
+  private startAutoLock(): void {
+    if (this.activityHandler === null && typeof document !== 'undefined') {
+      this.activityHandler = () => {
+        this.resetAutoLockTimer();
+      };
+      document.addEventListener('pointerdown', this.activityHandler, { passive: true });
+      document.addEventListener('keydown', this.activityHandler);
+    }
+    this.resetAutoLockTimer();
+  }
+
+  private resetAutoLockTimer(): void {
+    if (this.autoLockTimer !== null) {
+      globalThis.clearTimeout(this.autoLockTimer);
+      this.autoLockTimer = null;
+    }
+    const minutes = this.autolockMinutes();
+    if (minutes <= 0 || this.masterKey === null) return;
+    this.autoLockTimer = globalThis.setTimeout(
+      () => {
+        this.lockInternal('auto');
+      },
+      minutes * 60 * 1000,
+    );
+  }
+
+  private clearAutoLock(): void {
+    if (this.autoLockTimer !== null) {
+      globalThis.clearTimeout(this.autoLockTimer);
+      this.autoLockTimer = null;
+    }
+    if (this.activityHandler !== null && typeof document !== 'undefined') {
+      document.removeEventListener('pointerdown', this.activityHandler);
+      document.removeEventListener('keydown', this.activityHandler);
+      this.activityHandler = null;
+    }
+  }
+
+  private clearClipboardTimers(): void {
+    if (this.clipboardTimeout !== null) {
+      globalThis.clearTimeout(this.clipboardTimeout);
+      this.clipboardTimeout = null;
+    }
+    if (this.clipboardInterval !== null) {
+      globalThis.clearInterval(this.clipboardInterval);
+      this.clipboardInterval = null;
+    }
+  }
+
+  private async clearClipboard(): Promise<void> {
+    if (this.clipboardLabel() === null && this.clipboardCountdown() === null) return;
+    this.clearClipboardTimers();
+    const canClear =
+      typeof navigator !== 'undefined' &&
+      navigator.clipboard?.writeText !== undefined &&
+      typeof document !== 'undefined' &&
+      document.hasFocus();
+    if (canClear) {
+      try {
+        await navigator.clipboard.writeText('');
+      } catch {
+        // Best-effort clipboard clearing only.
+      }
+    }
+    this.clipboardCountdown.set(null);
+    this.clipboardLabel.set(null);
   }
 
   async bootstrap(passphrase: string): Promise<boolean> {
@@ -136,6 +304,8 @@ export class VaultSessionService {
       masterKey = null;
       this.auth.setVaultBootstrapped(true);
       this.unlocked.set(true);
+      this.lockReason.set(null);
+      this.startAutoLock();
       return true;
     } catch (error) {
       this.error.set(this.describeError(error));
@@ -204,6 +374,8 @@ export class VaultSessionService {
       this.replaceMasterKey(masterKey);
       masterKey = null;
       this.unlocked.set(true);
+      this.lockReason.set(null);
+      this.startAutoLock();
       return true;
     } catch (error) {
       this.error.set(this.describeError(error));

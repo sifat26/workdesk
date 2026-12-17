@@ -12,6 +12,8 @@ import {
 } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { DevicesService } from '../../core/devices.service';
+import { VaultSessionService } from '../../core/vault-session.service';
+import { VaultBackupPanel } from '../../shared/vault-backup-panel';
 
 function fieldValue(event: Event): string {
   const target = event.target;
@@ -29,15 +31,24 @@ function fieldValue(event: Event): string {
     LucidePlus,
     LucideShieldCheck,
     LucideTrash,
+    VaultBackupPanel,
   ],
   templateUrl: './settings.html',
 })
 export class SettingsPage {
   private readonly auth = inject(AuthService);
   private readonly devicesService = inject(DevicesService);
+  private readonly vaultSession = inject(VaultSessionService);
 
   protected readonly status = this.auth.status;
   protected readonly user = this.auth.user;
+  protected readonly autolockMinutes = this.vaultSession.autolockMinutes;
+  protected readonly autolockOptions = [
+    { value: 0, label: 'Off' },
+    { value: 5, label: '5 minutes' },
+    { value: 15, label: '15 minutes' },
+    { value: 30, label: '30 minutes' },
+  ] as const;
   protected readonly devices = signal<readonly DeviceResponse[]>([]);
   protected readonly loading = signal(false);
   protected readonly busy = signal(false);
@@ -53,6 +64,18 @@ export class SettingsPage {
 
   protected onDeviceNameInput(event: Event): void {
     this.deviceName.set(fieldValue(event));
+  }
+
+  protected onAutolockChange(event: Event): void {
+    const target = event.target;
+    if (!(target instanceof HTMLSelectElement)) return;
+    const parsed = Number.parseInt(target.value, 10);
+    if (!Number.isInteger(parsed)) return;
+    try {
+      this.vaultSession.setAutolockMinutes(parsed);
+    } catch {
+      // Invalid values are ignored; the select only offers supported options.
+    }
   }
 
   protected async enrollDevice(): Promise<void> {

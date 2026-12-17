@@ -4,45 +4,42 @@
 
 ## Summary
 
-- **Stack (ADR-037):** ASP.NET Core **.NET 10 LTS** N-Tier API in `apps/api/`, Angular 22 web app in `apps/web/`, Chrome MV3 extension in `apps/extension/`, shared packages in `packages/`, single-VPS deployment in `infrastructure/vps/`.
-- **Phase 1:** .NET backend foundation complete.
-- **Phase 2:** `@workdesk/crypto` libsodium Argon2id13 + XChaCha20-Poly1305-IETF core complete (27 tests).
-- **Phase 3:** Angular 22 shell complete.
-- **Phase 4A:** .NET auth, devices, vault bootstrap and ciphertext sync APIs complete.
-- **Phase 4B:** Shared OpenAPI client, Angular auth/devices/vault session, IndexedDB encrypted cache and offline sync engine complete.
-- **Phase 5A:** Encrypted productivity modules (Knowledge Hub, Links, Tasks, Dev Toolbox) complete.
-- **Phase 5B:** Phase 5A review fixes and Chrome MV3 quick-capture extension complete.
-- **Phase 6:** MVP hardening and single-VPS deployment bundle complete.
+- **Stack (ADR-037):** ASP.NET Core **.NET 10 LTS** API (`apps/api`), Angular 22 web app (`apps/web`), Chrome MV3 extension (`apps/extension`), shared packages (`packages/`), single-VPS deployment bundle (`infrastructure/vps`).
+- **Phases 1–6:** complete — backend auth/vault/sync APIs, shared OpenAPI client, client crypto, Angular shell, encrypted productivity modules, Chrome extension, MVP hardening and single-VPS deployment bundle.
+- **Phase 7 (V2.1 Secure Vault upgrade):** complete inside `apps/web/`.
+- **Phase 8:** not started.
 
-## Phase 6 — MVP hardening & single-VPS deployment
+## Phase 7 — Secure Vault upgrade & encrypted export/restore
 
-- **JWT boolean fix:** `JwtSettings` now parses `true`/`false`/`True`/`False` for `Jwt:RequireHttpsCookie`; invalid values still fail fast. Unit tests cover all casings and invalid values.
-- **Container networking opt-in:** `ApiSettings` keeps loopback-only defaults in Development/Testing; Production accepts non-loopback `WorkDesk:Host` (e.g. `0.0.0.0`) and non-loopback PostgreSQL hostnames (e.g. `postgres`) only with `WorkDesk:AllowContainerNetworking=true`. Unit tests verify opt-in and rejection paths.
-- **Sync concurrency:** `SyncService.PushAsync` serializes per-user `SyncSeq` assignment inside a transaction with `pg_advisory_xact_lock` on Npgsql; non-Npgsql providers (EF InMemory tests) use an in-process per-user semaphore. Added concurrent-push unit test.
-- **Dockerfiles:** `apps/api/Dockerfile` (multi-stage .NET 10 SDK -> aspnet, non-root `app`, port 8080, container networking env, `/api/v1/health/live` healthcheck); `apps/web/Dockerfile` (Node 24 + pnpm frozen install, builds crypto/api-client/web, exports Angular `dist/browser` static files via `webdist` volume). Dockerfile-specific `.dockerignore` files added.
-- **VPS bundle (`infrastructure/vps/`):** `docker-compose.prod.yml` (Caddy 2, API internal-only, PostgreSQL 18 with `pgdata`, daily `pg_dump` backup service, optional `migrate` profile), `Caddyfile` (domain from env, `/api/*` reverse proxy, SPA fallback, immutable hashed asset caching, strict security headers + WASM-enabled CSP), `backup.sh`, `restore.sh`, `.env.prod.example` (placeholders + openssl generation commands), and `README.md` deployment guide.
-- **Validation:** `docker compose config` and `caddy validate` pass; `sh -n` passes for backup/restore scripts.
+- **`VaultSecretsService`:** typed encrypted `itemType: 'secret'` storage over `VaultSessionService` + `SyncEngineService` for `login`, `api_key`, `database`, `ssh_key`, `wifi`, `recovery_codes`, and `note`; optional `customFields`, `favorite`, `passwordHistory` (last 5 on password changes), `updatedAt`; strict `http(s)` login URL validation; legacy Phase 4B `{ title, body }` secret payloads read as note secrets; reactive security health (total/weak/reused) and unreadable-item flagging.
+- **`password-utils.ts`:** CSPRNG password generator via `crypto.getRandomValues` (length 8–64, charset toggles, avoid `0O1lI`), memorable passphrase mode (4–8 words), entropy/strength estimator (`weak`/`fair`/`strong`/`very strong`), and duplicate/reused password detector across in-memory `login`/`database`/`wifi` secrets (returns IDs only, never plaintext).
+- **Auto-lock & clipboard clearing:** configurable inactivity auto-lock (`Off / 5 / 15 / 30`, preference stored under `workdesk.autolockMinutes` only), reset on pointer/key activity, zeroes master key on timeout; `copySecret()` copies and attempts best-effort clipboard clearing after 20 seconds with a live countdown banner.
+- **`/vault` Synced Vault UI:** filter chips (All, Login, API Key, Database, SSH, Wi-Fi, Recovery, Note, Favorites, Reused), search by title/username/provider/tag, kind-aware create/edit form with show/hide sensitive fields, copy buttons, inline password generator panel, custom fields add/remove, password history viewer, favorite toggle, soft-delete confirmation, sync controls/conflicts, and local backup panel. Local Sandbox tab remains intact.
+- **Encrypted export/restore:** `VaultBackupService` exports `.workdesk-backup.json` containing only `version`, `exportedAt`, opaque `vaultKdfSalt` / `vaultKdfParamsJson` / `encryptedVaultKeyJson`, and ciphertext `items`; import validates structure, rejects malformed files, and queues ciphertext into the sync outbox without overwriting newer/dirty local items. `VaultBackupPanel` is available in `/settings` and `/vault`.
+- **Settings:** added auto-lock selector and backup panel for authenticated users.
+- **Tests:** added `password-utils`, `vault-secrets`, `vault-backup` specs and auto-lock/clipboard tests; web total is 57 tests across 13 files.
 
 ## Verification baseline
 
-- `dotnet build apps/api/WorkDesk.sln` — PASS (0 warnings, 0 errors).
-- `dotnet test apps/api/WorkDesk.sln` — PASS (81 unit + 9 integration).
+- `dotnet build apps/api/WorkDesk.sln` / `dotnet test apps/api/WorkDesk.sln` — PASS (81 unit + 9 integration; backend unchanged).
 - `pnpm format:check`, `pnpm lint`, `pnpm typecheck` (8/8), `pnpm build` (6/6), `pnpm exec turbo run test --force` (12/12, 0 cached) — PASS.
 
 ## Known limitations / follow-ups
 
-- No live VPS deployment or full Docker image build/live container test performed in this environment; compose/Caddy/scripts validated statically.
-- Sync/cache tests use in-memory fakes; no browser IndexedDB/Playwright E2E or live Chrome extension run.
-- Extension host permissions are loopback-only by default; add the production domain and rebuild for live use (documented in VPS README).
+- Backup export uses locally cached ciphertext items (run Sync first to include remote changes); import queues ciphertext for sync and preserves conflicts.
+- Password history/reuse tracking covers `login`, `database`, and `wifi` password fields; other secrets remain encrypted with show/hide and copy controls.
+- No browser IndexedDB/Playwright E2E or live Chrome extension run yet.
 - `dotnet` is installed at `C:\Program Files\dotnet` but not on this machine's default `PATH`.
 
 ## Roadmap state
 
 - [x] Phase 1 — .NET 10 N-Tier backend foundation
 - [x] Phase 2 — Client-Side Encryption Core (`packages/crypto`)
-- [x] Phase 3 — Angular 22 Web App Shell & UI System (`apps/web`)
+- [x] Phase 3 — Angular 22 Web App Shell
 - [x] Phase 4A — Backend Auth, Device Enrollment & Ciphertext Vault/Sync APIs
 - [x] Phase 4B — Shared API Client, Web Auth, Vault Bootstrap & Offline Sync
-- [x] Phase 5A — Encrypted Productivity Modules (Knowledge, Links, Tasks, Toolbox)
+- [x] Phase 5A — Encrypted Productivity Modules
 - [x] Phase 5B — Chrome MV3 Extension
 - [x] Phase 6 — Single-VPS Production Hardening & Deployment
+- [x] Phase 7 — Secure Vault Upgrade & Encrypted Export/Restore
+- [ ] Phase 8 — not started

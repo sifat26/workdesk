@@ -49,6 +49,28 @@
       </div>
 
       <div class="border-t border-border pt-4">
+        <h2 class="text-base font-semibold">Vault security</h2>
+        <p class="text-sm text-muted-foreground">
+          Automatically lock the synced vault and zero its master key after a period of inactivity.
+          Only this interval preference is stored in localStorage.
+        </p>
+        <label class="mt-3 flex flex-col gap-2 text-sm font-medium sm:max-w-xs">
+          Auto-lock timer
+          <select
+            class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+            data-testid="settings-autolock"
+            (change)="onAutolockChange($event)"
+          >
+            @for (option of autolockOptions; track option.value) {
+              <option [value]="option.value" [selected]="autolockMinutes() === option.value">
+                {{ option.label }}
+              </option>
+            }
+          </select>
+        </label>
+      </div>
+
+      <div class="border-t border-border pt-4">
         <h2 class="text-base font-semibold">Enrolled devices</h2>
         <p class="text-sm text-muted-foreground">
           Revoking a device immediately invalidates its active refresh tokens.
@@ -168,6 +190,7 @@
         </ul>
       }
     </div>
+    <app-vault-backup-panel />
   } @else {
     <div
       class="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-border bg-surface/60 px-8 py-16 text-center"

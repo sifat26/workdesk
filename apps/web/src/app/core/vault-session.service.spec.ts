@@ -4,7 +4,11 @@ import type { VaultBootstrapInput, WorkDeskApiClient } from '@workdesk/api-clien
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { API_CLIENT } from './api-client';
 import { AuthService, type AuthUser } from './auth.service';
-import { VaultSessionService } from './vault-session.service';
+import {
+  AUTOLOCK_STORAGE_KEY,
+  CLIPBOARD_CLEAR_SECONDS,
+  VaultSessionService,
+} from './vault-session.service';
 
 const AUTH_USER: AuthUser = {
   id: '11111111-1111-1111-1111-111111111111',
@@ -14,6 +18,7 @@ const AUTH_USER: AuthUser = {
 };
 
 function setup() {
+  localStorage.removeItem(AUTOLOCK_STORAGE_KEY);
   let stored: VaultBootstrapInput | null = null;
   const userState = signal<AuthUser | null>(AUTH_USER);
   const authStub = {
@@ -51,6 +56,7 @@ function setup() {
 describe('VaultSessionService', () => {
   afterEach(() => {
     TestBed.resetTestingModule();
+    localStorage.removeItem(AUTOLOCK_STORAGE_KEY);
     vi.restoreAllMocks();
   });
 
@@ -119,5 +125,98 @@ describe('VaultSessionService', () => {
     expect(session.unlocked()).toBe(false);
     expect(session.getMasterKey()).toBeNull();
     expect(masterKey?.every((byte) => byte === 0)).toBe(true);
+  });
+
+  it('persists and validates the auto-lock preference', () => {
+    const { session } = setup();
+
+    session.setAutolockMinutes(5);
+    expect(session.autolockMinutes()).toBe(5);
+    expect(localStorage.getItem(AUTOLOCK_STORAGE_KEY)).toBe('5');
+
+    session.setAutolockMinutes(0);
+    expect(session.autolockMinutes()).toBe(0);
+    expect(localStorage.getItem(AUTOLOCK_STORAGE_KEY)).toBe('0');
+
+    expect(() => session.setAutolockMinutes(7)).toThrow(/Invalid auto-lock interval/u);
+    expect(localStorage.getItem(AUTOLOCK_STORAGE_KEY)).toBe('0');
+  });
+
+  it('auto-locks and zeroes the master key after inactivity timeout', async () => {
+    vi.useFakeTimers();
+    try {
+      const { session } = setup();
+      session.setAutolockMinutes(5);
+      expect(await session.bootstrap('timeout passphrase')).toBe(true);
+      const masterKey = session.getMasterKey();
+      expect(masterKey).not.toBeNull();
+
+      await vi.advanceTimersByTimeAsync(4 * 60 * 1000);
+      expect(session.unlocked()).toBe(true);
+
+      await vi.advanceTimersByTimeAsync(60 * 1000 + 100);
+
+      expect(session.unlocked()).toBe(false);
+      expect(session.getMasterKey()).toBeNull();
+      expect(masterKey?.every((byte) => byte === 0)).toBe(true);
+      expect(session.lockReason()).toBe('auto');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('resets the auto-lock timer on user pointer and key activity', async () => {
+    vi.useFakeTimers();
+    try {
+      const { session } = setup();
+      session.setAutolockMinutes(5);
+      expect(await session.bootstrap('activity passphrase')).toBe(true);
+
+      await vi.advanceTimersByTimeAsync(4 * 60 * 1000);
+      document.dispatchEvent(new Event('pointerdown'));
+      await vi.advanceTimersByTimeAsync(4 * 60 * 1000);
+      expect(session.unlocked()).toBe(true);
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }));
+      await vi.advanceTimersByTimeAsync(4 * 60 * 1000);
+      expect(session.unlocked()).toBe(true);
+
+      await vi.advanceTimersByTimeAsync(60 * 1000 + 100);
+      expect(session.unlocked()).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('clears copied secrets from the clipboard after 20 seconds when focused', async () => {
+    vi.useFakeTimers();
+    const writeText = vi.fn(async () => undefined);
+    try {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText },
+        configurable: true,
+      });
+      vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+      const { session } = setup();
+      session.setAutolockMinutes(0);
+
+      const copied = await session.copySecret('copied-secret', 'password');
+
+      expect(copied).toBe(true);
+      expect(writeText).toHaveBeenCalledWith('copied-secret');
+      expect(session.clipboardLabel()).toBe('password');
+      expect(session.clipboardCountdown()).toBe(CLIPBOARD_CLEAR_SECONDS);
+
+      await vi.advanceTimersByTimeAsync(19 * 1000);
+      expect(session.clipboardCountdown()).toBe(1);
+      expect(writeText).toHaveBeenCalledTimes(1);
+
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(writeText).toHaveBeenLastCalledWith('');
+      expect(session.clipboardLabel()).toBeNull();
+      expect(session.clipboardCountdown()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
