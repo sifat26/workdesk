@@ -14,6 +14,14 @@ describe('renderMarkdownPreview', () => {
     expect(html).not.toContain('javascript:');
   });
 
+  it('returns an empty string for a pure script payload without XSS', () => {
+    const html = renderMarkdownPreview('<script>alert(1)</script>');
+
+    expect(html).toBe('');
+    expect(html).not.toContain('<script');
+    expect(html).not.toContain('alert(1)');
+  });
+
   it('keeps basic safe formatting and inline code', () => {
     const html = renderMarkdownPreview('**bold** and `code`');
 

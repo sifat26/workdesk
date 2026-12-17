@@ -119,7 +119,7 @@ describe('VaultItemsService', () => {
   });
 
   it('encrypts, saves, lists and soft-deletes typed note, link and task payloads', async () => {
-    const { vaultItems, store } = setup();
+    const { engine, vaultItems, store } = setup();
 
     const note = await vaultItems.createNote({
       title: '  Architecture notes  ',
@@ -168,7 +168,15 @@ describe('VaultItemsService', () => {
     expect(updated.payload.title).toBe('Architecture notes v2');
     expect(updated.payload.pinned).toBe(false);
 
+    const queueSpy = vi.spyOn(engine, 'queueMutation');
     await vaultItems.deleteItem(link);
+    expect(queueSpy).toHaveBeenCalledWith({
+      id: link.id,
+      itemType: 'link',
+      envelopeJson: link.envelopeJson,
+      deleted: true,
+    });
+    expect(link.envelopeJson.length).toBeGreaterThan(0);
     expect(vaultItems.links()).toHaveLength(0);
     const remaining = (await store.listItems()).filter((row) => row.deletedAt === null);
     expect(remaining).toHaveLength(2);

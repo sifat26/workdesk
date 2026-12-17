@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WorkDesk Capture</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="popup">
+      <header class="header">
+        <div>
+          <h1>WorkDesk Capture</h1>
+          <p class="subtitle">Encrypted local-first quick capture</p>
+        </div>
+        <span id="vault-badge" class="badge" data-ready="false">Locked</span>
+      </header>
+
+      <div id="status" class="status" role="status" hidden></div>
+
+      <form id="settings-form" class="card compact">
+        <label class="field">
+          <span>API Base URL</span>
+          <div class="row">
+            <input id="api-base-url" type="url" spellcheck="false" placeholder="http://127.0.0.1:3001" />
+            <button id="save-settings-button" type="submit" class="secondary">Save</button>
+          </div>
+        </label>
+      </form>
+
+      <form id="sign-in-form" class="card">
+        <h2>Sign in</h2>
+        <label class="field">
+          <span>Email</span>
+          <input id="sign-in-email" type="email" autocomplete="email" spellcheck="false" />
+        </label>
+        <label class="field">
+          <span>Account password</span>
+          <input id="sign-in-password" type="password" autocomplete="current-password" />
+        </label>
+        <label class="field">
+          <span>Device name</span>
+          <input id="sign-in-device" type="text" value="Chrome extension" autocomplete="off" />
+        </label>
+        <button id="sign-in-button" type="submit" class="primary">Sign in</button>
+        <p class="hint">
+          The access token is stored in extension session storage only. Your vault passphrase is
+          never stored.
+        </p>
+      </form>
+
+      <section id="signed-in-panel" class="card" hidden>
+        <div class="row between">
+          <div>
+            <p class="label">Signed in as</p>
+            <p id="signed-in-email" class="email"></p>
+          </div>
+          <button id="sign-out-button" type="button" class="secondary">Sign out</button>
+        </div>
+
+        <form id="vault-unlock-form" class="stack">
+          <label class="field">
+            <span>Vault passphrase</span>
+            <input id="vault-passphrase" type="password" autocomplete="off" spellcheck="false" />
+          </label>
+          <button id="unlock-button" type="submit" class="primary">Unlock vault</button>
+          <p class="hint">
+            Unlock derives your wrapping key with Argon2id and unwraps the vault master key in
+            memory only. It is lost when the popup closes.
+          </p>
+        </form>
+
+        <div id="vault-unlocked-panel" class="row between" hidden>
+          <p class="hint">Vault master key is in memory for this popup session.</p>
+          <button id="lock-button" type="button" class="secondary">Lock</button>
+        </div>
+      </section>
+
+      <p id="capture-hint" class="hint boxed"></p>
+
+      <section class="card">
+        <h2>Save current tab</h2>
+        <p id="tab-preview" class="tab-preview"></p>
+        <label class="field">
+          <span>Notes (optional)</span>
+          <input id="link-notes" type="text" placeholder="Why is this useful?" />
+        </label>
+        <label class="field">
+          <span>Tags</span>
+          <input id="link-tags" type="text" placeholder="reading, research" />
+        </label>
+        <button id="save-tab-button" type="button" class="primary" disabled>Save current tab</button>
+      </section>
+
+      <section class="card">
+        <h2>Capture note</h2>
+        <label class="field">
+          <span>Title</span>
+          <input id="note-title" type="text" placeholder="Quick note" />
+        </label>
+        <label class="field">
+          <span>Markdown / text</span>
+          <textarea id="note-text" rows="3" spellcheck="false"></textarea>
+        </label>
+        <label class="field">
+          <span>Tags</span>
+          <input id="note-tags" type="text" placeholder="ideas" />
+        </label>
+        <button id="capture-note-button" type="button" class="primary">Capture note</button>
+      </section>
+
+      <section class="card">
+        <h2>Capture task</h2>
+        <label class="field">
+          <span>Title</span>
+          <input id="task-title" type="text" placeholder="Follow up on…" />
+        </label>
+        <div class="grid-2">
+          <label class="field">
+            <span>Priority</span>
+            <select id="task-priority">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Due date (optional)</span>
+            <input id="task-due-date" type="date" />
+          </label>
+        </div>
+        <label class="field">
+          <span>Notes</span>
+          <textarea id="task-notes" rows="2"></textarea>
+        </label>
+        <button id="capture-task-button" type="button" class="primary">Capture task</button>
+      </section>
+
+      <section class="card">
+        <div class="row between">
+          <h2>Pending queue</h2>
+          <span class="badge neutral">Pending: <span id="pending-count">0</span></span>
+        </div>
+        <ul id="pending-list" class="pending-list"></ul>
+        <button id="flush-button" type="button" class="primary" disabled>Flush queue</button>
+        <p class="hint">
+          Queued captures stay in chrome.storage.local. They are encrypted only when flushed with an
+          unlocked vault and pushed as ciphertext envelopes.
+        </p>
+      </section>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

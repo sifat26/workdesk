@@ -1,0 +1,12 @@
+{
+  "extends": "@workdesk/config/typescript",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "noEmit": true,
+    "lib": ["ES2023", "DOM"],
+    "types": ["chrome"],
+    "skipLibCheck": false
+  },
+  "include": ["src/**/*.ts"]
+}

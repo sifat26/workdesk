@@ -242,6 +242,7 @@ export class VaultItemsService {
             revision: row.revision,
             updatedAt: row.updatedAt,
             payload,
+            envelopeJson: row.envelopeJson,
           } as VaultItem);
         } catch {
           unreadable.push({

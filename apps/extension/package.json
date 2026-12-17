@@ -1,0 +1,23 @@
+{
+  "name": "@workdesk/extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "test:compile": "tsc --project tsconfig.test.json",
+    "test": "pnpm test:compile && node --test --test-timeout=30000 build/test/test/*.test.js"
+  },
+  "dependencies": {
+    "@workdesk/api-client": "workspace:*",
+    "@workdesk/crypto": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.3.10",
+    "@types/node": "24.19.4",
+    "@workdesk/config": "workspace:*",
+    "esbuild": "0.28.2",
+    "typescript": "6.0.3"
+  }
+}

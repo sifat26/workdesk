@@ -15,22 +15,32 @@ function resolvePurifier(): Purifiable | null {
     const instance = (defaultValue as (window: unknown) => unknown)(globalThis.window);
     if (instance !== null && instance !== undefined && typeof instance === 'object') {
       const record = instance as Record<string, unknown>;
-      if (typeof record['sanitize'] === 'function') return instance as Purifiable;
+      if (typeof record['sanitize'] === 'function' && record['isSupported'] === true) {
+        return instance as Purifiable;
+      }
     }
     return null;
   }
   const record = defaultValue as Record<string, unknown> | undefined;
-  if (record !== undefined && typeof record['sanitize'] === 'function') {
+  if (
+    record !== undefined &&
+    typeof record['sanitize'] === 'function' &&
+    record['isSupported'] !== false
+  ) {
     return defaultValue as Purifiable;
   }
   return null;
 }
 
+const UNSAFE_PROTOCOL = /^\s*(javascript|data|vbscript):/iu;
+
 function fallbackStripTags(rawHtml: string): string {
   if (typeof DOMParser === 'undefined') return '';
   const parser = new DOMParser();
   const document = parser.parseFromString(rawHtml, 'text/html');
-  for (const element of document.querySelectorAll('script, style, iframe, object, embed, form')) {
+  for (const element of document.querySelectorAll(
+    'script, style, iframe, object, embed, form, svg, math, link, meta',
+  )) {
     element.remove();
   }
   for (const element of document.querySelectorAll('*')) {
@@ -39,7 +49,9 @@ function fallbackStripTags(rawHtml: string): string {
       if (
         name.startsWith('on') ||
         name === 'style' ||
-        (name === 'href' && /^\s*javascript:/iu.test(attribute.value))
+        name === 'srcdoc' ||
+        ((name === 'href' || name === 'src' || name === 'action' || name === 'formaction') &&
+          UNSAFE_PROTOCOL.test(attribute.value))
       ) {
         element.removeAttribute(attribute.name);
       }
@@ -53,12 +65,24 @@ export function renderMarkdownPreview(markdown: string): string {
   const rawHtml = typeof parsed === 'string' ? parsed : '';
   const purifier = resolvePurifier();
   if (purifier !== null) {
-    const sanitized = purifier.sanitize(rawHtml, {
+    return purifier.sanitize(rawHtml, {
       USE_PROFILES: { html: true },
-      FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select', 'iframe', 'object'],
-      FORBID_ATTR: ['style', 'onerror', 'onload', 'onclick', 'onmouseover'],
+      FORBID_TAGS: [
+        'style',
+        'form',
+        'input',
+        'button',
+        'textarea',
+        'select',
+        'iframe',
+        'object',
+        'svg',
+        'math',
+        'link',
+        'meta',
+      ],
+      FORBID_ATTR: ['style', 'onerror', 'onload', 'onclick', 'onmouseover', 'srcdoc'],
     });
-    if (typeof sanitized === 'string' && sanitized.length > 0) return sanitized;
   }
   return fallbackStripTags(rawHtml);
 }
