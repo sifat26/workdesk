@@ -4,39 +4,42 @@
 
 ## Summary
 
-- **Stack pivot (ADR-037):** ASP.NET Core **.NET 10 LTS** N-Tier API in `apps/api/`, Angular 22 web app in `apps/web/`, single Azure Student Pack VPS deployment planned for Phase 6. Master plan: [PLAN_DOTNET_ANGULAR_VPS.md](PLAN_DOTNET_ANGULAR_VPS.md).
-- **Phase 1 (.NET backend foundation):** complete. `apps/api/WorkDesk.sln` has `Core`, `Data`, `Services`, `Api`, `UnitTests`, `IntegrationTests`.
-- **Phase 2 (client crypto core):** complete. `packages/crypto` (`@workdesk/crypto`) implements libsodium Argon2id13 KDF and XChaCha20-Poly1305-IETF envelopes with 27 passing tests.
-- **Phase 3 (Angular 22 shell):** complete. Next.js shell replaced by Angular 22 standalone/signals/zoneless app with Tailwind CSS v4, Lucide icons, shell routing, command palette, theme toggle, and a real `@workdesk/crypto` vault sandbox.
-- **Phase 4 (auth/vault API + sync):** not started.
+- **Stack (ADR-037):** ASP.NET Core **.NET 10 LTS** N-Tier API in `apps/api/`, Angular 22 web app in `apps/web/`, single Azure Student Pack VPS deployment planned for Phase 6.
+- **Phase 1:** .NET backend foundation complete.
+- **Phase 2:** `packages/crypto` (`@workdesk/crypto`) libsodium Argon2id13 + XChaCha20-Poly1305-IETF core complete (27 tests).
+- **Phase 3:** Angular 22 standalone/signals/zoneless shell in `apps/web/` complete (13 tests).
+- **Phase 4A:** .NET authentication, device enrollment, ciphertext-only vault bootstrap and sync APIs complete (65 unit + 9 integration tests).
+- **Phase 4B:** not started.
 
-## Phase 3 — `apps/web` (`@workdesk/web`)
+## Phase 4A — Backend auth, devices, vault bootstrap, sync
 
-- Angular **22.3.3** standalone components, signals, zoneless providers, strict TypeScript, `@if`/`@for` control flow, Vitest 5 (`ng test`).
-- Tailwind CSS v4 via `@tailwindcss/postcss` with dark/light CSS tokens (default dark, persisted `workdesk.theme` in `localStorage`).
-- Persistent collapsible sidebar + topbar; routes: `/`, `/vault`, `/knowledge`, `/links`, `/tasks`, `/toolbox`, `/settings`, `**` Not Found.
-- Global command palette (`Ctrl+K`/`Cmd+K`, Escape, arrow keys, Enter) with `@angular/cdk` focus trap.
-- `VaultCryptoService` wraps `@workdesk/crypto`; `/vault` creates a temporary passphrase, derives an Argon2id `KDF_INTERACTIVE` wrapping key, encrypts a sample note into a real `EncryptedEnvelope`, shows raw ciphertext JSON, and supports lock/unlock/re-encrypt.
-- Icons: `@lucide/angular` 1.93.0 (official Angular 17+ package; `lucide-angular` 1.0.0 peers stop at Angular 21). Accessible primitives: `@angular/cdk` + Tailwind v4; no `@spartan-ng/brain` added.
-- Tests: 13 web tests pass (shell navigation, collapse, theme, command palette, `VaultCryptoService` round-trip/wrong key/wrong context).
+- **Schema:** new migration `Phase4AAuthVaultSync` extends `identity.users` (`email` unique, `password_hash`, opaque `vault_kdf_salt`, `vault_kdf_params_json`, `encrypted_vault_key_json`), extends `identity.devices` (`name`, `last_seen_at`, `revoked_at`), adds `identity.refresh_tokens` and `vault.items`, preserving existing constraints and restrictive foreign keys.
+- **Auth:** `POST /api/v1/auth/register`, `/login`, `/refresh`, `/logout`, `GET /api/v1/auth/me`. ASP.NET Core `PasswordHasher<User>` for server passwords (separate from client vault passphrase); JWT bearer access tokens (15 min default) + rotating refresh token cookie `workdesk_refresh_token` (`HttpOnly`, `SameSite=Lax`, 14 days default). Refresh reuse detection revokes all active device tokens.
+- **Devices:** `GET /api/v1/devices`, `POST /api/v1/devices/enroll`, `DELETE /api/v1/devices/{id}` with ownership checks and cascading refresh-token revocation.
+- **Vault bootstrap:** `GET`/`PUT /api/v1/vault/bootstrap` store only opaque KDF metadata and client-wrapped vault key JSON; server never derives keys or inspects plaintext.
+- **Ciphertext sync:** `GET /api/v1/sync/changes?since=&limit=` (cursor pagination, limit clamped 1–200, tombstones included) and `POST /api/v1/sync/push` (batches up to 100, optimistic `expectedRevision` conflicts, monotonic per-user `SyncSeq`).
+- **Security/config:** `JwtSettings` validates issuer/audience/key/durations; missing or short signing keys fail startup; production defaults to secure cookies; JWT challenge/forbidden and model-binding errors return `ApiResponse` envelopes.
+- **EF/Npgsql logging:** raised from `LogLevel.None` to `LogLevel.Warning`; sensitive data logging remains disabled.
 
 ## Verification baseline
 
 - `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm exec turbo run test --force` — PASS.
-- `dotnet test apps/api/WorkDesk.sln` — PASS (36 unit + 5 integration).
+- `dotnet build apps/api/WorkDesk.sln` — PASS (0 warnings, 0 errors).
+- `dotnet test apps/api/WorkDesk.sln` — PASS (65 unit + 9 integration).
 
 ## Known limitations / follow-ups
 
-- No browser/Playwright E2E or real backend integration yet; module pages other than Vault are placeholders.
+- Integration tests use EF Core InMemory provider; Npgsql migrations remain production path, but no live PostgreSQL run yet.
+- SyncSeq generation is per-user max+1; concurrent push races need DB-level serialization in Phase 4B/hardening.
+- No frontend auth/API client wiring yet; hosted CI still needs .NET + Angular updates.
 - `dotnet` is installed at `C:\Program Files\dotnet` but not on this machine's default `PATH`.
-- Hosted CI has not been updated for the .NET toolchain, Angular build, or new crypto package.
-- pnpm workspace has narrow peer rules for Angular build's transitive `@emnapi` packages (not app runtime dependencies).
 
 ## Roadmap state
 
 - [x] Phase 1 — .NET 10 N-Tier backend foundation
 - [x] Phase 2 — Client-Side Encryption Core (`packages/crypto`)
 - [x] Phase 3 — Angular 22 Web App Shell & UI System (`apps/web`)
-- [ ] Phase 4 — Auth, Device Enrollment & Encrypted Vault + Sync
+- [x] Phase 4A — Backend Auth, Device Enrollment & Ciphertext Vault/Sync APIs
+- [ ] Phase 4B — Web Auth Integration & Sync Client
 - [ ] Phase 5 — Knowledge Hub, Links, Tasks, Dev Toolbox & Chrome MV3 Extension
 - [ ] Phase 6 — Single-VPS Production Hardening & Deployment

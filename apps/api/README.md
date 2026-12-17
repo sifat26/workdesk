@@ -40,3 +40,12 @@ dotnet run --project apps/api/src/WorkDesk.Api
 ```
 
 Database-backed PostgreSQL integration is not yet automated; tests use an unreachable loopback target for the 503 readiness path and verify generated migration SQL without connecting.
+
+## Phase 4A endpoints
+
+- Auth: POST /api/v1/auth/register, POST /api/v1/auth/login, POST /api/v1/auth/refresh (rotating HttpOnly cookie), POST /api/v1/auth/logout, GET /api/v1/auth/me.
+- Devices: GET /api/v1/devices, POST /api/v1/devices/enroll, DELETE /api/v1/devices/{id}.
+- Vault bootstrap: GET and PUT /api/v1/vault/bootstrap store only opaque client KDF metadata and wrapped-key JSON.
+- Ciphertext sync: GET /api/v1/sync/changes?since=&limit= and POST /api/v1/sync/push with optimistic revision checks and tombstones.
+- JWT settings bind from Jwt configuration; production requires a Jwt:SigningKey of at least 32 UTF-8 bytes. Development uses ppsettings.Development.json only.
+

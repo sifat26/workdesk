@@ -12,10 +12,18 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
         CancellationToken cancellationToken)
     {
         // Domain messages and framework exceptions may contain input or connection details.
-        context.Response.StatusCode = exception is DomainException ? StatusCodes.Status400BadRequest
-            : StatusCodes.Status500InternalServerError;
+        var (statusCode, code) = exception switch
+        {
+            DomainValidationException => (StatusCodes.Status400BadRequest, "invalid_request"),
+            UnauthorizedException => (StatusCodes.Status401Unauthorized, "unauthorized"),
+            EntityNotFoundException => (StatusCodes.Status404NotFound, "not_found"),
+            ConflictException => (StatusCodes.Status409Conflict, "conflict"),
+            DomainException domain => (StatusCodes.Status400BadRequest, domain.Code),
+            _ => (StatusCodes.Status500InternalServerError, "internal_error"),
+        };
+        context.Response.StatusCode = statusCode;
         await context.Response.WriteAsJsonAsync(
-            ApiResponse<object>.Fail(exception is DomainException ? "invalid_request" : "internal_error"),
+            ApiResponse<object>.Fail(code),
             cancellationToken);
         return true;
     }

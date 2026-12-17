@@ -23,11 +23,24 @@ public sealed class DeviceConfiguration : IEntityTypeConfiguration<Device>
             .HasColumnName("user_id")
             .IsRequired();
 
+        builder.Property(device => device.Name)
+            .HasColumnName("name")
+            .HasMaxLength(128)
+            .IsRequired();
+
         builder.Property(device => device.CreatedAt)
             .HasColumnName("created_at")
             .HasColumnType("timestamptz")
             .HasDefaultValueSql("now()")
             .IsRequired();
+
+        builder.Property(device => device.LastSeenAt)
+            .HasColumnName("last_seen_at")
+            .HasColumnType("timestamptz");
+
+        builder.Property(device => device.RevokedAt)
+            .HasColumnName("revoked_at")
+            .HasColumnType("timestamptz");
 
         builder.Property(device => device.DeletedAt)
             .HasColumnName("deleted_at")

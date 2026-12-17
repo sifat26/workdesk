@@ -34,6 +34,27 @@ public sealed class GlobalExceptionHandlerTests
     }
 
     [Fact]
+    public async Task Domain_exception_statuses_map_cleanly()
+    {
+        var cases = new (Exception Exception, int StatusCode, string Code)[]
+        {
+            (new UnauthorizedException("secret details"), StatusCodes.Status401Unauthorized, "unauthorized"),
+            (new EntityNotFoundException("secret details"), StatusCodes.Status404NotFound, "not_found"),
+            (new ConflictException("secret details"), StatusCodes.Status409Conflict, "conflict"),
+        };
+
+        foreach (var (exception, statusCode, code) in cases)
+        {
+            var result = await HandleAsync(exception);
+            result.Handled.Should().BeTrue();
+            result.StatusCode.Should().Be(statusCode);
+            result.Body.RootElement.GetProperty("success").GetBoolean().Should().BeFalse();
+            result.Body.RootElement.GetProperty("error").GetProperty("code").GetString().Should().Be(code);
+            result.Body.RootElement.ToString().Should().NotContain("secret details");
+        }
+    }
+
+    [Fact]
     public async Task Unexpected_exceptions_map_to_sanitized_internal_error_envelope()
     {
         var (statusCode, body, handled) = await HandleAsync(new InvalidOperationException("password=secret"));

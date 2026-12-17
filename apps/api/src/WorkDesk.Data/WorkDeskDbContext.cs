@@ -9,6 +9,10 @@ public sealed class WorkDeskDbContext(DbContextOptions<WorkDeskDbContext> option
 
     public DbSet<Device> Devices => Set<Device>();
 
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    public DbSet<VaultItem> VaultItems => Set<VaultItem>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("identity");

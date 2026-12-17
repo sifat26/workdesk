@@ -7,6 +7,23 @@ namespace WorkDesk.IntegrationTests;
 
 public sealed class OpenApiExposureTests
 {
+    private static readonly string[] ExpectedPaths =
+    [
+        "/api/v1/health/live",
+        "/api/v1/health/ready",
+        "/api/v1/auth/register",
+        "/api/v1/auth/login",
+        "/api/v1/auth/refresh",
+        "/api/v1/auth/logout",
+        "/api/v1/auth/me",
+        "/api/v1/devices",
+        "/api/v1/devices/enroll",
+        "/api/v1/devices/{id}",
+        "/api/v1/vault/bootstrap",
+        "/api/v1/sync/changes",
+        "/api/v1/sync/push",
+    ];
+
     [Fact]
     public async Task OpenApi_json_and_ui_are_available_in_development_when_enabled()
     {
@@ -21,7 +38,8 @@ public sealed class OpenApiExposureTests
         var root = document.RootElement;
         root.GetProperty("openapi").GetString().Should().StartWith("3.0.");
         var paths = root.GetProperty("paths").EnumerateObject().Select(path => path.Name).ToArray();
-        paths.Should().BeEquivalentTo("/api/v1/health/live", "/api/v1/health/ready");
+        paths.Should().Contain(ExpectedPaths);
+        paths.Should().HaveCount(ExpectedPaths.Length);
 
         using var uiResponse = await client.GetAsync("/api/v1/docs/index.html");
         uiResponse.StatusCode.Should().Be(HttpStatusCode.OK);

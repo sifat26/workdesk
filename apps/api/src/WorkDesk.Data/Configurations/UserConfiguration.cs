@@ -19,6 +19,28 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
             .HasColumnName("id")
             .ValueGeneratedNever();
 
+        builder.Property(user => user.Email)
+            .HasColumnName("email")
+            .HasMaxLength(320)
+            .IsRequired();
+
+        builder.Property(user => user.PasswordHash)
+            .HasColumnName("password_hash")
+            .HasMaxLength(512)
+            .IsRequired();
+
+        builder.Property(user => user.VaultKdfSalt)
+            .HasColumnName("vault_kdf_salt")
+            .HasMaxLength(128);
+
+        builder.Property(user => user.VaultKdfParamsJson)
+            .HasColumnName("vault_kdf_params_json")
+            .HasColumnType("jsonb");
+
+        builder.Property(user => user.EncryptedVaultKeyJson)
+            .HasColumnName("encrypted_vault_key_json")
+            .HasColumnType("jsonb");
+
         builder.Property(user => user.CreatedAt)
             .HasColumnName("created_at")
             .HasColumnType("timestamptz")
@@ -28,6 +50,10 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(user => user.DeletedAt)
             .HasColumnName("deleted_at")
             .HasColumnType("timestamptz");
+
+        builder.HasIndex(user => user.Email)
+            .IsUnique()
+            .HasDatabaseName("users_email_idx");
 
         builder.HasMany(user => user.Devices)
             .WithOne(device => device.User)

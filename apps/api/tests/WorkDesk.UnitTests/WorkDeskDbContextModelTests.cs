@@ -80,4 +80,52 @@ public sealed class WorkDeskDbContextModelTests
         script.Should().Contain("ON UPDATE RESTRICT");
         script.Should().Contain("CREATE INDEX devices_user_id_idx ON identity.devices (user_id)");
     }
+
+    [Fact]
+    public void Phase4A_migration_emits_auth_device_and_vault_schema_with_restrictive_foreign_keys()
+    {
+        using var context = CreateContext();
+        var migrator = context.GetService<IMigrator>();
+
+        var script = migrator.GenerateScript();
+
+        script.Should().Contain("CREATE SCHEMA vault;");
+        script.Should().Contain("CREATE TABLE identity.refresh_tokens");
+        script.Should().Contain("CREATE TABLE vault.items");
+        script.Should().Contain("users_email_idx");
+        script.Should().Contain("refresh_tokens_token_hash_idx");
+        script.Should().Contain("refresh_tokens_user_id_device_id_idx");
+        script.Should().Contain("vault_items_user_id_sync_seq_idx");
+        script.Should().Contain("vault_items_user_id_item_type_idx");
+        script.Should().Contain("refresh_tokens_user_id_fkey");
+        script.Should().Contain("refresh_tokens_device_id_fkey");
+        script.Should().Contain("vault_items_user_id_fkey");
+        script.Should().Contain("ON UPDATE RESTRICT");
+    }
+
+    [Fact]
+    public void Model_maps_auth_and_vault_entities_with_expected_constraints()
+    {
+        using var context = CreateContext();
+        var model = context.GetService<IDesignTimeModel>().Model;
+
+        var users = model.FindEntityType(typeof(User))!;
+        users.FindProperty(nameof(User.Email))!.GetMaxLength().Should().Be(320);
+        users.FindProperty(nameof(User.PasswordHash))!.IsNullable.Should().BeFalse();
+        users.FindProperty(nameof(User.VaultKdfSalt))!.GetMaxLength().Should().Be(128);
+        users.FindProperty(nameof(User.VaultKdfParamsJson))!.GetColumnType().Should().Be("jsonb");
+        users.FindProperty(nameof(User.EncryptedVaultKeyJson))!.GetColumnType().Should().Be("jsonb");
+        users.GetIndexes().Should().Contain(index => index.IsUnique && index.GetDatabaseName() == "users_email_idx");
+
+        var refreshTokens = model.FindEntityType(typeof(RefreshToken))!;
+        refreshTokens.GetSchema().Should().Be("identity");
+        refreshTokens.GetTableName().Should().Be("refresh_tokens");
+        refreshTokens.FindProperty(nameof(RefreshToken.TokenHash))!.GetMaxLength().Should().Be(64);
+
+        var vaultItems = model.FindEntityType(typeof(VaultItem))!;
+        vaultItems.GetSchema().Should().Be("vault");
+        vaultItems.GetTableName().Should().Be("items");
+        vaultItems.FindProperty(nameof(VaultItem.EnvelopeJson))!.GetColumnType().Should().Be("jsonb");
+        vaultItems.GetForeignKeys().Should().ContainSingle(fk => fk.DeleteBehavior == DeleteBehavior.Restrict);
+    }
 }

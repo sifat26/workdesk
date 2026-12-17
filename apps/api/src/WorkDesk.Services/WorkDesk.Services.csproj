@@ -2,5 +2,6 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../WorkDesk.Core/WorkDesk.Core.csproj" />
+    <ProjectReference Include="../WorkDesk.Data/WorkDesk.Data.csproj" />
   </ItemGroup>
 </Project>
