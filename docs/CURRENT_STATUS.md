@@ -7,7 +7,15 @@
 - **Stack (ADR-037):** ASP.NET Core **.NET 10 LTS** API (`apps/api`), Angular 22 web app (`apps/web`), Chrome MV3 extension (`apps/extension`), shared packages (`packages/`), single-VPS deployment bundle (`infrastructure/vps`).
 - **Phases 1–8:** complete — backend auth/vault/sync APIs, shared OpenAPI client, client crypto, Angular shell, encrypted modules, Chrome extension, VPS hardening/deploy bundle, Secure Vault upgrade/export-restore, and V2.2 module upgrades.
 - **Phase 9 (V2.3):** Smart Autofill Profiles + explicit-capture Clipboard Manager complete inside `apps/web/`.
-- **Phase 10:** not started.
+- **Phase 10 (V2.4):** Smart Capture Studio + optional BYOK AI Assistant complete inside `apps/web/`.
+
+## Phase 10 — Smart Capture Studio & BYOK AI Assistant
+
+- **Capture Studio (`/capture`, `pages/capture/`):** explicit click-gated `getDisplayMedia` screen/tab frame capture (tracks stopped immediately), local image file/paste input, Canvas highlight/arrow/freehand/blur-redact tools, undo/clear/reset, PNG download, clipboard image copy with fallback message, optional `MediaRecorder` `.webm` recording with audio toggle, elapsed timer, local downloads and cleanup on destroy. Pure helpers in `core/capture-utils.ts`.
+- **AI Assistant (`/assistant`, `pages/assistant/`):** opt-in BYOK provider config for Gemini or OpenAI-compatible endpoints (`https` only, loopback `http` allowed), in-memory-only API key with show/hide/clear, cleared on vault lock, model and base URL validation, prompt templates (summarize, explain code, translate, fix grammar, action items, custom), pasted/typed input, Knowledge Hub note picker requiring title + length confirmation, explicit confirm-send panel, response copy (20s clipboard auto-clear), and save response as encrypted Knowledge Hub note.
+- **Service & privacy boundaries (`core/ai-assistant.service.ts`):** builds and parses provider requests, sanitizes HTTP/network errors so API keys are never echoed, and injects only `VaultSessionService` for `onLock`; never reads `VaultSecretsService`, `AutofillProfilesService` or `ClipboardManagerService`. Privacy banners state this in the UI.
+- **Navigation:** added `capture`/`assistant` `NavIconName` + `NAV_ITEMS` entries, `LucideCamera`/`LucideBot` icons, and lazy routes.
+- **Tests:** added capture-utils and AI service specs; web total 95 tests across 20 files.
 
 ## Phase 9 — Smart Autofill & Privacy-first Clipboard Manager
 
@@ -16,18 +24,19 @@
 - **Fake Test-Data Generator (`core/fake-data.ts` + panel):** clearly badged `FAKE TEST DATA` / "Synthetic / Fake Test Data — Not Real"; local placeholder pools generate Name, `@example.test` email, `+1-555-01XX` phone, street address, city/postal/country, company, job title, website, date of birth and UUID v4 with copy buttons and "Populate form".
 - **Autofill UI (`/autofill`):** auth/locked gate linked to `/auth`/`/vault`; one-click copy for every populated field plus formatted full summary with 20s clipboard auto-clear countdown; search/category chips; create/edit form with custom fields; duplicate/delete confirmation.
 - **Clipboard Manager (`core/clipboard-manager.service.ts` + `/clipboard`):** explicit-capture only (paste event in capture box or "Paste from clipboard" button — no background reads/polling); auto-classifies `text`/`code`/`link` (`http(s)` only)/`sensitive` (key/token/JWT/password/private-key heuristics with warning and default exclusion plus explicit override); in-memory-only storage cleared on reload/vault lock; pin, favorite, tags, search/kind/favorites filters, copy-back, per-item delete, clear-all confirmation, and configurable expiry (15 min / 1 hour / Session) with pruning.
-- **Tests:** added autofill service, fake-data generator and clipboard manager specs; web total 84 tests across 18 files.
 
 ## Verification baseline
 
 - `pnpm format:check`, `pnpm lint`, `pnpm typecheck` (8/8), `pnpm build` (6/6), `pnpm exec turbo run test --force` (12/12, 0 cached) — PASS.
-- `dotnet test apps/api/WorkDesk.sln` — PASS (81 unit + 9 integration).
+- `dotnet test apps/api/WorkDesk.sln` — PASS (81 unit + 9 integration); `dotnet` requires `C:\Program Files\dotnet` on PATH for turbo tasks.
+- Test totals: config 4, api-client 8, crypto 27, extension 10, web 95 (20 files), api 81 unit + 9 integration.
 
 ## Known limitations / follow-ups
 
-- Clipboard Manager is in-memory only by design (no persistence); copying a clip reuses the vault session 20-second clipboard auto-clear.
-- Sensitive detection is pattern-based; sensitive clips require explicit per-clip override.
-- No browser E2E or live Chrome extension run yet; `dotnet` requires `C:\Program Files\dotnet` on PATH.
+- Capture Studio requires browser screen-capture permissions and runs entirely in-browser; no upload, OCR or cloud storage.
+- AI Assistant sends only explicitly confirmed text to the user's chosen provider; responses are not saved automatically and no streaming is implemented.
+- Clipboard Manager is in-memory only by design (no persistence); sensitive detection is pattern-based and requires explicit override.
+- No browser E2E or live Chrome extension run yet.
 
 ## Roadmap state
 
@@ -42,4 +51,4 @@
 - [x] Phase 7 — Secure Vault Upgrade & Encrypted Export/Restore
 - [x] Phase 8 — Modules Upgrade (Toolbox, Tasks, Links, Knowledge)
 - [x] Phase 9 — Smart Autofill Profiles & Explicit-capture Clipboard Manager
-- [ ] Phase 10 — not started
+- [x] Phase 10 — Smart Capture Studio & BYOK AI Assistant

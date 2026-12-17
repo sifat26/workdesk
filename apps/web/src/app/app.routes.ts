@@ -49,6 +49,17 @@ export const routes: Routes = [
     title: 'Dev Toolbox Â· WorkDesk',
   },
   {
+    path: 'capture',
+    loadComponent: () => import('./pages/capture/capture').then((module) => module.CapturePage),
+    title: 'Capture Studio · WorkDesk',
+  },
+  {
+    path: 'assistant',
+    loadComponent: () =>
+      import('./pages/assistant/assistant').then((module) => module.AssistantPage),
+    title: 'AI Assistant · WorkDesk',
+  },
+  {
     path: 'settings',
     loadComponent: () => import('./pages/settings/settings').then((module) => module.SettingsPage),
     title: 'Settings Â· WorkDesk',

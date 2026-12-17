@@ -1,6 +1,8 @@
 import { Component, input } from '@angular/core';
 import {
   LucideBookOpen,
+  LucideBot,
+  LucideCamera,
   LucideClipboard,
   LucideLayoutDashboard,
   LucideLayoutGrid,
@@ -18,6 +20,8 @@ import type { NavIconName } from '../core/navigation';
   host: { class: 'inline-flex shrink-0' },
   imports: [
     LucideBookOpen,
+    LucideBot,
+    LucideCamera,
     LucideClipboard,
     LucideLayoutDashboard,
     LucideLayoutGrid,
@@ -53,6 +57,12 @@ import type { NavIconName } from '../core/navigation';
       }
       @case ('toolbox') {
         <svg lucideWrench [size]="size()"></svg>
+      }
+      @case ('capture') {
+        <svg lucideCamera [size]="size()"></svg>
+      }
+      @case ('assistant') {
+        <svg lucideBot [size]="size()"></svg>
       }
       @case ('settings') {
         <svg lucideSettings [size]="size()"></svg>

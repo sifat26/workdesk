@@ -1,0 +1,392 @@
+<section class="mx-auto flex max-w-6xl flex-col gap-6" data-testid="assistant-page">
+  <header class="flex flex-col gap-2">
+    <span
+      class="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted-foreground"
+    >
+      <svg lucideBot [size]="13" class="text-primary"></svg>
+      Opt-in BYOK · in-memory key · explicit consent
+    </span>
+    <h1 class="text-3xl font-semibold tracking-tight">AI Assistant</h1>
+    <p class="max-w-2xl text-sm leading-6 text-muted-foreground">
+      Bring your own Gemini or OpenAI-compatible key to run prompt templates on text you paste or a
+      single confirmed Knowledge Hub note. Requests leave WorkDesk only when you explicitly confirm.
+    </p>
+  </header>
+
+  <div
+    class="flex items-start gap-2 rounded-xl border border-success/40 bg-success/10 px-4 py-3 text-xs leading-5 text-foreground"
+    data-testid="assistant-privacy-banner"
+  >
+    <svg lucideShieldCheck [size]="16" class="mt-0.5 shrink-0 text-success"></svg>
+    <span>
+      Vault secrets are never sent to AI. Your API key stays in memory only and clears on reload or
+      vault lock. This page never reads Vault secrets, Autofill profiles or Clipboard Manager data.
+    </span>
+  </div>
+
+  @if (clipboardLabel(); as copiedLabel) {
+  <div
+    role="status"
+    class="flex items-center gap-2 rounded-xl border border-border bg-surface-muted px-4 py-2.5 text-xs text-muted-foreground"
+    data-testid="assistant-clipboard-banner"
+  >
+    <svg lucideCheck [size]="14" class="text-success"></svg>
+    Copied {{ copiedLabel }} — clipboard clears in {{ clipboardCountdown() ?? 0 }}s (best effort).
+  </div>
+  } @if (error()) {
+  <div
+    role="alert"
+    class="flex items-start gap-2 rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger"
+    data-testid="assistant-error"
+  >
+    <svg lucideInfo [size]="16" class="mt-0.5 shrink-0"></svg>
+    <span>{{ error() }}</span>
+  </div>
+  } @if (notice()) {
+  <div
+    role="status"
+    class="flex items-start gap-2 rounded-xl border border-success/40 bg-success/10 px-4 py-3 text-sm text-success"
+    data-testid="assistant-notice"
+  >
+    <svg lucideInfo [size]="16" class="mt-0.5 shrink-0"></svg>
+    <span>{{ notice() }}</span>
+  </div>
+  }
+
+  <section class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5">
+    <div class="flex items-center gap-2">
+      <svg lucideKeyRound [size]="17"></svg>
+      <h2 class="text-base font-semibold">Provider configuration (in memory only)</h2>
+    </div>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <label class="flex flex-col gap-1.5 text-sm font-medium">
+        Provider
+        <select
+          class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+          data-testid="assistant-provider"
+          (change)="onProviderChange($event)"
+        >
+          <option value="" [selected]="provider() === null">Select provider…</option>
+          @for (option of providers; track option.id) {
+          <option [value]="option.id" [selected]="provider() === option.id">
+            {{ option.label }}
+          </option>
+          }
+        </select>
+      </label>
+      <label class="flex flex-col gap-1.5 text-sm font-medium">
+        Model name
+        <input
+          type="text"
+          spellcheck="false"
+          class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+          placeholder="e.g. gemini-2.0-flash or llama3.1"
+          data-testid="assistant-model"
+          [value]="model()"
+          (input)="onModelInput($event)"
+        />
+      </label>
+    </div>
+    <label class="flex flex-col gap-1.5 text-sm font-medium">
+      Your API key (memory only)
+      <div class="flex items-center gap-2">
+        <input
+          [type]="showKey() ? 'text' : 'password'"
+          autocomplete="off"
+          spellcheck="false"
+          class="h-10 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 font-mono text-sm text-foreground"
+          placeholder="Paste your own API key"
+          data-testid="assistant-api-key"
+          [value]="apiKey() ?? ''"
+          (input)="onApiKeyInput($event)"
+        />
+        <button
+          type="button"
+          class="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:bg-surface-muted"
+          [attr.aria-label]="showKey() ? 'Hide API key' : 'Show API key'"
+          (click)="toggleShowKey()"
+        >
+          @if (showKey()) {
+          <svg lucideEyeOff [size]="15"></svg>
+          } @else {
+          <svg lucideEye [size]="15"></svg>
+          }
+        </button>
+        <button
+          type="button"
+          class="h-10 shrink-0 rounded-lg border border-border px-3 text-xs font-medium transition-colors hover:bg-surface-muted"
+          data-testid="assistant-clear-key"
+          (click)="clearApiKey()"
+        >
+          Clear key
+        </button>
+      </div>
+    </label>
+    <label class="flex flex-col gap-1.5 text-sm font-medium">
+      Optional base URL (https only, or loopback http for local Ollama / LM Studio)
+      <input
+        type="url"
+        spellcheck="false"
+        class="h-10 rounded-lg border border-border bg-background px-3 font-mono text-sm text-foreground"
+        data-testid="assistant-base-url"
+        [placeholder]="baseUrlPlaceholder()"
+        [value]="baseUrl()"
+        (input)="onBaseUrlInput($event)"
+      />
+    </label>
+    <p class="text-xs text-muted-foreground" data-testid="assistant-config-status">
+      @if (configured()) { Ready with {{ providerLabel() }} · API key held in memory only. } @else {
+      Disabled until provider, API key and model are set. }
+    </p>
+  </section>
+
+  <div class="grid gap-6 lg:grid-cols-2">
+    <section class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5">
+      <div class="flex items-center gap-2">
+        <svg lucideSparkles [size]="17"></svg>
+        <h2 class="text-base font-semibold">Prompt library &amp; explicit input</h2>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5" role="tablist" aria-label="Prompt library">
+        @for (action of actions; track action.id) {
+        <button
+          type="button"
+          role="tab"
+          class="rounded-full border px-3 py-1.5 text-xs font-medium transition-colors"
+          [class.border-primary]="selectedAction() === action.id"
+          [class.bg-accent]="selectedAction() === action.id"
+          [class.border-border]="selectedAction() !== action.id"
+          [class.text-muted-foreground]="selectedAction() !== action.id"
+          [attr.aria-selected]="selectedAction() === action.id"
+          [attr.data-testid]="'assistant-action-' + action.id"
+          (click)="onActionSelect(action.id)"
+        >
+          {{ action.label }}
+        </button>
+        }
+      </div>
+
+      @if (selectedAction() === 'custom') {
+      <label class="flex flex-col gap-1.5 text-sm font-medium">
+        Custom instruction
+        <textarea
+          rows="2"
+          class="resize-y rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
+          placeholder="Tell the model what to do with the text…"
+          data-testid="assistant-custom-instruction"
+          [value]="customInstruction()"
+          (input)="onCustomInstructionInput($event)"
+        ></textarea>
+      </label>
+      }
+
+      <label class="flex flex-col gap-1.5 text-sm font-medium">
+        Text to send (explicitly pasted or loaded from one confirmed note)
+        <textarea
+          rows="8"
+          spellcheck="false"
+          class="resize-y rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5"
+          placeholder="Paste text here. Never paste vault secrets or credentials."
+          data-testid="assistant-input"
+          [value]="textInput()"
+          (input)="onTextInput($event)"
+        ></textarea>
+      </label>
+      <p class="text-xs text-muted-foreground" data-testid="assistant-char-count">
+        {{ charCount() }} characters · Source: {{ sourceLabel() }}
+      </p>
+
+      <div class="flex flex-col gap-2 border-t border-border pt-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3
+            class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+          >
+            <svg lucideFileText [size]="13"></svg>
+            Pick a single Knowledge Hub note
+          </h3>
+          <button
+            type="button"
+            class="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-[11px] font-medium transition-colors hover:bg-surface-muted disabled:opacity-60"
+            [disabled]="notesLoading() || !notesCanRead()"
+            data-testid="assistant-reload-notes"
+            (click)="reloadNotes()"
+          >
+            <svg lucideRefreshCw [size]="12" [class.animate-spin]="notesLoading()"></svg>
+            Refresh notes
+          </button>
+        </div>
+        @if (!vaultUnlocked()) {
+        <p class="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <svg lucideLock [size]="13"></svg>
+          Unlock the synced vault to pick a note.
+          <a
+            routerLink="/vault"
+            class="font-medium text-primary underline-offset-2 hover:underline"
+          >
+            Open vault
+          </a>
+        </p>
+        } @else {
+        <label class="flex flex-col gap-1.5 text-sm font-medium">
+          Knowledge Hub note (optional)
+          <select
+            class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+            data-testid="assistant-note-select"
+            [value]="pendingNote()?.id ?? ''"
+            (change)="onNoteSelected($event)"
+          >
+            <option value="">Select a note…</option>
+            @for (note of notes(); track note.id) {
+            <option [value]="note.id">
+              {{ note.payload.title || 'Untitled note' }} ({{ note.payload.markdown.length }} chars)
+            </option>
+            }
+          </select>
+        </label>
+        } @if (pendingNote(); as note) {
+        <div
+          class="flex flex-col gap-2 rounded-xl border border-border bg-surface-muted p-3 text-xs"
+          data-testid="assistant-note-confirm-panel"
+        >
+          <p class="font-medium text-foreground">
+            Send Knowledge note “{{ note.payload.title || 'Untitled note' }}”?
+          </p>
+          <p class="text-muted-foreground">
+            Exact content length: <span class="font-mono">{{ note.payload.markdown.length }}</span>
+            characters. Confirm to load this exact text into the prompt input; nothing is sent to
+            the provider yet.
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              class="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
+              data-testid="assistant-note-confirm"
+              (click)="confirmNoteText()"
+            >
+              Use this note
+            </button>
+            <button
+              type="button"
+              class="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-medium"
+              (click)="cancelNoteSelection()"
+            >
+              <svg lucideX [size]="12"></svg>
+              Cancel
+            </button>
+          </div>
+        </div>
+        }
+      </div>
+
+      <button
+        type="button"
+        class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+        [disabled]="!canRun()"
+        data-testid="assistant-run"
+        (click)="requestSend()"
+      >
+        @if (busy()) {
+        <svg lucideLoaderCircle [size]="15" class="animate-spin"></svg>
+        Sending… } @else {
+        <svg lucideSend [size]="15"></svg>
+        Run AI prompt }
+      </button>
+
+      @if (confirmSend()) {
+      <div
+        role="alertdialog"
+        aria-label="Confirm AI request"
+        class="flex flex-col gap-3 rounded-xl border border-primary/50 bg-accent/40 p-4 text-sm"
+        data-testid="assistant-confirm-panel"
+      >
+        <p class="font-semibold">Confirm external AI request</p>
+        <p class="text-xs leading-5 text-muted-foreground">
+          This will send the exact text above to
+          <span class="font-medium text-foreground">{{ providerLabel() }}</span> @if
+          (model().trim().length > 0) { (model <span class="font-mono">{{ model() }}</span>) } —
+          <span class="font-mono">{{ charCount() }}</span> characters from
+          <span class="font-medium text-foreground">{{ sourceLabel() }}</span>. Vault secrets are
+          never included.
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-xs font-medium text-primary-foreground disabled:opacity-60"
+            [disabled]="busy()"
+            data-testid="assistant-confirm-send"
+            (click)="confirmAndSend()"
+          >
+            @if (busy()) {
+            <svg lucideLoaderCircle [size]="14" class="animate-spin"></svg>
+            } @else {
+            <svg lucideSend [size]="14"></svg>
+            } Send to {{ providerLabel() }}
+          </button>
+          <button
+            type="button"
+            class="rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium"
+            data-testid="assistant-cancel-send"
+            (click)="cancelSend()"
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+      }
+    </section>
+
+    <section class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base font-semibold">Response</h2>
+        <div class="flex flex-wrap gap-2">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-medium transition-colors hover:bg-surface-muted disabled:opacity-60"
+            [disabled]="response().length === 0"
+            data-testid="assistant-copy"
+            (click)="copyResponse()"
+          >
+            <svg lucideCopy [size]="14"></svg>
+            Copy response
+          </button>
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-medium transition-colors hover:bg-surface-muted disabled:opacity-60"
+            [disabled]="response().length === 0 || busy() || !vaultUnlocked() || !notesCanRead()"
+            data-testid="assistant-save-note"
+            (click)="saveAsNote()"
+          >
+            @if (busy()) {
+            <svg lucideLoaderCircle [size]="14" class="animate-spin"></svg>
+            } @else {
+            <svg lucideSave [size]="14"></svg>
+            } Save as encrypted note
+          </button>
+        </div>
+      </div>
+
+      @if (response().length === 0) {
+      <div
+        class="flex min-h-72 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-background p-6 text-center text-sm text-muted-foreground"
+      >
+        <svg lucideBot [size]="26"></svg>
+        <p class="font-medium">No response yet</p>
+        <p class="max-w-sm text-xs">
+          Configure your provider, choose a prompt, provide text and confirm the external request.
+        </p>
+      </div>
+      } @else {
+      <pre
+        class="min-h-72 max-h-[32rem] overflow-auto rounded-xl border border-border bg-background p-4 text-sm leading-6 whitespace-pre-wrap break-words"
+        data-testid="assistant-response"
+      >
+{{ response() }}</pre>
+      }
+      <p class="text-xs text-muted-foreground">
+        @if (!vaultUnlocked()) { Unlock the synced vault to save a response as an encrypted
+        Knowledge Hub note. } @else { Responses stay in memory until you copy them or explicitly
+        save them as an encrypted note. }
+      </p>
+    </section>
+  </div>
+</section>

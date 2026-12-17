@@ -7,6 +7,8 @@ export type NavIconName =
   | 'links'
   | 'tasks'
   | 'toolbox'
+  | 'capture'
+  | 'assistant'
   | 'settings';
 
 export interface NavItem {
@@ -64,6 +66,18 @@ export const NAV_ITEMS: readonly NavItem[] = [
     path: '/toolbox',
     description: 'Offline developer utilities',
     icon: 'toolbox',
+  },
+  {
+    label: 'Capture Studio',
+    path: '/capture',
+    description: 'Local screenshot annotation, redaction and recording',
+    icon: 'capture',
+  },
+  {
+    label: 'AI Assistant',
+    path: '/assistant',
+    description: 'Optional BYOK AI prompts with explicit input consent',
+    icon: 'assistant',
   },
   {
     label: 'Settings',

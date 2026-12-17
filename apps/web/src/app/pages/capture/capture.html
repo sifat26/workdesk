@@ -1,0 +1,283 @@
+<section class="mx-auto flex max-w-6xl flex-col gap-6" data-testid="capture-page">
+  <header class="flex flex-col gap-2">
+    <span
+      class="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted-foreground"
+    >
+      <svg lucideShieldCheck [size]="13" class="text-success"></svg>
+      100% local canvas · no uploads
+    </span>
+    <h1 class="text-3xl font-semibold tracking-tight">Smart Capture Studio</h1>
+    <p class="max-w-2xl text-sm leading-6 text-muted-foreground">
+      Capture a screen or tab on explicit click, or open/paste any screenshot. Annotate, pixelate
+      sensitive regions, export PNG/WebM, and keep everything entirely in this browser.
+    </p>
+  </header>
+
+  <div
+    class="flex items-start gap-2 rounded-xl border border-border bg-surface-muted px-4 py-3 text-xs leading-5 text-muted-foreground"
+    data-testid="capture-privacy-banner"
+  >
+    <svg lucideShieldCheck [size]="16" class="mt-0.5 shrink-0 text-success"></svg>
+    <span>
+      Screen/tab capture uses the standard browser display-capture prompt strictly when you click
+      the button (no background capture). Screenshots, annotations, redactions and recordings never
+      leave this browser.
+    </span>
+  </div>
+
+  @if (error()) {
+  <div
+    role="alert"
+    class="flex items-start gap-2 rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger"
+  >
+    <svg lucideInfo [size]="16" class="mt-0.5 shrink-0"></svg>
+    <span>{{ error() }}</span>
+  </div>
+  } @if (notice()) {
+  <div
+    role="status"
+    class="flex items-start gap-2 rounded-xl border border-success/40 bg-success/10 px-4 py-3 text-sm text-success"
+  >
+    <svg lucideInfo [size]="16" class="mt-0.5 shrink-0"></svg>
+    <span>{{ notice() }}</span>
+  </div>
+  }
+
+  <div class="grid gap-4 lg:grid-cols-2">
+    <section class="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5">
+      <h2 class="text-base font-semibold">Image / screenshot input</h2>
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+          [disabled]="busy() || recording()"
+          data-testid="capture-screen"
+          (click)="captureScreen()"
+        >
+          @if (busy()) {
+          <svg lucideLoaderCircle [size]="15" class="animate-spin"></svg>
+          } @else {
+          <svg lucideMonitorUp [size]="15"></svg>
+          } Capture screen / tab
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium transition-colors hover:bg-surface-muted disabled:opacity-60"
+          [disabled]="busy()"
+          data-testid="capture-open-image"
+          (click)="openFilePicker()"
+        >
+          <svg lucideCamera [size]="15"></svg>
+          Open local image
+        </button>
+        <input
+          #imageFileInput
+          type="file"
+          accept="image/*"
+          class="hidden"
+          data-testid="capture-file-input"
+          (change)="onFileSelected($event)"
+        />
+      </div>
+      <p class="text-xs leading-5 text-muted-foreground">
+        You can also paste an image from the clipboard (Ctrl+V) anywhere on this page. Capture stops
+        every media track immediately after grabbing a single frame.
+      </p>
+      @if (hasImage()) {
+      <p class="text-xs text-muted-foreground" data-testid="capture-image-info">
+        Loaded image: {{ imageInfo() }} · {{ annotationCount() }} annotation(s)
+      </p>
+      }
+    </section>
+
+    <section class="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5">
+      <h2 class="text-base font-semibold">Optional screen recording</h2>
+      <label class="inline-flex items-center gap-2 text-sm font-medium">
+        <input
+          type="checkbox"
+          class="size-4 accent-[var(--primary)]"
+          [disabled]="recording()"
+          [checked]="includeAudio()"
+          (change)="onIncludeAudioChange($event)"
+        />
+        Include optional audio when available
+      </label>
+      <div class="flex flex-wrap items-center gap-2">
+        @if (!recording()) {
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+          [disabled]="busy()"
+          data-testid="recording-start"
+          (click)="startRecording()"
+        >
+          <svg lucideVideo [size]="15"></svg>
+          Start recording
+        </button>
+        } @else {
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg bg-danger px-3 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90"
+          data-testid="recording-stop"
+          (click)="stopRecording()"
+        >
+          <svg lucideSquare [size]="15"></svg>
+          Stop recording
+        </button>
+        <span
+          class="inline-flex items-center gap-1.5 rounded-full border border-danger/40 bg-danger/10 px-2.5 py-1 font-mono text-xs text-danger"
+          data-testid="recording-elapsed"
+        >
+          <svg lucideVideo [size]="13"></svg>
+          {{ recordingElapsed() }}s
+        </span>
+        }
+      </div>
+      <p class="text-xs leading-5 text-muted-foreground">
+        Recording starts only on click, stops capture tracks when ended, and downloads a local
+        <span class="font-mono">.webm</span> file. Nothing is uploaded.
+      </p>
+    </section>
+  </div>
+
+  <section class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-1.5" role="toolbar" aria-label="Annotation tools">
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors"
+          [class.border-primary]="tool() === 'highlight'"
+          [class.bg-accent]="tool() === 'highlight'"
+          [class.border-border]="tool() !== 'highlight'"
+          [disabled]="!hasImage()"
+          data-testid="capture-tool-highlight"
+          (click)="setTool('highlight')"
+        >
+          <svg lucideRectangleHorizontal [size]="14"></svg>
+          Rect highlight
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors"
+          [class.border-primary]="tool() === 'arrow'"
+          [class.bg-accent]="tool() === 'arrow'"
+          [class.border-border]="tool() !== 'arrow'"
+          [disabled]="!hasImage()"
+          data-testid="capture-tool-arrow"
+          (click)="setTool('arrow')"
+        >
+          <svg lucideArrowUpRight [size]="14"></svg>
+          Arrow
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors"
+          [class.border-primary]="tool() === 'freehand'"
+          [class.bg-accent]="tool() === 'freehand'"
+          [class.border-border]="tool() !== 'freehand'"
+          [disabled]="!hasImage()"
+          data-testid="capture-tool-freehand"
+          (click)="setTool('freehand')"
+        >
+          <svg lucideBrush [size]="14"></svg>
+          Freehand
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors"
+          [class.border-primary]="tool() === 'redact'"
+          [class.bg-accent]="tool() === 'redact'"
+          [class.border-border]="tool() !== 'redact'"
+          [disabled]="!hasImage()"
+          data-testid="capture-tool-redact"
+          (click)="setTool('redact')"
+        >
+          <svg lucideSquare [size]="14"></svg>
+          Blur / Redact box
+        </button>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-surface-muted disabled:opacity-50"
+          [disabled]="annotationCount() === 0"
+          data-testid="capture-undo"
+          (click)="undo()"
+        >
+          <svg lucideUndo2 [size]="14"></svg>
+          Undo
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-surface-muted disabled:opacity-50"
+          [disabled]="annotationCount() === 0"
+          data-testid="capture-clear-annotations"
+          (click)="clearAnnotations()"
+        >
+          <svg lucideEraser [size]="14"></svg>
+          Clear annotations
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-surface-muted disabled:opacity-50"
+          [disabled]="!hasImage()"
+          data-testid="capture-reset"
+          (click)="resetImage()"
+        >
+          <svg lucideRotateCcw [size]="14"></svg>
+          Reset image
+        </button>
+      </div>
+    </div>
+
+    <div
+      class="flex min-h-72 items-center justify-center overflow-auto rounded-xl border border-border bg-surface-muted p-3"
+    >
+      <canvas
+        #captureCanvas
+        class="block max-w-full touch-none rounded-lg border border-border bg-background"
+        [class.hidden]="!hasImage()"
+        data-testid="capture-canvas"
+        (pointerdown)="onPointerDown($event)"
+        (pointermove)="onPointerMove($event)"
+        (pointerup)="onPointerUp($event)"
+        (pointercancel)="onPointerCancel()"
+      ></canvas>
+      @if (!hasImage()) {
+      <div class="flex flex-col items-center gap-2 py-10 text-center text-sm text-muted-foreground">
+        <svg lucideMonitorUp [size]="28"></svg>
+        <p class="font-medium">No image yet</p>
+        <p class="max-w-sm text-xs">
+          Click “Capture screen / tab”, open a local image, or paste an image from your clipboard.
+        </p>
+      </div>
+      }
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        class="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+        [disabled]="!hasImage() || busy()"
+        data-testid="capture-download"
+        (click)="downloadPng()"
+      >
+        <svg lucideDownload [size]="15"></svg>
+        Download PNG
+      </button>
+      <button
+        type="button"
+        class="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium transition-colors hover:bg-surface-muted disabled:opacity-60"
+        [disabled]="!hasImage() || busy()"
+        data-testid="capture-copy-image"
+        (click)="copyImage()"
+      >
+        <svg lucideClipboardCopy [size]="15"></svg>
+        Copy image to clipboard
+      </button>
+      <span class="text-xs text-muted-foreground">
+        Blur / Redact boxes are pixelated into the exported image; annotations stay local.
+      </span>
+    </div>
+  </section>
+</section>

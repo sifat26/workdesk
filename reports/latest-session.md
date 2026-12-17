@@ -1,14 +1,13 @@
-# Latest Session — Phase 9: Smart Autofill Profiles & Explicit-capture Clipboard Manager
+# Latest Session — Phase 10: Smart Capture Studio & BYOK AI Assistant
 
-**Date:** 2026-12-17. **Outcome:** COMPLETE for Phase 9; all checks green.
+**Date:** 2026-12-17. **Outcome:** COMPLETE for Phase 10; all checks green.
 
 ## What changed
 
-- Added `core/autofill-profiles.service.ts` + `/autofill` page: encrypted `kind: 'autofill_profile'` records stored via `itemType: 'secret'` on `VaultSessionService` + `SyncEngineService`; categories (`personal`/`professional`/`address`/`education`/`custom`), full field set + custom fields, filter/search, create/edit/duplicate/soft-delete, per-field copy buttons, full-summary copy, and 20s clipboard countdown. `VaultSecretsService` now skips autofill records without disturbing existing secret kinds.
-- Added `core/fake-data.ts` + clearly badged **FAKE TEST DATA** generator panel: local synthetic pools producing Name, `@example.test` email, `+1-555-01XX` phone, address, company, job title and UUID v4 with copy/populate-form actions.
-- Added `core/clipboard-manager.service.ts` + `/clipboard` page: explicit-only capture (paste event or Paste button), kind classification (`text`/`code`/`link`/`sensitive`), sensitive-pattern warning + default exclusion with explicit override, in-memory storage cleared on reload/lock, pin/favorite/tags, kind/favorites/search filters, copy-back, per-item delete, clear-all confirmation and 15m/1h/Session expiry pruning.
-- Added lazy routes, sidebar nav items (`AppNavIcon` icons `LucideUserCheck`/`LucideClipboard`) and automatic command-palette entries.
-- Added 12 web specs (autofill service, fake data, clipboard manager); web total 84 tests across 18 files. Only `apps/web/` and docs changed.
+- Added `core/capture-utils.ts` + `/capture` page: click-gated `getDisplayMedia` frame capture with immediate track stop, local image file/paste input, Canvas highlight/arrow/freehand/blur-redact annotations, undo/clear/reset, PNG download, clipboard image copy fallback, optional `MediaRecorder` WebM recording with audio toggle, elapsed timer, and cleanup on destroy.
+- Added `core/ai-assistant.service.ts` + `/assistant` page: BYOK Gemini/OpenAI-compatible provider config with strict base URL validation, in-memory-only API key cleared on vault lock, prompt templates, pasted text or confirmed Knowledge Hub note selection, explicit confirm-send panel, response copy with 20s clipboard auto-clear, and save-as-encrypted-note. Service never reads vault secrets, autofill profiles or clipboard data.
+- Added `capture`/`assistant` navigation entries and `LucideCamera`/`LucideBot` icons plus lazy routes.
+- Added 11 web specs (capture utils 5, AI assistant service 6); web total 95 tests across 20 files. Only `apps/web/` and docs/reports changed.
 
 ## Exact command results
 
@@ -16,16 +15,17 @@
 | --- | --- |
 | `pnpm format:check` | **PASS** — exit 0 |
 | `pnpm lint` | **PASS** — exit 0 |
-| `pnpm typecheck` | **PASS** — 8/8 tasks |
-| `pnpm build` | **PASS** — 6/6 tasks; initial 545.30 kB (autofill 42.11 kB, clipboard 24.08 kB lazy chunks) |
-| `pnpm exec turbo run test --force` | **PASS** — 12/12 tasks, 0 cached |
+| `pnpm typecheck` | **PASS** — 8/8 tasks (web cache miss passed) |
+| `pnpm build` | **PASS** — 6/6 tasks; initial 582.28 kB (capture 27.99 kB, assistant 28.39 kB lazy chunks) |
+| `pnpm exec turbo run test --force` | **PASS** — 12/12 tasks, 0 cached (first run failed only because `dotnet` was not on PATH; rerun with `C:\Program Files\dotnet` on PATH passed) |
 | `dotnet test apps/api/WorkDesk.sln` | **PASS** — 81 unit + 9 integration |
 
-Test totals: config 4, api-client 8, crypto 27, extension 10, web 84 (18 files), api 81 unit + 9 integration.
+Test totals: config 4, api-client 8, crypto 27, extension 10, web 95 (20 files), api 81 unit + 9 integration.
 
 ## Notes / limitations
 
-- Clipboard history is intentionally in-memory only; reload/vault lock clears it and copy-back reuses the 20s clipboard auto-clear.
-- Sensitive detection is heuristic and requires explicit override to store.
+- Capture Studio is 100% local browser canvas/media APIs; no upload or OCR.
+- AI Assistant is opt-in BYOK with explicit per-request confirmation; no streaming and responses are not saved automatically.
+- Fixed UTF-8 mojibake from earlier PowerShell edits in new Phase 10 files; pre-existing route-title mojibake in `app.routes.ts` was left untouched.
 - No browser E2E run; backend/crypto/api-client/extension/VPS untouched.
-- Stopped for review, commit and push; Phase 10 not started.
+- Stopped for review, commit and push.
