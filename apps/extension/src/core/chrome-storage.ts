@@ -1,4 +1,5 @@
 import type { StorageAreaLike } from './queue.js';
+import { isFreshTranslateSelection, TRANSLATE_SELECTION_KEY } from '../tabs-and-translate.js';
 
 export const SETTINGS_KEY = 'workdesk_settings';
 export const SESSION_TOKEN_KEY = 'workdesk_access_token';
@@ -64,6 +65,9 @@ export async function clearSessionToken(): Promise<void> {
 }
 
 export async function updateActionBadge(count: number): Promise<void> {
-  await chrome.action.setBadgeText({ text: count > 0 ? String(count) : '' });
+  const session = await chrome.storage.session.get(TRANSLATE_SELECTION_KEY);
+  const selection = session[TRANSLATE_SELECTION_KEY] as unknown;
+  const text = isFreshTranslateSelection(selection) ? 'T' : count > 0 ? String(count) : '';
+  await chrome.action.setBadgeText({ text });
   await chrome.action.setBadgeBackgroundColor({ color: '#4f46e5' });
 }

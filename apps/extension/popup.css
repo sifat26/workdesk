@@ -16,6 +16,73 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
+.tool-nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.tool-nav button {
+  padding: 7px 3px;
+  font-size: 11px;
+}
+
+.tool-nav button[aria-pressed='true'] {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+h3 {
+  margin: 2px 0;
+  font-size: 12px;
+}
+
+.warning {
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--danger);
+  border-radius: 7px;
+  color: var(--danger);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.preview-list {
+  padding-left: 18px;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+.tab-list {
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.tab-choice,
+.check-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 5px 0;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.tab-choice span {
+  min-width: 0;
+  white-space: pre-line;
+}
+.tab-choice input,
+.check-line input {
+  width: auto;
+  flex: 0 0 auto;
+}
+
 body {
   margin: 0;
   width: 380px;

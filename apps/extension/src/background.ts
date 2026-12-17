@@ -2,10 +2,12 @@ import { chromeLocalArea, updateActionBadge } from './core/chrome-storage.js';
 import { createLinkDraft, createNoteDraft, type CaptureDraft } from './core/payloads.js';
 import { PENDING_QUEUE_KEY, PendingQueueStore } from './core/queue.js';
 import { isSafeHttpUrl } from './core/validation.js';
+import { MAX_TRANSLATE_TEXT_LENGTH, TRANSLATE_SELECTION_KEY } from './tabs-and-translate.js';
 
 const MENU_SAVE_LINK = 'workdesk-save-link';
 const MENU_SAVE_SELECTION = 'workdesk-save-selection';
 const MENU_SAVE_PAGE = 'workdesk-save-page';
+const MENU_TRANSLATE_SELECTION = 'workdesk-translate-selection';
 
 function queueStore(): PendingQueueStore {
   return new PendingQueueStore(chromeLocalArea());
@@ -33,6 +35,11 @@ function registerContextMenus(): void {
       title: 'Save current page to WorkDesk',
       contexts: ['page'],
     });
+    chrome.contextMenus.create({
+      id: MENU_TRANSLATE_SELECTION,
+      title: 'Translate selection in WorkDesk',
+      contexts: ['selection'],
+    });
   });
 }
 
@@ -53,6 +60,15 @@ async function handleContextMenuClick(
   info: chrome.contextMenus.OnClickData,
   tab?: chrome.tabs.Tab,
 ): Promise<void> {
+  if (info.menuItemId === MENU_TRANSLATE_SELECTION) {
+    const text = (info.selectionText ?? '').trim().slice(0, MAX_TRANSLATE_TEXT_LENGTH);
+    if (text.length === 0) return;
+    await chrome.storage.session.set({
+      [TRANSLATE_SELECTION_KEY]: { text, capturedAt: Date.now() },
+    });
+    await syncBadge();
+    return;
+  }
   const now = new Date().toISOString();
   let draft: CaptureDraft | null = null;
 
@@ -112,16 +128,22 @@ chrome.runtime.onInstalled.addListener(() => {
   void syncBadge();
 });
 
+chrome.runtime.onStartup.addListener(() => {
+  registerContextMenus();
+  void syncBadge();
+});
+
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   void handleContextMenuClick(info, tab);
 });
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName !== 'local') return;
-  if (!(PENDING_QUEUE_KEY in changes)) return;
-  const newValue = changes[PENDING_QUEUE_KEY]?.newValue;
-  const count = Array.isArray(newValue) ? newValue.length : 0;
-  void updateActionBadge(count);
+  if (
+    (areaName === 'local' && PENDING_QUEUE_KEY in changes) ||
+    (areaName === 'session' && TRANSLATE_SELECTION_KEY in changes)
+  ) {
+    void syncBadge();
+  }
 });
 
 void syncBadge();

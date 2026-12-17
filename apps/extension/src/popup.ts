@@ -21,6 +21,7 @@ import {
 import { flushQueue, PendingQueueStore } from './core/queue.js';
 import { encryptDraftForVault, unlockVaultMasterKey } from './core/vault.js';
 import { isSafeHttpUrl, parseTagsInput } from './core/validation.js';
+import { PopupTools } from './popup-tools.js';
 
 type StatusTone = 'info' | 'error' | 'success';
 
@@ -48,6 +49,19 @@ const state: PopupState = {
   masterKey: null,
   activeTab: { title: '', url: '' },
 };
+
+let sessionVersion = 0;
+let popupClosed = false;
+const tools = new PopupTools(
+  () => ({
+    api: state.api,
+    token: state.token,
+    masterKey: state.masterKey,
+    userId: state.user?.userId ?? null,
+  }),
+  deliverDraft,
+  showStatus,
+);
 
 function byId<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
@@ -97,6 +111,8 @@ function describeDraft(draft: CaptureDraft): string {
 }
 
 function lockVault(): void {
+  sessionVersion += 1;
+  tools.clearSensitive();
   if (state.masterKey !== null) {
     zeroBytes(state.masterKey);
     state.masterKey = null;
@@ -232,6 +248,7 @@ async function handleSignIn(): Promise<void> {
 
 async function handleSignOut(): Promise<void> {
   const token = state.token;
+  lockVault();
   if (token !== null) {
     try {
       await state.api.logout(token);
@@ -261,9 +278,20 @@ async function handleUnlockVault(): Promise<void> {
     return;
   }
   setBusy('unlock-button', true);
+  const version = sessionVersion;
+  byId<HTMLInputElement>('vault-passphrase').value = '';
   try {
     const bootstrap = await state.api.getVaultBootstrap(token);
     const masterKey = await unlockVaultMasterKey(passphrase, bootstrap, user.userId);
+    if (
+      popupClosed ||
+      sessionVersion !== version ||
+      state.token !== token ||
+      state.user?.userId !== user.userId
+    ) {
+      zeroBytes(masterKey);
+      return;
+    }
     lockVault();
     state.masterKey = masterKey;
     render();
@@ -457,6 +485,16 @@ async function init(): Promise<void> {
   await loadActiveTab();
   await restoreSession();
   bindEvents();
+  tools.bind();
+  window.addEventListener(
+    'pagehide',
+    () => {
+      popupClosed = true;
+      lockVault();
+      byId<HTMLInputElement>('sign-in-password').value = '';
+    },
+    { once: true },
+  );
   render();
   await refreshQueue();
 }

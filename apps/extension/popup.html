@@ -22,7 +22,12 @@
         <label class="field">
           <span>API Base URL</span>
           <div class="row">
-            <input id="api-base-url" type="url" spellcheck="false" placeholder="http://127.0.0.1:3001" />
+            <input
+              id="api-base-url"
+              type="url"
+              spellcheck="false"
+              placeholder="http://127.0.0.1:3001"
+            />
             <button id="save-settings-button" type="submit" class="secondary">Save</button>
           </div>
         </label>
@@ -78,63 +83,199 @@
 
       <p id="capture-hint" class="hint boxed"></p>
 
-      <section class="card">
-        <h2>Save current tab</h2>
-        <p id="tab-preview" class="tab-preview"></p>
-        <label class="field">
-          <span>Notes (optional)</span>
-          <input id="link-notes" type="text" placeholder="Why is this useful?" />
+      <nav class="tool-nav" aria-label="Popup tools">
+        <button type="button" class="secondary" data-panel="capture" aria-pressed="true">
+          Capture
+        </button>
+        <button type="button" class="secondary" data-panel="autofill" aria-pressed="false">
+          Autofill
+        </button>
+        <button type="button" class="secondary" data-panel="tabs" aria-pressed="false">
+          Open tabs
+        </button>
+        <button type="button" class="secondary" data-panel="translate" aria-pressed="false">
+          Translate
+        </button>
+      </nav>
+
+      <section class="card" data-tool-panel="autofill" hidden>
+        <h2>Autofill &amp; Login Suggest</h2>
+        <p class="hint">
+          Saved logins and profiles are decrypted only in this popup while unlocked. Nothing fills
+          until you preview and confirm. Page scripts can read values you choose to fill.
+        </p>
+        <button id="scan-page" type="button" class="secondary">Scan active page</button>
+        <p id="scan-summary" class="hint">
+          Scan runs only on click. Unlock to load saved logins and profiles.
+        </p>
+        <label class="field"
+          ><span>Matching logins / saved profiles</span>
+          <select id="autofill-record">
+            <option value="">Scan a page to find suggestions</option>
+          </select>
         </label>
-        <label class="field">
-          <span>Tags</span>
-          <input id="link-tags" type="text" placeholder="reading, research" />
-        </label>
-        <button id="save-tab-button" type="button" class="primary" disabled>Save current tab</button>
+        <button id="fake-fill" type="button" class="secondary">
+          Fill Fake Test Data (Dev Mode)
+        </button>
+        <p id="fake-warning" class="warning" hidden>
+          <strong>FAKE TEST DATA</strong> - Synthetic values for development only. Never submit
+          these to production forms. Passwords are excluded.
+        </p>
+        <p id="downgrade-warning" class="warning" hidden>
+          <strong>HTTP downgrade:</strong> This login was saved for HTTPS. The current page uses
+          unencrypted HTTP. Filling can expose your credentials.
+        </p>
+        <h3>Field preview</h3>
+        <ul id="fill-preview" class="preview-list"></ul>
+        <button id="confirm-fill" type="button" class="primary" disabled>Confirm &amp; Fill</button>
+        <p class="hint">
+          Fills visible editable top-level fields only. It never submits the form. Scan again after
+          a page or form changes.
+        </p>
       </section>
 
-      <section class="card">
-        <h2>Capture note</h2>
-        <label class="field">
-          <span>Title</span>
-          <input id="note-title" type="text" placeholder="Quick note" />
-        </label>
-        <label class="field">
-          <span>Markdown / text</span>
-          <textarea id="note-text" rows="3" spellcheck="false"></textarea>
-        </label>
-        <label class="field">
-          <span>Tags</span>
-          <input id="note-tags" type="text" placeholder="ideas" />
-        </label>
-        <button id="capture-note-button" type="button" class="primary">Capture note</button>
+      <section class="card" data-tool-panel="tabs" hidden>
+        <h2>Save multiple open tabs</h2>
+        <p class="hint">
+          Open-tab access is requested only when loading this window's tabs. Choose which web tabs
+          to save.
+        </p>
+        <button id="load-tabs" type="button" class="secondary">Load open tabs</button>
+        <div id="open-tabs" class="tab-list"></div>
+        <label class="field"
+          ><span>Tags (optional)</span><input id="tabs-tags" placeholder="research, reading"
+        /></label>
+        <label class="field"
+          ><span>Collection label (optional, stored as a tag)</span><input id="tabs-collection"
+        /></label>
+        <p class="warning">
+          When locked or offline, selected URLs, titles and tags are queued as plaintext in
+          extension local storage until you unlock and flush. Unlocked online saves are encrypted
+          before upload.
+        </p>
+        <button id="save-tabs" type="button" class="primary" disabled>Save selected tabs</button>
       </section>
 
-      <section class="card">
-        <h2>Capture task</h2>
-        <label class="field">
-          <span>Title</span>
-          <input id="task-title" type="text" placeholder="Follow up on…" />
+      <section class="card" data-tool-panel="translate" hidden>
+        <h2>Translate selection</h2>
+        <p class="hint">
+          Right-click selected text or paste it here. Only this text goes to your chosen provider on
+          Translate. Vault data is never used. Provider keys stay in popup memory and clear on
+          lock/close.
+        </p>
+        <label class="field"
+          ><span>Selection / pasted text</span
+          ><textarea id="translate-input" rows="4" maxlength="20000" spellcheck="false"></textarea>
         </label>
-        <div class="grid-2">
-          <label class="field">
-            <span>Priority</span>
-            <select id="task-priority">
-              <option value="low">Low</option>
-              <option value="medium" selected>Medium</option>
-              <option value="high">High</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>Due date (optional)</span>
-            <input id="task-due-date" type="date" />
-          </label>
+        <label class="field"
+          ><span>Provider</span
+          ><select id="translate-provider">
+            <option value="gemini">Gemini</option>
+            <option value="openai-compatible">OpenAI-compatible</option>
+          </select></label
+        >
+        <label class="field"
+          ><span>Base URL (blank uses provider default)</span
+          ><input
+            id="translate-base"
+            type="url"
+            placeholder="https://generativelanguage.googleapis.com/v1beta"
+            spellcheck="false"
+        /></label>
+        <label class="field"
+          ><span>Model</span
+          ><input
+            id="translate-model"
+            placeholder="Enter your provider's model name"
+            spellcheck="false"
+        /></label>
+        <label class="field"
+          ><span>BYOK API key (memory only)</span
+          ><input id="translate-key" type="password" autocomplete="off" spellcheck="false"
+        /></label>
+        <label class="field"
+          ><span>Translate to</span><input id="translate-language" value="Bengali" maxlength="80"
+        /></label>
+        <label class="check-line"
+          ><input id="translate-preserve" type="checkbox" checked /> Preserve technical terms</label
+        >
+        <p class="hint">
+          Keeps terms such as Controller, Middleware and Dependency Injection unchanged. The chosen
+          provider receives your key for authorization and your input text. Chrome may request
+          access to that provider.
+        </p>
+        <div class="row">
+          <button id="translate-run" type="button" class="primary">Translate</button
+          ><button id="translate-clear" type="button" class="secondary">
+            Clear text &amp; key
+          </button>
         </div>
-        <label class="field">
-          <span>Notes</span>
-          <textarea id="task-notes" rows="2"></textarea>
+        <label class="field"
+          ><span>Translation</span><textarea id="translate-output" rows="5" readonly></textarea>
         </label>
-        <button id="capture-task-button" type="button" class="primary">Capture task</button>
       </section>
+
+      <div class="stack" data-tool-panel="capture">
+        <section class="card">
+          <h2>Save current tab</h2>
+          <p id="tab-preview" class="tab-preview"></p>
+          <label class="field">
+            <span>Notes (optional)</span>
+            <input id="link-notes" type="text" placeholder="Why is this useful?" />
+          </label>
+          <label class="field">
+            <span>Tags</span>
+            <input id="link-tags" type="text" placeholder="reading, research" />
+          </label>
+          <button id="save-tab-button" type="button" class="primary" disabled>
+            Save current tab
+          </button>
+        </section>
+
+        <section class="card">
+          <h2>Capture note</h2>
+          <label class="field">
+            <span>Title</span>
+            <input id="note-title" type="text" placeholder="Quick note" />
+          </label>
+          <label class="field">
+            <span>Markdown / text</span>
+            <textarea id="note-text" rows="3" spellcheck="false"></textarea>
+          </label>
+          <label class="field">
+            <span>Tags</span>
+            <input id="note-tags" type="text" placeholder="ideas" />
+          </label>
+          <button id="capture-note-button" type="button" class="primary">Capture note</button>
+        </section>
+
+        <section class="card">
+          <h2>Capture task</h2>
+          <label class="field">
+            <span>Title</span>
+            <input id="task-title" type="text" placeholder="Follow up on…" />
+          </label>
+          <div class="grid-2">
+            <label class="field">
+              <span>Priority</span>
+              <select id="task-priority">
+                <option value="low">Low</option>
+                <option value="medium" selected>Medium</option>
+                <option value="high">High</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Due date (optional)</span>
+              <input id="task-due-date" type="date" />
+            </label>
+          </div>
+          <label class="field">
+            <span>Notes</span>
+            <textarea id="task-notes" rows="2"></textarea>
+          </label>
+          <button id="capture-task-button" type="button" class="primary">Capture task</button>
+        </section>
+      </div>
 
       <section class="card">
         <div class="row between">
