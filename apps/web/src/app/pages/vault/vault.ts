@@ -2,6 +2,7 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { CryptoError, type EncryptedEnvelope, type EnvelopeContext } from '@workdesk/crypto';
 import {
   LucideCheck,
+  LucideCloud,
   LucideCopy,
   LucideFileText,
   LucideInfo,
@@ -12,7 +13,9 @@ import {
   LucideRotateCcw,
   LucideShieldCheck,
 } from '@lucide/angular';
+import { AuthService } from '../../core/auth.service';
 import { VaultCryptoService } from '../../core/vault-crypto.service';
+import { SyncedVault } from './synced-vault';
 
 const SANDBOX_CONTEXT: EnvelopeContext = Object.freeze({
   vaultId: 'local-sandbox',
@@ -35,7 +38,9 @@ function fieldValue(event: Event): string {
 @Component({
   selector: 'app-vault-page',
   imports: [
+    SyncedVault,
     LucideCheck,
+    LucideCloud,
     LucideCopy,
     LucideFileText,
     LucideInfo,
@@ -50,10 +55,18 @@ function fieldValue(event: Event): string {
 })
 export class VaultPage {
   private readonly crypto = inject(VaultCryptoService);
+  private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
 
   private salt: Uint8Array | null = null;
   private key: Uint8Array | null = null;
+  private copyResetTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly selectedMode = signal<'local' | 'synced' | null>(null);
+
+  protected readonly authStatus = this.auth.status;
+  protected readonly mode = computed<'local' | 'synced'>(
+    () => this.selectedMode() ?? (this.auth.status() === 'authenticated' ? 'synced' : 'local'),
+  );
 
   protected readonly kdf = this.crypto.interactiveKdf;
   protected readonly kdfMemMiB = this.crypto.interactiveKdf.memlimit / (1024 * 1024);
@@ -77,8 +90,13 @@ export class VaultPage {
 
   constructor() {
     this.destroyRef.onDestroy(() => {
+      this.clearCopyTimer();
       this.zeroSensitive();
     });
+  }
+
+  protected setMode(mode: 'local' | 'synced'): void {
+    this.selectedMode.set(mode);
   }
 
   protected onPassphraseInput(event: Event): void {
@@ -215,6 +233,7 @@ export class VaultPage {
     this.decryptedNote.set('');
     this.passphrase.set('');
     this.error.set(null);
+    this.clearCopyTimer();
     this.copied.set(false);
     this.notice.set('Sandbox locked. The ciphertext envelope remains available to inspect.');
   }
@@ -227,6 +246,7 @@ export class VaultPage {
     this.unlocked.set(false);
     this.error.set(null);
     this.notice.set(null);
+    this.clearCopyTimer();
     this.copied.set(false);
   }
 
@@ -238,11 +258,20 @@ export class VaultPage {
     try {
       await navigator.clipboard.writeText(text);
       this.copied.set(true);
-      globalThis.setTimeout(() => {
+      this.clearCopyTimer();
+      this.copyResetTimer = globalThis.setTimeout(() => {
         this.copied.set(false);
+        this.copyResetTimer = null;
       }, 2000);
     } catch {
       this.copied.set(false);
+    }
+  }
+
+  private clearCopyTimer(): void {
+    if (this.copyResetTimer !== null) {
+      globalThis.clearTimeout(this.copyResetTimer);
+      this.copyResetTimer = null;
     }
   }
 

@@ -62,7 +62,7 @@
             <svg lucideShieldCheck [size]="13" class="text-success"></svg>
             Local-first shell
           </span>
-          Client crypto wired · no cloud sync
+          Client crypto wired · local + encrypted sync
         </div>
       }
     </div>
@@ -104,6 +104,39 @@
       </button>
 
       <div class="ml-auto flex items-center gap-2">
+        @if (auth.user(); as currentUser) {
+          <span
+            class="hidden max-w-[12rem] items-center gap-2 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs text-muted-foreground sm:inline-flex"
+            data-testid="auth-user"
+          >
+            <svg lucideUser [size]="14"></svg>
+            <span class="truncate">{{ currentUser.email }}</span>
+          </span>
+          <button
+            type="button"
+            class="flex h-9 items-center gap-2 rounded-lg border border-border bg-surface px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
+            aria-label="Sign out"
+            title="Sign out"
+            data-testid="sign-out-button"
+            (click)="signOut()"
+          >
+            <svg lucideLogOut [size]="15"></svg>
+            <span class="hidden sm:inline">Sign out</span>
+          </button>
+        } @else if (auth.status() === 'loading') {
+          <span class="hidden text-xs text-muted-foreground sm:inline" data-testid="auth-loading">
+            Checking session…
+          </span>
+        } @else {
+          <a
+            routerLink="/auth"
+            class="flex h-9 items-center gap-2 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
+            data-testid="sign-in-link"
+          >
+            <svg lucideUser [size]="15"></svg>
+            Sign in
+          </a>
+        }
         <button
           type="button"
           class="flex size-9 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"

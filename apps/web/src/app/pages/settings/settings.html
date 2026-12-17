@@ -1,0 +1,191 @@
+<section class="mx-auto flex max-w-4xl flex-col gap-6">
+  <header class="flex flex-col gap-2">
+    <span
+      class="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted-foreground"
+    >
+      <svg lucideShieldCheck [size]="13" class="text-success"></svg>
+      Workspace settings
+    </span>
+    <h1 class="text-3xl font-semibold tracking-tight">Settings</h1>
+    <p class="max-w-2xl text-sm leading-6 text-muted-foreground">
+      Manage enrolled devices for your account. Each device has its own refresh token and can be
+      revoked independently.
+    </p>
+  </header>
+
+  @if (error()) {
+    <div
+      role="alert"
+      class="flex items-start gap-2 rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger"
+    >
+      <svg lucideInfo [size]="16" class="mt-0.5 shrink-0"></svg>
+      <span>{{ error() }}</span>
+    </div>
+  }
+
+  @if (status() === 'loading') {
+    <div
+      class="flex items-center gap-3 rounded-2xl border border-border bg-surface p-6 text-sm text-muted-foreground"
+    >
+      <svg lucideLoaderCircle [size]="18" class="animate-spin"></svg>
+      Checking your session…
+    </div>
+  } @else if (user(); as currentUser) {
+    <div class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-semibold">Signed in</h2>
+          <p class="text-sm text-muted-foreground">{{ currentUser.email }}</p>
+        </div>
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium transition-colors hover:bg-surface-muted"
+          data-testid="settings-sign-out"
+          (click)="signOut()"
+        >
+          <svg lucideLogOut [size]="14"></svg>
+          Sign out
+        </button>
+      </div>
+
+      <div class="border-t border-border pt-4">
+        <h2 class="text-base font-semibold">Enrolled devices</h2>
+        <p class="text-sm text-muted-foreground">
+          Revoking a device immediately invalidates its active refresh tokens.
+        </p>
+      </div>
+
+      <form
+        class="flex flex-col gap-2 sm:flex-row sm:items-end"
+        (submit)="$event.preventDefault(); enrollDevice()"
+      >
+        <label class="flex flex-1 flex-col gap-2 text-sm font-medium">
+          Enroll a new device
+          <input
+            type="text"
+            class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+            placeholder="e.g. Phone"
+            data-testid="settings-device-name"
+            [value]="deviceName()"
+            (input)="onDeviceNameInput($event)"
+          />
+        </label>
+        <button
+          type="submit"
+          class="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+          [disabled]="busy()"
+          data-testid="settings-enroll"
+        >
+          @if (busy()) {
+            <svg lucideLoaderCircle [size]="15" class="animate-spin"></svg>
+          } @else {
+            <svg lucidePlus [size]="15"></svg>
+          }
+          Enroll device
+        </button>
+      </form>
+
+      @if (loading()) {
+        <div class="flex items-center gap-2 py-4 text-sm text-muted-foreground">
+          <svg lucideLoaderCircle [size]="16" class="animate-spin"></svg>
+          Loading devices…
+        </div>
+      } @else if (devices().length === 0) {
+        <p
+          class="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground"
+        >
+          No devices enrolled yet.
+        </p>
+      } @else {
+        <ul class="flex flex-col gap-2">
+          @for (device of devices(); track device.id) {
+            <li
+              class="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-background px-4 py-3"
+              data-testid="device-row"
+            >
+              <span
+                class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-muted-foreground"
+              >
+                <svg lucideLaptop [size]="17"></svg>
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="flex flex-wrap items-center gap-2">
+                  <span class="truncate text-sm font-medium">{{ device.name }}</span>
+                  @if (device.revokedAt !== null) {
+                    <span
+                      class="rounded-full bg-danger/10 px-2 py-0.5 text-[11px] font-medium text-danger"
+                    >
+                      Revoked
+                    </span>
+                  } @else if (device.id === currentUser.deviceId) {
+                    <span
+                      class="rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-accent-foreground"
+                    >
+                      This device
+                    </span>
+                  }
+                </span>
+                <span class="mt-0.5 block font-mono text-[11px] text-muted-foreground">
+                  {{ device.id }}
+                </span>
+              </span>
+
+              @if (device.revokedAt === null) {
+                @if (confirmRevokeId() === device.id) {
+                  <span class="flex items-center gap-2">
+                    <button
+                      type="button"
+                      class="rounded-lg bg-danger px-3 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+                      [disabled]="busy()"
+                      data-testid="device-revoke-confirm"
+                      (click)="revokeDevice(device.id)"
+                    >
+                      Confirm revoke
+                    </button>
+                    <button
+                      type="button"
+                      class="rounded-lg border border-border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-surface-muted"
+                      data-testid="device-revoke-cancel"
+                      (click)="cancelRevoke()"
+                    >
+                      Cancel
+                    </button>
+                  </span>
+                } @else {
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-surface-muted"
+                    data-testid="device-revoke"
+                    (click)="askRevoke(device.id)"
+                  >
+                    <svg lucideTrash [size]="14"></svg>
+                    Revoke
+                  </button>
+                }
+              }
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  } @else {
+    <div
+      class="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-border bg-surface/60 px-8 py-16 text-center"
+    >
+      <span class="flex size-12 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+        <svg lucideShieldCheck [size]="24"></svg>
+      </span>
+      <h2 class="text-xl font-semibold">Sign in to manage devices</h2>
+      <p class="max-w-md text-sm leading-6 text-muted-foreground">
+        Device enrollment and revocation require an authenticated account. The local vault sandbox
+        remains available without signing in.
+      </p>
+      <a
+        routerLink="/auth"
+        class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+      >
+        Sign in
+      </a>
+    </div>
+  }
+</section>

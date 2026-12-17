@@ -1,32 +1,33 @@
-# Latest Session — Phase 4A: Auth, device enrollment, ciphertext vault & sync APIs
+# Latest Session — Phase 4B: Shared API client, Angular auth, vault bootstrap & offline sync
 
-**Date:** 2026-12-17. **Outcome:** COMPLETE for Phase 4A; all checks green.
+**Date:** 2026-12-17. **Outcome:** COMPLETE for Phase 4B; all checks green.
 
 ## What changed
 
-- Extended `WorkDesk.Core` entities (`User`, `Device`, new `RefreshToken`, `VaultItem`), exceptions (`UnauthorizedException`) and `IAccessTokenService`.
-- Updated EF Core configurations and generated migration `20261217023939_Phase4AAuthVaultSync` (identity users/devices columns + indexes, refresh tokens, vault items, restrictive FKs with `ON UPDATE RESTRICT`).
-- Added services: `AuthService` (register/login/refresh rotation/reuse detection/logout/me), `DeviceService`, `VaultBootstrapService`, `SyncService`, `JwtSettings` validation, DI registration; `IPasswordHasher<User>` uses ASP.NET Core `PasswordHasher<User>`.
-- Added API controllers and contracts for `/api/v1/auth`, `/api/v1/devices`, `/api/v1/vault`, `/api/v1/sync`; JWT bearer + authorization in `Program.cs`, `ApiResponse` envelopes for JWT challenge/forbidden/model validation, Development-only OpenAPI.
-- Added `appsettings.Development.json` dev-only JWT signing key; raised EF/Npgsql log filter to `Warning`.
-- Added `Microsoft.AspNetCore.Authentication.JwtBearer 10.0.16`, patched `Microsoft.Bcl.Cryptography 10.0.16`, EF InMemory test provider; unit tests (65) and integration tests (9).
-- Updated `docs/CURRENT_STATUS.md`, `reports/latest-session.md`, API README, and milestone report. `apps/web/` and `packages/crypto/` untouched.
+- Added `packages/api-client` (`@workdesk/api-client`): OpenAPI snapshot `openapi/v1.json`, generated `src/schema.d.ts`, strict ESM `WorkDeskApiClient` fetch wrapper with `ApiResponse<T>` unwrapping, typed `ApiError`, `credentials: 'include'` on all calls, typed auth/device/vault/sync helpers, `generate` script, and 8 `node:test` tests.
+- Added Angular `AuthService` (memory-only access token, refresh-cookie restore, single-flight 401 refresh-and-retry, logout), `/auth` page, topbar auth indicator, and `DevicesService` with `/settings` device list/enroll/revoke confirmation.
+- Added `VaultSessionService` (bootstrap wrapped master key upload of opaque material only, unlock round-trip, lock zeroing) and `SyncedVault` UI mode; kept local sandbox mode for signed-out users and cleared copy-button timer on destroy.
+- Added `LocalStoreService` (IndexedDB items/outbox/meta per user) and `SyncEngineService` (offline ciphertext outbox, batch push, conflict preservation + resolution, cursor pull, reactive signals).
+- Converted routes to lazy `loadComponent`, added `apps/web/proxy.conf.json` (`/api` -> `127.0.0.1:3001`) wired into `angular.json` serve; added web Vitest specs (27 total across 7 files).
+- Updated `eslint.config.mjs` to ignore generated `schema.d.ts`. `apps/api/` and `packages/crypto/` untouched.
 
 ## Exact command results
 
 | Command | Result |
 | --- | --- |
-| `dotnet build apps/api/WorkDesk.sln` | **PASS** — 0 warnings, 0 errors |
+| `pnpm format:check` | **PASS** — exit 0 |
+| `pnpm lint` | **PASS** — exit 0 |
+| `pnpm typecheck` | **PASS** — 7/7 tasks |
+| `pnpm build` | **PASS** — 5/5 tasks; initial 438.93 kB, lazy vault chunk 596.40 kB |
+| `pnpm exec turbo run test --force` | **PASS** — 10/10 tasks, 0 cached |
 | `dotnet test apps/api/WorkDesk.sln` | **PASS** — 65 unit + 9 integration |
-| `pnpm format:check` | **PASS** |
-| `pnpm lint` | **PASS** |
-| `pnpm typecheck` | **PASS** |
-| `pnpm build` | **PASS** |
-| `pnpm exec turbo run test --force` | **PASS** |
+
+Test totals: config 4, api-client 8, crypto 27, web 27 (7 files), api 65 unit + 9 integration.
 
 ## Notes / limitations
 
-- Integration tests run against EF Core InMemory; Npgsql migration generated but no live PostgreSQL integration run.
-- SyncSeq uses per-user max+1; concurrent push serialization is a hardening follow-up.
+- Vault key wrap uses existing `vault-root-wrap` envelope purpose because `@workdesk/crypto` defines no `vault-key-wrap` value and was not modified in this task.
+- Sync/cache tests use an in-memory store fake; no browser IndexedDB/Playwright E2E yet.
+- Local API dev startup currently needs `Jwt__RequireHttpsCookie=false` env override due Phase 4A boolean-case parsing; proxy targets API port 3001.
 - `dotnet` requires `C:\Program Files\dotnet` prepended to PATH on this machine.
-- Stopped before Phase 4B pending review, commit and push.
+- Stopped before Phase 5 pending review, commit and push.

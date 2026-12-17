@@ -1,20 +1,51 @@
 import type { Routes } from '@angular/router';
-import { NotFoundPage } from './pages/not-found/not-found';
-import { OverviewPage } from './pages/overview/overview';
-import { KnowledgePage } from './pages/placeholder/knowledge';
-import { LinksPage } from './pages/placeholder/links';
-import { SettingsPage } from './pages/placeholder/settings';
-import { TasksPage } from './pages/placeholder/tasks';
-import { ToolboxPage } from './pages/placeholder/toolbox';
-import { VaultPage } from './pages/vault/vault';
 
 export const routes: Routes = [
-  { path: '', component: OverviewPage, title: 'Overview · WorkDesk' },
-  { path: 'vault', component: VaultPage, title: 'Vault · WorkDesk' },
-  { path: 'knowledge', component: KnowledgePage, title: 'Knowledge Hub · WorkDesk' },
-  { path: 'links', component: LinksPage, title: 'Links · WorkDesk' },
-  { path: 'tasks', component: TasksPage, title: 'Tasks · WorkDesk' },
-  { path: 'toolbox', component: ToolboxPage, title: 'Dev Toolbox · WorkDesk' },
-  { path: 'settings', component: SettingsPage, title: 'Settings · WorkDesk' },
-  { path: '**', component: NotFoundPage, title: 'Not Found · WorkDesk' },
+  {
+    path: '',
+    loadComponent: () => import('./pages/overview/overview').then((module) => module.OverviewPage),
+    title: 'Overview · WorkDesk',
+  },
+  {
+    path: 'auth',
+    loadComponent: () => import('./pages/auth/auth').then((module) => module.AuthPage),
+    title: 'Account access · WorkDesk',
+  },
+  {
+    path: 'vault',
+    loadComponent: () => import('./pages/vault/vault').then((module) => module.VaultPage),
+    title: 'Vault · WorkDesk',
+  },
+  {
+    path: 'knowledge',
+    loadComponent: () =>
+      import('./pages/placeholder/knowledge').then((module) => module.KnowledgePage),
+    title: 'Knowledge Hub · WorkDesk',
+  },
+  {
+    path: 'links',
+    loadComponent: () => import('./pages/placeholder/links').then((module) => module.LinksPage),
+    title: 'Links · WorkDesk',
+  },
+  {
+    path: 'tasks',
+    loadComponent: () => import('./pages/placeholder/tasks').then((module) => module.TasksPage),
+    title: 'Tasks · WorkDesk',
+  },
+  {
+    path: 'toolbox',
+    loadComponent: () => import('./pages/placeholder/toolbox').then((module) => module.ToolboxPage),
+    title: 'Dev Toolbox · WorkDesk',
+  },
+  {
+    path: 'settings',
+    loadComponent: () => import('./pages/settings/settings').then((module) => module.SettingsPage),
+    title: 'Settings · WorkDesk',
+  },
+  {
+    path: '**',
+    loadComponent: () =>
+      import('./pages/not-found/not-found').then((module) => module.NotFoundPage),
+    title: 'Not Found · WorkDesk',
+  },
 ];

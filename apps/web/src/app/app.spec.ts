@@ -1,8 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { ApiError, type WorkDeskApiClient } from '@workdesk/api-client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from './app';
 import { routes } from './app.routes';
+import { API_CLIENT } from './core/api-client';
 import { NAV_ITEMS } from './core/navigation';
 import { ThemeService } from './core/theme.service';
 
@@ -12,7 +14,18 @@ describe('App shell', () => {
     document.documentElement.classList.add('dark');
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter(routes)],
+      providers: [
+        provideRouter(routes),
+        {
+          provide: API_CLIENT,
+          useValue: {
+            refresh: async () => {
+              throw new ApiError(401, 'unauthorized');
+            },
+            logout: async () => true,
+          } as unknown as WorkDeskApiClient,
+        },
+      ],
     }).compileComponents();
   });
 

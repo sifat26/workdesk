@@ -1,0 +1,126 @@
+import { Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { ApiError, type DeviceResponse } from '@workdesk/api-client';
+import {
+  LucideInfo,
+  LucideLaptop,
+  LucideLoaderCircle,
+  LucideLogOut,
+  LucidePlus,
+  LucideShieldCheck,
+  LucideTrash,
+} from '@lucide/angular';
+import { AuthService } from '../../core/auth.service';
+import { DevicesService } from '../../core/devices.service';
+
+function fieldValue(event: Event): string {
+  const target = event.target;
+  return target instanceof HTMLInputElement ? target.value : '';
+}
+
+@Component({
+  selector: 'app-settings-page',
+  imports: [
+    RouterLink,
+    LucideInfo,
+    LucideLaptop,
+    LucideLoaderCircle,
+    LucideLogOut,
+    LucidePlus,
+    LucideShieldCheck,
+    LucideTrash,
+  ],
+  templateUrl: './settings.html',
+})
+export class SettingsPage {
+  private readonly auth = inject(AuthService);
+  private readonly devicesService = inject(DevicesService);
+
+  protected readonly status = this.auth.status;
+  protected readonly user = this.auth.user;
+  protected readonly devices = signal<readonly DeviceResponse[]>([]);
+  protected readonly loading = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly deviceName = signal('');
+  protected readonly confirmRevokeId = signal<string | null>(null);
+
+  constructor() {
+    void this.auth.initialize().then(() => {
+      if (this.auth.user() !== null) void this.loadDevices();
+    });
+  }
+
+  protected onDeviceNameInput(event: Event): void {
+    this.deviceName.set(fieldValue(event));
+  }
+
+  protected async enrollDevice(): Promise<void> {
+    if (this.busy()) return;
+    const name = this.deviceName().trim();
+    if (name.length === 0) {
+      this.error.set('Enter a device name to enroll.');
+      return;
+    }
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await this.devicesService.enroll(name);
+      this.deviceName.set('');
+      await this.loadDevices();
+    } catch (error) {
+      this.error.set(this.describeError(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected askRevoke(deviceId: string): void {
+    this.confirmRevokeId.set(deviceId);
+  }
+
+  protected cancelRevoke(): void {
+    this.confirmRevokeId.set(null);
+  }
+
+  protected async revokeDevice(deviceId: string): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await this.devicesService.revoke(deviceId);
+      this.confirmRevokeId.set(null);
+      await this.loadDevices();
+    } catch (error) {
+      this.error.set(this.describeError(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async signOut(): Promise<void> {
+    await this.auth.logout();
+  }
+
+  private async loadDevices(): Promise<void> {
+    this.loading.set(true);
+    this.error.set(null);
+    try {
+      this.devices.set(await this.devicesService.list());
+    } catch (error) {
+      this.error.set(this.describeError(error));
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  private describeError(error: unknown): string {
+    if (error instanceof ApiError) {
+      if (error.status === 401) return 'Your session expired. Sign in again.';
+      if (error.status === 404) return 'That device was not found.';
+      if (error.status === 400) return 'Check the device details and try again.';
+      return 'The device request failed. Please try again.';
+    }
+    return 'Unable to reach the device service.';
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "@workdesk/api-client",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "generate": "openapi-typescript openapi/v1.json -o src/schema.d.ts && prettier --write src/schema.d.ts",
+    "build": "tsc --project tsconfig.json && node scripts/copy-schema.mjs",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "test:compile": "tsc --project tsconfig.test.json",
+    "test": "pnpm test:compile && node --test --test-timeout=30000 build/test/test/*.test.js"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "@workdesk/config": "workspace:*",
+    "openapi-typescript": "7.13.0",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3"
+  }
+}

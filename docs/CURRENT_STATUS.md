@@ -4,35 +4,36 @@
 
 ## Summary
 
-- **Stack (ADR-037):** ASP.NET Core **.NET 10 LTS** N-Tier API in `apps/api/`, Angular 22 web app in `apps/web/`, single Azure Student Pack VPS deployment planned for Phase 6.
+- **Stack (ADR-037):** ASP.NET Core **.NET 10 LTS** N-Tier API in `apps/api/`, Angular 22 web app in `apps/web/`, shared packages in `packages/`, single Azure Student Pack VPS deployment planned for Phase 6.
 - **Phase 1:** .NET backend foundation complete.
-- **Phase 2:** `packages/crypto` (`@workdesk/crypto`) libsodium Argon2id13 + XChaCha20-Poly1305-IETF core complete (27 tests).
-- **Phase 3:** Angular 22 standalone/signals/zoneless shell in `apps/web/` complete (13 tests).
-- **Phase 4A:** .NET authentication, device enrollment, ciphertext-only vault bootstrap and sync APIs complete (65 unit + 9 integration tests).
-- **Phase 4B:** not started.
+- **Phase 2:** `@workdesk/crypto` libsodium Argon2id13 + XChaCha20-Poly1305-IETF core complete (27 tests).
+- **Phase 3:** Angular 22 shell complete.
+- **Phase 4A:** .NET auth, devices, vault bootstrap and ciphertext sync APIs complete (65 unit + 9 integration tests).
+- **Phase 4B:** Shared OpenAPI client, Angular auth/devices/vault session, IndexedDB encrypted cache and offline sync engine complete (27 web tests, 8 api-client tests).
+- **Phase 5:** not started.
 
-## Phase 4A — Backend auth, devices, vault bootstrap, sync
+## Phase 4B — Web auth, vault bootstrap and offline sync
 
-- **Schema:** new migration `Phase4AAuthVaultSync` extends `identity.users` (`email` unique, `password_hash`, opaque `vault_kdf_salt`, `vault_kdf_params_json`, `encrypted_vault_key_json`), extends `identity.devices` (`name`, `last_seen_at`, `revoked_at`), adds `identity.refresh_tokens` and `vault.items`, preserving existing constraints and restrictive foreign keys.
-- **Auth:** `POST /api/v1/auth/register`, `/login`, `/refresh`, `/logout`, `GET /api/v1/auth/me`. ASP.NET Core `PasswordHasher<User>` for server passwords (separate from client vault passphrase); JWT bearer access tokens (15 min default) + rotating refresh token cookie `workdesk_refresh_token` (`HttpOnly`, `SameSite=Lax`, 14 days default). Refresh reuse detection revokes all active device tokens.
-- **Devices:** `GET /api/v1/devices`, `POST /api/v1/devices/enroll`, `DELETE /api/v1/devices/{id}` with ownership checks and cascading refresh-token revocation.
-- **Vault bootstrap:** `GET`/`PUT /api/v1/vault/bootstrap` store only opaque KDF metadata and client-wrapped vault key JSON; server never derives keys or inspects plaintext.
-- **Ciphertext sync:** `GET /api/v1/sync/changes?since=&limit=` (cursor pagination, limit clamped 1–200, tombstones included) and `POST /api/v1/sync/push` (batches up to 100, optimistic `expectedRevision` conflicts, monotonic per-user `SyncSeq`).
-- **Security/config:** `JwtSettings` validates issuer/audience/key/durations; missing or short signing keys fail startup; production defaults to secure cookies; JWT challenge/forbidden and model-binding errors return `ApiResponse` envelopes.
-- **EF/Npgsql logging:** raised from `LogLevel.None` to `LogLevel.Warning`; sensitive data logging remains disabled.
+- **`packages/api-client`:** strict ESM package with `openapi/v1.json` snapshot from the .NET API, generated `src/schema.d.ts` (`openapi-typescript 7.13.0`), `generate` script, typed `WorkDeskApiClient` fetch wrapper, `ApiResponse<T>` unwrapping, typed `ApiError`, `credentials: 'include'` on every request, and endpoint helpers for auth, devices, vault bootstrap and sync.
+- **Angular auth:** `AuthService` keeps `accessToken` in memory only, restores sessions through refresh cookie, handles single-flight refresh-once retry on 401, and supports register/login/logout; `/auth` page with Login/Register tabs and device name field; topbar signed-in email + sign out / sign in indicator.
+- **Devices:** `/settings` lists enrolled devices, enrolls new devices and revokes with inline confirmation when authenticated.
+- **Vault lifecycle:** `VaultSessionService` bootstraps a random 32-byte master key wrapped with Argon2id `KDF_INTERACTIVE` (uploads only opaque salt, KDF params and wrapped key), unlocks in memory, decrypts/encrypts `vault-record` envelopes via `VaultCryptoService`, and zeroes the key on lock/logout. Uses existing `vault-root-wrap` purpose because `@workdesk/crypto` has no `vault-key-wrap` value and was out of scope to change.
+- **Offline cache/sync:** `LocalStoreService` wraps IndexedDB (`items`, `outbox`, `meta` per user); `SyncEngineService` queues ciphertext mutations offline, pushes up to 100 per batch, applies results, preserves conflicts in a reactive signal with keep-server/overwrite-local actions, and pulls cursor deltas until `hasMore` is false.
+- **Vault UI:** `/vault` adds Local Sandbox / Synced Vault mode tabs; signed-out local sandbox remains unchanged; synced mode gates on vault unlock, decrypts items only in memory, and manages encrypted notes/secrets; copy-button timer cleared on destroy.
+- **Routing/proxy:** all routes use lazy `loadComponent` (libsodium stays in the lazy vault chunk); `apps/web/proxy.conf.json` proxies `/api` to `http://127.0.0.1:3001` in dev serve. Generated `schema.d.ts` is ignored by ESLint.
 
 ## Verification baseline
 
-- `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm exec turbo run test --force` — PASS.
-- `dotnet build apps/api/WorkDesk.sln` — PASS (0 warnings, 0 errors).
+- `pnpm format:check`, `pnpm lint`, `pnpm typecheck` (7/7), `pnpm build` (5/5), `pnpm exec turbo run test --force` (10/10, 0 cached) — PASS.
 - `dotnet test apps/api/WorkDesk.sln` — PASS (65 unit + 9 integration).
 
 ## Known limitations / follow-ups
 
-- Integration tests use EF Core InMemory provider; Npgsql migrations remain production path, but no live PostgreSQL run yet.
-- SyncSeq generation is per-user max+1; concurrent push races need DB-level serialization in Phase 4B/hardening.
-- No frontend auth/API client wiring yet; hosted CI still needs .NET + Angular updates.
+- Sync/cache tests use an in-memory fake store; no browser IndexedDB or Playwright E2E test yet.
+- Local API startup with Development `appsettings.Development.json` requires `Jwt__RequireHttpsCookie=false` (boolean casing issue in Phase 4A config parsing) unless that is fixed separately; proxy target is port 3001.
+- No conflict UI for pull-side dirty items; push conflicts are preserved and resolved explicitly.
 - `dotnet` is installed at `C:\Program Files\dotnet` but not on this machine's default `PATH`.
+- Hosted CI still needs updates for .NET/OpenAPI/Angular tooling.
 
 ## Roadmap state
 
@@ -40,6 +41,6 @@
 - [x] Phase 2 — Client-Side Encryption Core (`packages/crypto`)
 - [x] Phase 3 — Angular 22 Web App Shell & UI System (`apps/web`)
 - [x] Phase 4A — Backend Auth, Device Enrollment & Ciphertext Vault/Sync APIs
-- [ ] Phase 4B — Web Auth Integration & Sync Client
+- [x] Phase 4B — Shared API Client, Web Auth, Vault Bootstrap & Offline Sync
 - [ ] Phase 5 — Knowledge Hub, Links, Tasks, Dev Toolbox & Chrome MV3 Extension
 - [ ] Phase 6 — Single-VPS Production Hardening & Deployment

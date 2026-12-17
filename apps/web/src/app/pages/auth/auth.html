@@ -1,0 +1,163 @@
+<section class="mx-auto flex max-w-md flex-col gap-6">
+  @if (status() === 'loading') {
+    <div
+      class="flex items-center gap-3 rounded-2xl border border-border bg-surface p-6 text-sm text-muted-foreground"
+    >
+      <svg lucideLoaderCircle [size]="18" class="animate-spin"></svg>
+      Checking your session…
+    </div>
+  } @else if (user(); as currentUser) {
+    <div class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-6">
+      <span
+        class="flex size-11 items-center justify-center rounded-xl bg-success/15 text-success"
+      >
+        <svg lucideShieldCheck [size]="22"></svg>
+      </span>
+      <div>
+        <h1 class="text-2xl font-semibold tracking-tight">Signed in</h1>
+        <p class="mt-1 text-sm text-muted-foreground">
+          Connected as <span class="font-medium text-foreground">{{ currentUser.email }}</span>
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <a
+          routerLink="/vault"
+          class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+        >
+          Open synced vault
+          <svg lucideArrowRight [size]="15"></svg>
+        </a>
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium transition-colors hover:bg-surface-muted disabled:opacity-60"
+          [disabled]="busy()"
+          data-testid="auth-sign-out"
+          (click)="signOut()"
+        >
+          <svg lucideLogOut [size]="15"></svg>
+          Sign out
+        </button>
+      </div>
+    </div>
+  } @else {
+    <header class="flex flex-col gap-2">
+      <span
+        class="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted-foreground"
+      >
+        <svg lucideShieldCheck [size]="13" class="text-success"></svg>
+        Account auth is separate from your vault passphrase
+      </span>
+      <h1 class="text-3xl font-semibold tracking-tight">Account access</h1>
+      <p class="text-sm leading-6 text-muted-foreground">
+        Sign in to sync encrypted envelopes across your devices. Your vault data is encrypted
+        client-side before it ever reaches the API.
+      </p>
+    </header>
+
+    <div class="overflow-hidden rounded-2xl border border-border bg-surface">
+      <div class="grid grid-cols-2 border-b border-border text-sm font-medium" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          class="px-4 py-3 transition-colors"
+          [attr.aria-selected]="mode() === 'login'"
+          [class.bg-accent]="mode() === 'login'"
+          [class.text-accent-foreground]="mode() === 'login'"
+          [class.text-muted-foreground]="mode() !== 'login'"
+          data-testid="auth-mode-login"
+          (click)="setMode('login')"
+        >
+          Sign in
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="px-4 py-3 transition-colors"
+          [attr.aria-selected]="mode() === 'register'"
+          [class.bg-accent]="mode() === 'register'"
+          [class.text-accent-foreground]="mode() === 'register'"
+          [class.text-muted-foreground]="mode() !== 'register'"
+          data-testid="auth-mode-register"
+          (click)="setMode('register')"
+        >
+          Create account
+        </button>
+      </div>
+
+      <form class="flex flex-col gap-4 p-5" (submit)="$event.preventDefault(); submit()">
+        @if (error()) {
+          <div
+            role="alert"
+            class="rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger"
+            data-testid="auth-error"
+          >
+            {{ error() }}
+          </div>
+        }
+
+        <label class="flex flex-col gap-2 text-sm font-medium">
+          Email
+          <input
+            type="email"
+            autocomplete="email"
+            required
+            spellcheck="false"
+            class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+            placeholder="you@example.com"
+            data-testid="auth-email"
+            [value]="email()"
+            (input)="onEmailInput($event)"
+          />
+        </label>
+
+        <label class="flex flex-col gap-2 text-sm font-medium">
+          Account password
+          <input
+            type="password"
+            [attr.autocomplete]="mode() === 'register' ? 'new-password' : 'current-password'"
+            required
+            spellcheck="false"
+            class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+            placeholder="Account password"
+            data-testid="auth-password"
+            [value]="password()"
+            (input)="onPasswordInput($event)"
+          />
+          <span class="text-xs font-normal text-muted-foreground">
+            This is not your vault passphrase; vault encryption happens locally.
+          </span>
+        </label>
+
+        <label class="flex flex-col gap-2 text-sm font-medium">
+          Device name
+          <input
+            type="text"
+            autocomplete="off"
+            required
+            class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+            placeholder="e.g. Work laptop"
+            data-testid="auth-device-name"
+            [value]="deviceName()"
+            (input)="onDeviceNameInput($event)"
+          />
+        </label>
+
+        <button
+          type="submit"
+          class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+          [disabled]="busy()"
+          data-testid="auth-submit"
+        >
+          @if (busy()) {
+            <svg lucideLoaderCircle [size]="15" class="animate-spin"></svg>
+          } @else if (mode() === 'register') {
+            <svg lucideUser [size]="15"></svg>
+          } @else {
+            <svg lucideLock [size]="15"></svg>
+          }
+          {{ mode() === 'register' ? 'Create account' : 'Sign in' }}
+        </button>
+      </form>
+    </div>
+  }
+</section>
