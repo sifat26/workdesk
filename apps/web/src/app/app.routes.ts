@@ -17,6 +17,17 @@ export const routes: Routes = [
     title: 'Vault Â· WorkDesk',
   },
   {
+    path: 'autofill',
+    loadComponent: () => import('./pages/autofill/autofill').then((module) => module.AutofillPage),
+    title: 'Autofill · WorkDesk',
+  },
+  {
+    path: 'clipboard',
+    loadComponent: () =>
+      import('./pages/clipboard/clipboard').then((module) => module.ClipboardPage),
+    title: 'Clipboard · WorkDesk',
+  },
+  {
     path: 'knowledge',
     loadComponent: () =>
       import('./pages/knowledge/knowledge').then((module) => module.KnowledgePage),

@@ -1,5 +1,13 @@
 export type NavIconName =
-  'overview' | 'vault' | 'knowledge' | 'links' | 'tasks' | 'toolbox' | 'settings';
+  | 'overview'
+  | 'vault'
+  | 'autofill'
+  | 'clipboard'
+  | 'knowledge'
+  | 'links'
+  | 'tasks'
+  | 'toolbox'
+  | 'settings';
 
 export interface NavItem {
   readonly label: string;
@@ -20,6 +28,18 @@ export const NAV_ITEMS: readonly NavItem[] = [
     path: '/vault',
     description: 'Local encrypted vault sandbox and unlock gate',
     icon: 'vault',
+  },
+  {
+    label: 'Autofill',
+    path: '/autofill',
+    description: 'Encrypted smart autofill profiles and fake test data',
+    icon: 'autofill',
+  },
+  {
+    label: 'Clipboard',
+    path: '/clipboard',
+    description: 'Explicit-capture in-memory clipboard manager',
+    icon: 'clipboard',
   },
   {
     label: 'Knowledge Hub',

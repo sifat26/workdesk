@@ -1,0 +1,380 @@
+<section class="mx-auto flex max-w-6xl flex-col gap-6" data-testid="clipboard-page">
+  <header class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div class="flex flex-col gap-2">
+      <span
+        class="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted-foreground"
+      >
+        <svg lucideClipboard [size]="13" class="text-primary"></svg>
+        Explicit capture only · in-memory · clears on reload/lock
+      </span>
+      <h1 class="text-3xl font-semibold tracking-tight">Clipboard Manager</h1>
+      <p class="max-w-2xl text-sm leading-6 text-muted-foreground">
+        Capture text, code, links or sensitive values only when you paste into the box or click
+        Paste from clipboard. Nothing is monitored in the background.
+      </p>
+    </div>
+    <label class="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+      Expiry for new clips
+      <select
+        class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+        data-testid="clipboard-expiry"
+        (change)="onExpiryChange($event)"
+      >
+        <option value="15m" [selected]="expiry() === '15m'">15 minutes</option>
+        <option value="1h" [selected]="expiry() === '1h'">1 hour</option>
+        <option value="session" [selected]="expiry() === 'session'">Session</option>
+      </select>
+    </label>
+  </header>
+
+  <div
+    class="flex items-start gap-2 rounded-xl border border-border bg-surface-muted px-4 py-3 text-xs leading-5 text-muted-foreground"
+    data-testid="clipboard-privacy-banner"
+  >
+    <svg lucideShieldCheck [size]="16" class="mt-0.5 shrink-0 text-success"></svg>
+    <span>
+      Privacy-first: clips stay in memory only and never leave this browser. History clears on page
+      reload or vault lock. No clipboard polling and no background reads.
+    </span>
+  </div>
+
+  @if (clipboardLabel(); as copiedLabel) {
+    <div
+      role="status"
+      class="flex items-center gap-2 rounded-xl border border-border bg-surface px-4 py-2.5 text-xs text-muted-foreground"
+      data-testid="clipboard-clear-banner"
+    >
+      <svg lucideCheck [size]="14" class="text-success"></svg>
+      Copied {{ copiedLabel }} — clipboard clears in {{ clipboardCountdown() ?? 0 }}s (best effort).
+    </div>
+  }
+  @if (localError()) {
+    <div
+      role="alert"
+      class="flex items-start gap-2 rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger"
+    >
+      <svg lucideInfo [size]="16" class="mt-0.5 shrink-0"></svg>
+      <span>{{ localError() }}</span>
+    </div>
+  }
+  @if (notice()) {
+    <div
+      role="status"
+      class="flex items-start gap-2 rounded-xl border border-success/40 bg-success/10 px-4 py-3 text-sm text-success"
+    >
+      <svg lucideInfo [size]="16" class="mt-0.5 shrink-0"></svg>
+      <span>{{ notice() }}</span>
+    </div>
+  }
+
+  <section class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5">
+    <label class="flex flex-col gap-1.5 text-sm font-medium">
+      Capture box (paste with Ctrl+V or type then capture explicitly)
+      <textarea
+        rows="4"
+        spellcheck="false"
+        class="resize-y rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5"
+        placeholder="Paste here or type a clip…"
+        data-testid="clipboard-capture"
+        [value]="captureInput()"
+        (input)="onCaptureInput($event)"
+        (paste)="onCapturePaste($event)"
+      ></textarea>
+    </label>
+    <div class="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        class="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+        data-testid="clipboard-add"
+        (click)="addFromBox()"
+      >
+        <svg lucidePlus [size]="15"></svg>
+        Capture text
+      </button>
+      <button
+        type="button"
+        class="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium transition-colors hover:bg-surface-muted"
+        data-testid="clipboard-paste"
+        (click)="pasteFromClipboard()"
+      >
+        <svg lucideClipboardPaste [size]="15"></svg>
+        Paste from clipboard
+      </button>
+      <span class="text-xs text-muted-foreground">
+        Capture happens only when you paste or click a button.
+      </span>
+    </div>
+
+    @if (pendingSensitive(); as pending) {
+      <div
+        role="alert"
+        class="flex flex-col gap-3 rounded-xl border border-danger/50 bg-danger/10 p-4 text-sm"
+        data-testid="clipboard-sensitive-warning"
+      >
+        <div class="flex items-start gap-2 text-danger">
+          <svg lucideInfo [size]="16" class="mt-0.5 shrink-0"></svg>
+          <div>
+            <p class="font-medium">Sensitive content detected and excluded by default</p>
+            <p class="mt-1 text-xs text-muted-foreground">
+              The clip matches key, token, password or secret patterns. It was not added to history.
+              You can explicitly override to add it.
+            </p>
+            <p class="mt-2 max-h-16 overflow-auto font-mono text-[11px] break-all text-foreground">
+              {{ pending.slice(0, 180) }}{{ pending.length > 180 ? '…' : '' }}
+            </p>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button
+            type="button"
+            class="rounded-lg bg-danger px-3 py-2 text-xs font-medium text-white transition-opacity hover:opacity-90"
+            data-testid="clipboard-add-sensitive"
+            (click)="confirmSensitive()"
+          >
+            Add sensitive clip anyway
+          </button>
+          <button
+            type="button"
+            class="rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium transition-colors hover:bg-surface-muted"
+            data-testid="clipboard-dismiss-sensitive"
+            (click)="dismissSensitive()"
+          >
+            Dismiss
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+
+  <div class="flex flex-col gap-3">
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="flex flex-wrap gap-1.5" role="tablist" aria-label="Clipboard kind filters">
+        @for (filter of kindFilters; track filter.id) {
+          <button
+            type="button"
+            role="tab"
+            class="rounded-full border px-3 py-1.5 text-xs font-medium transition-colors"
+            [class.border-primary]="kindFilter() === filter.id"
+            [class.bg-accent]="kindFilter() === filter.id"
+            [class.border-border]="kindFilter() !== filter.id"
+            [class.text-muted-foreground]="kindFilter() !== filter.id"
+            [attr.data-testid]="'clipboard-filter-' + filter.id"
+            (click)="setKindFilter(filter.id)"
+          >
+            {{ filter.label }}
+          </button>
+        }
+      </div>
+      <button
+        type="button"
+        class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors"
+        [class.border-primary]="favoritesOnly()"
+        [class.bg-accent]="favoritesOnly()"
+        [class.border-border]="!favoritesOnly()"
+        data-testid="clipboard-favorites-filter"
+        (click)="toggleFavoritesOnly()"
+      >
+        @if (favoritesOnly()) {
+          <svg lucideStar [size]="13"></svg>
+        } @else {
+          <svg lucideStarOff [size]="13"></svg>
+        }
+        Favorites
+      </button>
+      <label class="relative flex min-w-[12rem] flex-1 items-center">
+        <span class="sr-only">Search clips</span>
+        <svg
+          lucideSearch
+          [size]="15"
+          class="pointer-events-none absolute left-3 text-muted-foreground"
+        ></svg>
+        <input
+          type="search"
+          class="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm text-foreground"
+          placeholder="Search clips or tags…"
+          data-testid="clipboard-search"
+          [value]="query()"
+          (input)="onQueryInput($event)"
+        />
+      </label>
+      <button
+        type="button"
+        class="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium transition-colors hover:bg-surface-muted"
+        data-testid="clipboard-clear-all"
+        (click)="askClearAll()"
+      >
+        <svg lucideEraser [size]="15"></svg>
+        Clear all
+      </button>
+    </div>
+
+    @if (filteredEntries().length === 0) {
+      <div
+        class="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-surface/60 px-6 py-12 text-center"
+      >
+        <span
+          class="flex size-11 items-center justify-center rounded-xl bg-surface-muted text-muted-foreground"
+        >
+          <svg lucideClipboard [size]="21"></svg>
+        </span>
+        <p class="text-sm font-medium">No clips captured yet</p>
+        <p class="max-w-sm text-sm text-muted-foreground">
+          Paste into the capture box or click Paste from clipboard to add a clip explicitly.
+        </p>
+      </div>
+    } @else {
+      <ul class="flex flex-col gap-3">
+        @for (entry of filteredEntries(); track entry.id) {
+          <li
+            class="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4"
+            data-testid="clipboard-entry"
+          >
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span
+                  class="rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+                  [class.bg-danger/15]="entry.kind === 'sensitive'"
+                  [class.text-danger]="entry.kind === 'sensitive'"
+                  [class.bg-accent]="entry.kind !== 'sensitive'"
+                  [class.text-accent-foreground]="entry.kind !== 'sensitive'"
+                >
+                  {{ kindLabel(entry.kind) }}
+                </span>
+                @if (entry.pinned) {
+                  <span class="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground">
+                    <svg lucidePin [size]="11"></svg>
+                    Pinned
+                  </span>
+                }
+                <span class="inline-flex items-center gap-1 text-[11px] text-muted-foreground" data-testid="clipboard-entry-expiry">
+                  <svg lucideClock [size]="12"></svg>
+                  {{ expiryLabel(entry) }}
+                </span>
+              </div>
+              <div class="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  class="flex size-8 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
+                  [attr.aria-label]="entry.pinned ? 'Unpin clip' : 'Pin clip'"
+                  (click)="togglePin(entry.id)"
+                >
+                  @if (entry.pinned) {
+                    <svg lucidePin [size]="14"></svg>
+                  } @else {
+                    <svg lucidePinOff [size]="14"></svg>
+                  }
+                </button>
+                <button
+                  type="button"
+                  class="flex size-8 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:bg-surface-muted hover:text-primary"
+                  [attr.aria-label]="entry.favorite ? 'Remove favorite' : 'Mark favorite'"
+                  (click)="toggleFavorite(entry.id)"
+                >
+                  @if (entry.favorite) {
+                    <svg lucideStar [size]="14" class="fill-current text-primary"></svg>
+                  } @else {
+                    <svg lucideStarOff [size]="14"></svg>
+                  }
+                </button>
+                <button
+                  type="button"
+                  class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-[11px] font-medium transition-colors hover:bg-surface-muted"
+                  (click)="copyEntry(entry)"
+                >
+                  <svg lucideCopy [size]="13"></svg>
+                  Copy
+                </button>
+                <button
+                  type="button"
+                  class="flex size-8 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:bg-surface-muted hover:text-danger"
+                  aria-label="Delete clip"
+                  (click)="removeEntry(entry.id)"
+                >
+                  <svg lucideTrash [size]="14"></svg>
+                </button>
+              </div>
+            </div>
+
+            <pre class="max-h-56 overflow-auto rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5 whitespace-pre-wrap break-all">{{ entry.text }}</pre>
+
+            <div class="flex flex-wrap items-center gap-2">
+              @for (tag of entry.tags; track tag) {
+                <span
+                  class="inline-flex items-center gap-1 rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
+                >
+                  <svg lucideTag [size]="10"></svg>
+                  {{ tag }}
+                  <button
+                    type="button"
+                    class="text-muted-foreground hover:text-danger"
+                    [attr.aria-label]="'Remove tag ' + tag"
+                    (click)="removeTag(entry.id, tag)"
+                  >
+                    <svg lucideX [size]="10"></svg>
+                  </button>
+                </span>
+              }
+              <div class="flex items-center gap-1.5">
+                <input
+                  type="text"
+                  class="h-7 w-28 rounded-md border border-border bg-background px-2 text-[11px]"
+                  placeholder="Add tag"
+                  [value]="tagValue(entry.id)"
+                  (input)="onTagDraftInput(entry.id, $event)"
+                  (keydown.enter)="$event.preventDefault(); addTag(entry)"
+                />
+                <button
+                  type="button"
+                  class="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-[11px] font-medium transition-colors hover:bg-surface-muted"
+                  (click)="addTag(entry)"
+                >
+                  <svg lucidePlus [size]="11"></svg>
+                  Tag
+                </button>
+              </div>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  @if (confirmClear()) {
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      role="presentation"
+      (click)="cancelClearAll()"
+    >
+      <div
+        class="w-full max-w-sm rounded-2xl border border-border bg-surface p-5 shadow-2xl"
+        role="alertdialog"
+        aria-modal="true"
+        aria-label="Clear all clips"
+        (click)="$event.stopPropagation()"
+      >
+        <h2 class="text-base font-semibold">Clear all clipboard history?</h2>
+        <p class="mt-1 text-sm text-muted-foreground">
+          This removes every in-memory clip immediately. Clipboard history cannot be recovered.
+        </p>
+        <div class="mt-4 flex flex-wrap gap-2">
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 rounded-lg bg-danger px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90"
+            data-testid="clipboard-clear-confirm"
+            (click)="clearAll()"
+          >
+            <svg lucideEraser [size]="14"></svg>
+            Clear all clips
+          </button>
+          <button
+            type="button"
+            class="rounded-lg border border-border px-4 py-2 text-sm font-medium transition-colors hover:bg-surface-muted"
+            (click)="cancelClearAll()"
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</section>

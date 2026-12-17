@@ -5,17 +5,18 @@
 ## Summary
 
 - **Stack (ADR-037):** ASP.NET Core **.NET 10 LTS** API (`apps/api`), Angular 22 web app (`apps/web`), Chrome MV3 extension (`apps/extension`), shared packages (`packages/`), single-VPS deployment bundle (`infrastructure/vps`).
-- **Phases 1–7:** complete — backend auth/vault/sync APIs, shared OpenAPI client, client crypto, Angular shell, encrypted modules, Chrome extension, MVP hardening/VPS deployment, upgraded Secure Vault + encrypted export/restore.
-- **Phase 8 (V2.2 modules upgrade):** complete inside `apps/web/`.
-- **Phase 9:** not started.
+- **Phases 1–8:** complete — backend auth/vault/sync APIs, shared OpenAPI client, client crypto, Angular shell, encrypted modules, Chrome extension, VPS hardening/deploy bundle, Secure Vault upgrade/export-restore, and V2.2 module upgrades.
+- **Phase 9 (V2.3):** Smart Autofill Profiles + explicit-capture Clipboard Manager complete inside `apps/web/`.
+- **Phase 10:** not started.
 
-## Phase 8 — Modules upgrade
+## Phase 9 — Smart Autofill & Privacy-first Clipboard Manager
 
-- **Developer Toolbox (`/toolbox`):** now 10 local zero-network tools — JSON, Base64/Base64URL, JWT decoder, UUID v4, SHA-256, plus **URL Encode/Decode + query-parameter table**, **Regex Tester** (g/i/m/s flags, highlighted matches, capture groups, invalid-pattern guard), **Unix Timestamp Converter** (seconds/ms/auto ↔ ISO UTC + local + Now button), **Color Converter** (HEX/RGB/HSL, live swatch, WCAG contrast ratio with AA/AAA checks), and **SQL Formatter** (pure-TS uppercase clauses and indentation for SELECT/FROM/WHERE/JOIN/GROUP BY/ORDER BY/LIMIT/INSERT/UPDATE/DELETE), all with copy buttons and inline errors.
-- **Tasks & Reminders (`/tasks`):** backward-compatible task payload extensions — `subtasks` (inline add/toggle/delete + done/total progress), `recurrence` (`daily`/`weekly`/`monthly`, automatically creating the next occurrence with rolled-forward due date and undone subtasks when marked done), and `project` (optional label + filter). Added explicit-click browser reminder toggle (requests `Notification.requestPermission()` only on click; notifies due-today tasks when granted). Legacy tasks missing new fields default cleanly.
-- **Link Manager (`/links`):** encrypted-at-rest import/export — JSON (`workdesk-links.json`) and Netscape HTML bookmark exports with strict escaping; import parses JSON/HTML, rejects non-`http(s)` URLs (`javascript:`/`data:` etc.), deduplicates existing/in-batch URLs, and saves new links via `VaultItemsService.createLink()`.
-- **Knowledge Hub (`/knowledge`):** Download `.md` with safe filename sanitization, tag filter chips with counts and clear action, Duplicate note, word/character count footer, and read-only Markdown preview/code-block styling via sanitized preview (DOMPurify retained; no unsafe innerHTML).
-- **Tooling:** Angular CLI disk cache disabled in `apps/web/angular.json`; added 15 web tests (web total 72 across 15 files).
+- **Routes/navigation:** added lazy routes `/autofill` and `/clipboard`, sidebar nav items and automatic `Ctrl+K` command-palette entries via `NAV_ITEMS`/`AppNavIcon`.
+- **Autofill Profiles Service (`core/autofill-profiles.service.ts`):** typed encrypted profiles stored through `VaultSessionService` + `SyncEngineService` as `itemType: 'secret'` with `kind: 'autofill_profile'` (zero backend migration), fields for label/category/fullName/email/phone/address/city/postal/country/dateOfBirth/company/jobTitle/website/skills/notes/customFields, categories `personal`/`professional`/`address`/`education`/`custom`, category+text filtering, create/edit/duplicate/soft-delete; `VaultSecretsService` skips autofill-profile records while keeping existing secret kinds intact.
+- **Fake Test-Data Generator (`core/fake-data.ts` + panel):** clearly badged `FAKE TEST DATA` / "Synthetic / Fake Test Data — Not Real"; local placeholder pools generate Name, `@example.test` email, `+1-555-01XX` phone, street address, city/postal/country, company, job title, website, date of birth and UUID v4 with copy buttons and "Populate form".
+- **Autofill UI (`/autofill`):** auth/locked gate linked to `/auth`/`/vault`; one-click copy for every populated field plus formatted full summary with 20s clipboard auto-clear countdown; search/category chips; create/edit form with custom fields; duplicate/delete confirmation.
+- **Clipboard Manager (`core/clipboard-manager.service.ts` + `/clipboard`):** explicit-capture only (paste event in capture box or "Paste from clipboard" button — no background reads/polling); auto-classifies `text`/`code`/`link` (`http(s)` only)/`sensitive` (key/token/JWT/password/private-key heuristics with warning and default exclusion plus explicit override); in-memory-only storage cleared on reload/vault lock; pin, favorite, tags, search/kind/favorites filters, copy-back, per-item delete, clear-all confirmation, and configurable expiry (15 min / 1 hour / Session) with pruning.
+- **Tests:** added autofill service, fake-data generator and clipboard manager specs; web total 84 tests across 18 files.
 
 ## Verification baseline
 
@@ -24,10 +25,9 @@
 
 ## Known limitations / follow-ups
 
-- Browser reminders require an explicit permission click and only notify for tasks due today while the app page is open.
-- Markdown code styling is CSS-only for read-only previews (no tokenizer/syntax highlighter library).
-- Link HTML import targets Netscape `<A>`/`<DD>` bookmarks; malformed files are rejected or entries skipped with a summary.
-- No browser IndexedDB/Playwright E2E or live extension run yet; `dotnet` requires `C:\Program Files\dotnet` on PATH.
+- Clipboard Manager is in-memory only by design (no persistence); copying a clip reuses the vault session 20-second clipboard auto-clear.
+- Sensitive detection is pattern-based; sensitive clips require explicit per-clip override.
+- No browser E2E or live Chrome extension run yet; `dotnet` requires `C:\Program Files\dotnet` on PATH.
 
 ## Roadmap state
 
@@ -41,4 +41,5 @@
 - [x] Phase 6 — Single-VPS Production Hardening & Deployment
 - [x] Phase 7 — Secure Vault Upgrade & Encrypted Export/Restore
 - [x] Phase 8 — Modules Upgrade (Toolbox, Tasks, Links, Knowledge)
-- [ ] Phase 9 — not started
+- [x] Phase 9 — Smart Autofill Profiles & Explicit-capture Clipboard Manager
+- [ ] Phase 10 — not started

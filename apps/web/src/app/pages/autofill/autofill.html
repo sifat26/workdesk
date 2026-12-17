@@ -1,0 +1,692 @@
+<section class="mx-auto flex max-w-6xl flex-col gap-6" data-testid="autofill-page">
+  <header class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div class="flex flex-col gap-2">
+      <span
+        class="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted-foreground"
+      >
+        <svg lucideUserCheck [size]="13" class="text-primary"></svg>
+        Encrypted autofill profiles · secret kind autofill_profile
+      </span>
+      <h1 class="text-3xl font-semibold tracking-tight">Autofill</h1>
+      <p class="max-w-2xl text-sm leading-6 text-muted-foreground">
+        Store smart autofill profiles as client-encrypted envelopes and copy individual fields on
+        demand. Profiles sync through the existing secret pipeline with zero backend changes.
+      </p>
+    </div>
+    @if (profilesService.canRead()) {
+      <div class="flex flex-wrap items-center gap-2">
+        <span
+          class="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-muted px-2.5 py-1 text-xs font-medium text-muted-foreground"
+          data-testid="autofill-pending"
+        >
+          <svg lucideCloudOff [size]="13"></svg>
+          Pending: {{ pendingCount() }}
+        </span>
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+          [disabled]="syncing()"
+          data-testid="autofill-sync"
+          (click)="syncNow()"
+        >
+          @if (syncing()) {
+            <svg lucideLoaderCircle [size]="15" class="animate-spin"></svg>
+          } @else {
+            <svg lucideRefreshCw [size]="15"></svg>
+          }
+          Sync now
+        </button>
+      </div>
+    }
+  </header>
+
+  @if (error()) {
+    <div
+      role="alert"
+      class="flex items-start gap-2 rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger"
+    >
+      <svg lucideInfo [size]="16" class="mt-0.5 shrink-0"></svg>
+      <span>{{ error() }}</span>
+    </div>
+  }
+  @if (notice()) {
+    <div
+      role="status"
+      class="flex items-start gap-2 rounded-xl border border-success/40 bg-success/10 px-4 py-3 text-sm text-success"
+    >
+      <svg lucideInfo [size]="16" class="mt-0.5 shrink-0"></svg>
+      <span>{{ notice() }}</span>
+    </div>
+  }
+  @if (clipboardLabel(); as copiedLabel) {
+    <div
+      role="status"
+      class="flex items-center gap-2 rounded-xl border border-border bg-surface-muted px-4 py-2.5 text-xs text-muted-foreground"
+      data-testid="autofill-clipboard-banner"
+    >
+      <svg lucideCheck [size]="14" class="text-success"></svg>
+      Copied {{ copiedLabel }} — clipboard clears in {{ clipboardCountdown() ?? 0 }}s (best effort).
+    </div>
+  }
+
+  @if (auth.status() === 'loading') {
+    <div
+      class="flex items-center gap-3 rounded-2xl border border-border bg-surface p-6 text-sm text-muted-foreground"
+    >
+      <svg lucideLoaderCircle [size]="18" class="animate-spin"></svg>
+      Checking your session…
+    </div>
+  } @else if (auth.status() !== 'authenticated') {
+    <div
+      class="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-border bg-surface/60 px-8 py-14 text-center"
+    >
+      <span class="flex size-12 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+        <svg lucideLock [size]="24"></svg>
+      </span>
+      <h2 class="text-xl font-semibold">Sign in to use Autofill profiles</h2>
+      <p class="max-w-md text-sm leading-6 text-muted-foreground">
+        Autofill profiles are stored as encrypted envelopes in your synced vault. The Fake Test-Data
+        Generator is available after unlocking the synced vault.
+      </p>
+      <a
+        routerLink="/auth"
+        class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+      >
+        Sign in
+      </a>
+    </div>
+  } @else if (!vaultSession.unlocked()) {
+    <div
+      class="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-border bg-surface/60 px-8 py-14 text-center"
+    >
+      <span class="flex size-12 items-center justify-center rounded-xl bg-surface-muted text-muted-foreground">
+        <svg lucideLockOpen [size]="24"></svg>
+      </span>
+      <h2 class="text-xl font-semibold">Unlock your vault to view autofill profiles</h2>
+      <p class="max-w-md text-sm leading-6 text-muted-foreground">
+        Your vault master key is required to decrypt and save autofill profiles.
+      </p>
+      <a
+        routerLink="/vault"
+        class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+      >
+        Open vault
+      </a>
+    </div>
+  } @else {
+    <section
+      class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5"
+      data-testid="fake-data-panel"
+    >
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <span
+            class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground"
+          >
+            <svg lucideDices [size]="20"></svg>
+          </span>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-base font-semibold">Fake Test-Data Generator</h2>
+              <span
+                class="rounded-full bg-danger/15 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-danger"
+                data-testid="fake-data-badge"
+              >
+                {{ fakeDataLabel }}
+              </span>
+            </div>
+            <p class="mt-1 text-xs leading-5 text-muted-foreground">
+              Synthetic / Fake Test Data — Not Real. Values come from local placeholder pools
+              (<span class="font-mono">@example.test</span>, <span class="font-mono">+1-555-...</span>)
+              and are never real people's data.
+            </p>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium transition-colors hover:bg-surface-muted"
+            data-testid="fake-data-generate"
+            (click)="generateFake()"
+          >
+            <svg lucideDices [size]="15"></svg>
+            Generate fake data
+          </button>
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+            data-testid="fake-data-populate"
+            (click)="populateFromFake()"
+          >
+            <svg lucideUserCheck [size]="15"></svg>
+            Populate form
+          </button>
+        </div>
+      </div>
+
+      @if (fakeData(); as fake) {
+        <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" data-testid="fake-data-values">
+          <div class="flex items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2">
+            <span class="min-w-0">
+              <span class="block text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Name</span>
+              <span class="block truncate text-xs">{{ fake.fullName }}</span>
+            </span>
+            <button type="button" class="shrink-0 text-muted-foreground hover:text-foreground" aria-label="Copy fake name" (click)="copyValue(fake.fullName, 'fake name')">
+              <svg lucideCopy [size]="14"></svg>
+            </button>
+          </div>
+          <div class="flex items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2">
+            <span class="min-w-0">
+              <span class="block text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Email</span>
+              <span class="block truncate font-mono text-xs">{{ fake.email }}</span>
+            </span>
+            <button type="button" class="shrink-0 text-muted-foreground hover:text-foreground" aria-label="Copy fake email" (click)="copyValue(fake.email, 'fake email')">
+              <svg lucideCopy [size]="14"></svg>
+            </button>
+          </div>
+          <div class="flex items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2">
+            <span class="min-w-0">
+              <span class="block text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Phone</span>
+              <span class="block truncate font-mono text-xs">{{ fake.phone }}</span>
+            </span>
+            <button type="button" class="shrink-0 text-muted-foreground hover:text-foreground" aria-label="Copy fake phone" (click)="copyValue(fake.phone, 'fake phone')">
+              <svg lucideCopy [size]="14"></svg>
+            </button>
+          </div>
+          <div class="flex items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2">
+            <span class="min-w-0">
+              <span class="block text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Street address</span>
+              <span class="block truncate text-xs">{{ fake.addressLine }}</span>
+            </span>
+            <button type="button" class="shrink-0 text-muted-foreground hover:text-foreground" aria-label="Copy fake address" (click)="copyValue(fake.addressLine, 'fake address')">
+              <svg lucideCopy [size]="14"></svg>
+            </button>
+          </div>
+          <div class="flex items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2">
+            <span class="min-w-0">
+              <span class="block text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Company</span>
+              <span class="block truncate text-xs">{{ fake.company }}</span>
+            </span>
+            <button type="button" class="shrink-0 text-muted-foreground hover:text-foreground" aria-label="Copy fake company" (click)="copyValue(fake.company, 'fake company')">
+              <svg lucideCopy [size]="14"></svg>
+            </button>
+          </div>
+          <div class="flex items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2">
+            <span class="min-w-0">
+              <span class="block text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Job title</span>
+              <span class="block truncate text-xs">{{ fake.jobTitle }}</span>
+            </span>
+            <button type="button" class="shrink-0 text-muted-foreground hover:text-foreground" aria-label="Copy fake job title" (click)="copyValue(fake.jobTitle, 'fake job title')">
+              <svg lucideCopy [size]="14"></svg>
+            </button>
+          </div>
+          <div class="flex items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2">
+            <span class="min-w-0">
+              <span class="block text-[10px] font-medium uppercase tracking-wide text-muted-foreground">UUID</span>
+              <span class="block truncate font-mono text-xs">{{ fake.uuid }}</span>
+            </span>
+            <button type="button" class="shrink-0 text-muted-foreground hover:text-foreground" aria-label="Copy fake UUID" (click)="copyValue(fake.uuid, 'fake uuid')">
+              <svg lucideCopy [size]="14"></svg>
+            </button>
+          </div>
+        </div>
+      }
+    </section>
+
+    @if (unreadable().length > 0) {
+      <div
+        class="flex flex-wrap items-center gap-2 rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-xs text-danger"
+        role="status"
+      >
+        <svg lucideShieldCheck [size]="15"></svg>
+        {{ unreadable().length }} autofill profile item(s) could not be decrypted or validated.
+      </div>
+    }
+
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <label class="relative flex min-w-0 flex-1 items-center">
+        <span class="sr-only">Search autofill profiles</span>
+        <svg
+          lucideSearch
+          [size]="15"
+          class="pointer-events-none absolute left-3 text-muted-foreground"
+        ></svg>
+        <input
+          type="search"
+          class="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm text-foreground"
+          placeholder="Search profiles, emails, companies, skills…"
+          data-testid="autofill-search"
+          [value]="query()"
+          (input)="onQueryInput($event)"
+        />
+      </label>
+      <div class="flex flex-wrap gap-1.5" role="tablist" aria-label="Autofill categories">
+        @for (category of categoryOptions; track category) {
+          <button
+            type="button"
+            role="tab"
+            class="rounded-full border px-3 py-1.5 text-xs font-medium transition-colors"
+            [class.border-primary]="categoryFilter() === category"
+            [class.bg-accent]="categoryFilter() === category"
+            [class.border-border]="categoryFilter() !== category"
+            [class.text-muted-foreground]="categoryFilter() !== category"
+            [attr.data-testid]="'autofill-filter-' + category"
+            (click)="setCategoryFilter(category)"
+          >
+            {{ categoryLabel(category) }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,390px)_minmax(0,1fr)]">
+      <form
+        class="flex h-fit flex-col gap-4 rounded-2xl border border-border bg-surface p-5"
+        (submit)="$event.preventDefault(); saveProfile()"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base font-semibold">
+            {{ editingId() === null ? 'New autofill profile' : 'Edit autofill profile' }}
+          </h2>
+          @if (editingId() !== null) {
+            <button
+              type="button"
+              class="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+              (click)="cancelEdit()"
+            >
+              <svg lucideX [size]="13"></svg>
+              New
+            </button>
+          }
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <label class="flex flex-col gap-1.5 text-sm font-medium">
+            Category
+            <select
+              class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              data-testid="autofill-category"
+              (change)="onDraftCategoryChange($event)"
+            >
+              @for (category of categories; track category) {
+                <option [value]="category" [selected]="draftCategory() === category">
+                  {{ categoryLabel(category) }}
+                </option>
+              }
+            </select>
+          </label>
+          <label class="flex flex-col gap-1.5 text-sm font-medium">
+            Label
+            <input
+              type="text"
+              class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              placeholder="Work profile"
+              data-testid="autofill-label"
+              [value]="field('label')"
+              (input)="onFieldInput('label', $event)"
+            />
+          </label>
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label class="flex flex-col gap-1.5 text-sm font-medium">
+            Full name
+            <input
+              type="text"
+              class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              data-testid="autofill-fullName"
+              [value]="field('fullName')"
+              (input)="onFieldInput('fullName', $event)"
+            />
+          </label>
+          <label class="flex flex-col gap-1.5 text-sm font-medium">
+            Email
+            <input
+              type="email"
+              spellcheck="false"
+              class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              data-testid="autofill-email"
+              [value]="field('email')"
+              (input)="onFieldInput('email', $event)"
+            />
+          </label>
+          <label class="flex flex-col gap-1.5 text-sm font-medium">
+            Phone
+            <input
+              type="tel"
+              class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              data-testid="autofill-phone"
+              [value]="field('phone')"
+              (input)="onFieldInput('phone', $event)"
+            />
+          </label>
+          <label class="flex flex-col gap-1.5 text-sm font-medium">
+            Date of birth
+            <input
+              type="date"
+              class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              data-testid="autofill-dateOfBirth"
+              [value]="field('dateOfBirth')"
+              (input)="onFieldInput('dateOfBirth', $event)"
+            />
+          </label>
+        </div>
+
+        <label class="flex flex-col gap-1.5 text-sm font-medium">
+          Street address
+          <input
+            type="text"
+            class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+            data-testid="autofill-addressLine"
+            [value]="field('addressLine')"
+            (input)="onFieldInput('addressLine', $event)"
+          />
+        </label>
+
+        <div class="grid grid-cols-3 gap-3">
+          <label class="flex flex-col gap-1.5 text-sm font-medium">
+            City
+            <input
+              type="text"
+              class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              [value]="field('city')"
+              (input)="onFieldInput('city', $event)"
+            />
+          </label>
+          <label class="flex flex-col gap-1.5 text-sm font-medium">
+            Postal code
+            <input
+              type="text"
+              class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              [value]="field('postalCode')"
+              (input)="onFieldInput('postalCode', $event)"
+            />
+          </label>
+          <label class="flex flex-col gap-1.5 text-sm font-medium">
+            Country
+            <input
+              type="text"
+              class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              [value]="field('country')"
+              (input)="onFieldInput('country', $event)"
+            />
+          </label>
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label class="flex flex-col gap-1.5 text-sm font-medium">
+            Company
+            <input
+              type="text"
+              class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              data-testid="autofill-company"
+              [value]="field('company')"
+              (input)="onFieldInput('company', $event)"
+            />
+          </label>
+          <label class="flex flex-col gap-1.5 text-sm font-medium">
+            Job title
+            <input
+              type="text"
+              class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+              data-testid="autofill-jobTitle"
+              [value]="field('jobTitle')"
+              (input)="onFieldInput('jobTitle', $event)"
+            />
+          </label>
+        </div>
+
+        <label class="flex flex-col gap-1.5 text-sm font-medium">
+          Website
+          <input
+            type="text"
+            spellcheck="false"
+            class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+            placeholder="https://example.test"
+            [value]="field('website')"
+            (input)="onFieldInput('website', $event)"
+          />
+        </label>
+
+        <label class="flex flex-col gap-1.5 text-sm font-medium">
+          Skills
+          <textarea
+            rows="2"
+            class="resize-y rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
+            placeholder="TypeScript, accessibility"
+            [value]="field('skills')"
+            (input)="onFieldInput('skills', $event)"
+          ></textarea>
+        </label>
+
+        <label class="flex flex-col gap-1.5 text-sm font-medium">
+          Notes
+          <textarea
+            rows="2"
+            class="resize-y rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
+            [value]="field('notes')"
+            (input)="onFieldInput('notes', $event)"
+          ></textarea>
+        </label>
+
+        <div class="flex flex-col gap-2 border-t border-border pt-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Custom fields
+            </h3>
+            <button
+              type="button"
+              class="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-[11px] font-medium transition-colors hover:bg-surface-muted"
+              data-testid="autofill-add-custom-field"
+              (click)="addCustomField()"
+            >
+              <svg lucidePlus [size]="12"></svg>
+              Add field
+            </button>
+          </div>
+          @for (custom of draftCustomFields(); track $index; let index = $index) {
+            <div class="flex items-center gap-1.5">
+              <input
+                type="text"
+                class="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs"
+                placeholder="Label"
+                [value]="custom.label"
+                (input)="onCustomLabelInput(index, $event)"
+              />
+              <input
+                type="text"
+                class="h-8 min-w-0 flex-[2] rounded-md border border-border bg-background px-2 text-xs"
+                placeholder="Value"
+                [value]="custom.value"
+                (input)="onCustomValueInput(index, $event)"
+              />
+              <button
+                type="button"
+                class="flex size-8 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground hover:text-danger"
+                aria-label="Remove custom field"
+                (click)="removeCustomField(index)"
+              >
+                <svg lucideX [size]="13"></svg>
+              </button>
+            </div>
+          }
+        </div>
+
+        <button
+          type="submit"
+          class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+          [disabled]="busy()"
+          data-testid="autofill-save"
+        >
+          @if (busy()) {
+            <svg lucideLoaderCircle [size]="15" class="animate-spin"></svg>
+          } @else if (editingId() === null) {
+            <svg lucidePlus [size]="15"></svg>
+          } @else {
+            <svg lucideSave [size]="15"></svg>
+          }
+          {{ editingId() === null ? 'Encrypt & save profile' : 'Save encrypted changes' }}
+        </button>
+      </form>
+
+      <div class="flex min-w-0 flex-col gap-4">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base font-semibold">Autofill profiles</h2>
+          <span class="text-xs text-muted-foreground">
+            {{ filteredProfiles().length }} shown · {{ profiles().length }} total
+          </span>
+        </div>
+
+        @if (loading()) {
+          <div
+            class="flex items-center gap-2 rounded-2xl border border-border bg-surface p-6 text-sm text-muted-foreground"
+          >
+            <svg lucideLoaderCircle [size]="16" class="animate-spin"></svg>
+            Decrypting autofill profiles…
+          </div>
+        } @else if (filteredProfiles().length === 0) {
+          <div
+            class="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-surface/60 px-6 py-12 text-center"
+          >
+            <span
+              class="flex size-11 items-center justify-center rounded-xl bg-surface-muted text-muted-foreground"
+            >
+              <svg lucideUserCheck [size]="21"></svg>
+            </span>
+            <p class="text-sm font-medium">No autofill profiles in this view</p>
+            <p class="max-w-sm text-sm text-muted-foreground">
+              Create a profile with the form, or generate clearly labeled fake test data above.
+            </p>
+          </div>
+        } @else {
+          <ul class="flex flex-col gap-3">
+            @for (profile of filteredProfiles(); track profile.id) {
+              <li
+                class="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4"
+                data-testid="autofill-profile"
+              >
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="truncate text-sm font-semibold">
+                        {{ profile.label || profile.fullName || 'Autofill profile' }}
+                      </span>
+                      <span
+                        class="rounded-full bg-accent px-2 py-0.5 text-[10px] font-medium text-accent-foreground"
+                      >
+                        {{ categoryLabel(profile.category) }}
+                      </span>
+                    </div>
+                    @if (profile.label.length > 0 && profile.fullName.length > 0) {
+                      <p class="mt-0.5 text-xs text-muted-foreground">{{ profile.fullName }}</p>
+                    }
+                  </div>
+                  <div class="flex shrink-0 flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      class="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1.5 text-[11px] font-medium transition-colors hover:bg-surface-muted"
+                      data-testid="autofill-copy-summary"
+                      (click)="copyValue(summaryText(profile), 'full summary')"
+                    >
+                      <svg lucideCopy [size]="13"></svg>
+                      Copy summary
+                    </button>
+                    <button
+                      type="button"
+                      class="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1.5 text-[11px] font-medium transition-colors hover:bg-surface-muted"
+                      data-testid="autofill-duplicate"
+                      (click)="duplicateProfile(profile)"
+                    >
+                      Duplicate
+                    </button>
+                    <button
+                      type="button"
+                      class="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1.5 text-[11px] font-medium transition-colors hover:bg-surface-muted"
+                      (click)="editProfile(profile)"
+                    >
+                      <svg lucidePencil [size]="13"></svg>
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1.5 text-[11px] font-medium transition-colors hover:bg-surface-muted"
+                      (click)="askDelete(profile.id)"
+                    >
+                      <svg lucideTrash [size]="13"></svg>
+                      Delete
+                    </button>
+                  </div>
+                </div>
+
+                @if (displayFields(profile).length > 0) {
+                  <dl class="grid gap-2 sm:grid-cols-2">
+                    @for (field of displayFields(profile); track field.key) {
+                      <div
+                        class="flex items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-2"
+                      >
+                        <div class="min-w-0">
+                          <dt class="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                            {{ field.label }}
+                          </dt>
+                          <dd class="mt-0.5 break-words text-xs text-foreground">{{ field.value }}</dd>
+                        </div>
+                        <button
+                          type="button"
+                          class="shrink-0 text-muted-foreground hover:text-foreground"
+                          [attr.aria-label]="'Copy ' + field.label"
+                          (click)="copyValue(field.value, field.label)"
+                        >
+                          <svg lucideCopy [size]="14"></svg>
+                        </button>
+                      </div>
+                    }
+                  </dl>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </div>
+
+    @if (pendingDeleteProfile(); as pendingProfile) {
+      <div
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+        role="presentation"
+        (click)="cancelDelete()"
+      >
+        <div
+          class="w-full max-w-sm rounded-2xl border border-border bg-surface p-5 shadow-2xl"
+          role="alertdialog"
+          aria-modal="true"
+          aria-label="Delete autofill profile"
+          (click)="$event.stopPropagation()"
+        >
+          <h2 class="text-base font-semibold">Delete this autofill profile?</h2>
+          <p class="mt-1 text-sm text-muted-foreground">
+            A tombstone is queued for sync. The ciphertext is removed from this device on the next
+            sync.
+          </p>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              class="inline-flex items-center gap-2 rounded-lg bg-danger px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90"
+              data-testid="autofill-delete-confirm"
+              (click)="deleteProfile(pendingProfile)"
+            >
+              <svg lucideTrash [size]="14"></svg>
+              Delete profile
+            </button>
+            <button
+              type="button"
+              class="rounded-lg border border-border px-4 py-2 text-sm font-medium transition-colors hover:bg-surface-muted"
+              (click)="cancelDelete()"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  }
+</section>

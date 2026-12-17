@@ -1,11 +1,13 @@
 import { Component, input } from '@angular/core';
 import {
   LucideBookOpen,
+  LucideClipboard,
   LucideLayoutDashboard,
   LucideLayoutGrid,
   LucideLink,
   LucideListTodo,
   LucideSettings,
+  LucideUserCheck,
   LucideVault,
   LucideWrench,
 } from '@lucide/angular';
@@ -16,11 +18,13 @@ import type { NavIconName } from '../core/navigation';
   host: { class: 'inline-flex shrink-0' },
   imports: [
     LucideBookOpen,
+    LucideClipboard,
     LucideLayoutDashboard,
     LucideLayoutGrid,
     LucideLink,
     LucideListTodo,
     LucideSettings,
+    LucideUserCheck,
     LucideVault,
     LucideWrench,
   ],
@@ -31,6 +35,12 @@ import type { NavIconName } from '../core/navigation';
       }
       @case ('vault') {
         <svg lucideVault [size]="size()"></svg>
+      }
+      @case ('autofill') {
+        <svg lucideUserCheck [size]="size()"></svg>
+      }
+      @case ('clipboard') {
+        <svg lucideClipboard [size]="size()"></svg>
       }
       @case ('knowledge') {
         <svg lucideBookOpen [size]="size()"></svg>
