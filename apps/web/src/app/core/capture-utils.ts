@@ -1,4 +1,4 @@
-export type CaptureTool = 'highlight' | 'arrow' | 'freehand' | 'redact';
+export type CaptureTool = 'highlight' | 'arrow' | 'freehand' | 'redact' | 'text';
 
 export interface CapturePoint {
   readonly x: number;
@@ -13,6 +13,13 @@ export interface CaptureBounds {
 }
 
 export type CaptureAnnotation =
+  | {
+      readonly id: string;
+      readonly tool: 'text';
+      readonly kind: 'text';
+      readonly point: CapturePoint;
+      readonly text: string;
+    }
   | { readonly id: string; readonly tool: 'highlight'; readonly bounds: CaptureBounds }
   | { readonly id: string; readonly tool: 'redact'; readonly bounds: CaptureBounds }
   | {
@@ -48,6 +55,32 @@ export function clampPoint(point: CapturePoint, width: number, height: number): 
     x: clampCoordinate(point.x, width),
     y: clampCoordinate(point.y, height),
   };
+}
+
+export function createTextAnnotation(
+  id: string,
+  point: CapturePoint,
+  text: string,
+  width: number,
+  height: number,
+): Extract<CaptureAnnotation, { tool: 'text' }> | null {
+  const label = text.trim().slice(0, 200);
+  if (label.length === 0) return null;
+  return { id, tool: 'text', kind: 'text', point: clampPoint(point, width, height), text: label };
+}
+
+export function recordingElapsedMs(
+  accumulatedMs: number,
+  startedAt: number | null,
+  now: number,
+): number {
+  const accumulated = Number.isFinite(accumulatedMs) ? Math.max(0, accumulatedMs) : 0;
+  return (
+    accumulated +
+    (startedAt !== null && Number.isFinite(startedAt) && Number.isFinite(now)
+      ? Math.max(0, now - startedAt)
+      : 0)
+  );
 }
 
 export function clampBounds(bounds: CaptureBounds, width: number, height: number): CaptureBounds {

@@ -4,8 +4,10 @@ import {
   clampBounds,
   clampPoint,
   computeArrowHead,
+  createTextAnnotation,
   normalizeRect,
   pixelateRegion,
+  recordingElapsedMs,
   type PixelBuffer,
 } from './capture-utils';
 
@@ -34,6 +36,34 @@ function pixelAt(buffer: PixelBuffer, x: number, y: number): number[] {
 }
 
 describe('capture-utils', () => {
+  it('creates clamped, serializable text annotations with both discriminators', () => {
+    const annotation = createTextAnnotation('text-1', { x: 500, y: -10 }, '  <label>  ', 100, 80);
+    expect(annotation).toEqual({
+      id: 'text-1',
+      tool: 'text',
+      kind: 'text',
+      point: { x: 100, y: 0 },
+      text: '<label>',
+    });
+    expect(JSON.parse(JSON.stringify(annotation))).toEqual(annotation);
+    expect(createTextAnnotation('blank', { x: 0, y: 0 }, ' \n\t ', 100, 80)).toBeNull();
+    expect(
+      createTextAnnotation('long', { x: Number.NaN, y: 99 }, 'x'.repeat(300), 20, 10),
+    ).toMatchObject({ point: { x: 0, y: 10 }, text: 'x'.repeat(200) });
+  });
+
+  it('accumulates active recording time without counting pauses across repeated resumes', () => {
+    const firstPause = recordingElapsedMs(0, 100, 1600);
+    expect(firstPause).toBe(1500);
+    expect(recordingElapsedMs(firstPause, null, 9000)).toBe(1500);
+    const secondPause = recordingElapsedMs(firstPause, 9000, 9700);
+    expect(secondPause).toBe(2200);
+    expect(recordingElapsedMs(secondPause, 15000, 15800)).toBe(3000);
+    expect(recordingElapsedMs(3000, null, 99999)).toBe(3000);
+    expect(recordingElapsedMs(-1, 1000, 500)).toBe(0);
+    expect(recordingElapsedMs(Number.NaN, Number.NaN, Number.POSITIVE_INFINITY)).toBe(0);
+  });
+
   it('clamps points and rectangle bounds to the canvas dimensions', () => {
     expect(clampPoint({ x: -20, y: 150 }, 100, 80)).toEqual({ x: 0, y: 80 });
     expect(clampPoint({ x: Number.NaN, y: 25 }, 100, 80)).toEqual({ x: 0, y: 25 });

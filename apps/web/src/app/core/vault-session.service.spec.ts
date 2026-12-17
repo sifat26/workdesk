@@ -4,6 +4,9 @@ import type { VaultBootstrapInput, WorkDeskApiClient } from '@workdesk/api-clien
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { API_CLIENT } from './api-client';
 import { AuthService, type AuthUser } from './auth.service';
+import { generateRecoveryKey, parseRecoveryKey } from './recovery-key';
+import { VaultCryptoService } from './vault-crypto.service';
+import { encodeBase64Url } from './base64url';
 import {
   AUTOLOCK_STORAGE_KEY,
   CLIPBOARD_CLEAR_SECONDS,
@@ -125,6 +128,224 @@ describe('VaultSessionService', () => {
     expect(session.unlocked()).toBe(false);
     expect(session.getMasterKey()).toBeNull();
     expect(masterKey?.every((byte) => byte === 0)).toBe(true);
+  });
+
+  it('uploads only an opaque recovery wrapper, preserves bootstrap fields and clears temporary bytes', async () => {
+    const { session, api } = setup();
+    expect(await session.bootstrap('original passphrase')).toBe(true);
+    expect(session.hasRecoveryKey()).toBe(false);
+    const original = api.putVaultBootstrap.mock.calls[0]?.[1];
+    if (original === undefined) throw new Error('Missing bootstrap fixture');
+    api.getVaultBootstrap.mockResolvedValueOnce({
+      configured: true,
+      ...original,
+      vaultKdfParamsJson: JSON.stringify({
+        ...JSON.parse(original.vaultKdfParamsJson),
+        futureOption: { keep: true },
+      }),
+    });
+    const crypto = TestBed.inject(VaultCryptoService);
+    const zero = vi.spyOn(crypto, 'zeroBytes');
+    const encrypt = vi.spyOn(crypto, 'encryptEnvelope');
+    const store = vi.spyOn(Storage.prototype, 'setItem');
+    const masterEncoded = encodeBase64Url(session.getMasterKey() ?? new Uint8Array());
+    const key = await session.generateRecoveryKey();
+    expect(key).toMatch(/^WDK1(?:-[0-9A-F]{4}){16}$/u);
+    expect(session.hasRecoveryKey()).toBe(true);
+    const payload = api.putVaultBootstrap.mock.calls.at(-1)?.[1];
+    expect(payload?.encryptedVaultKeyJson).toBe(original?.encryptedVaultKeyJson);
+    expect(payload?.vaultKdfSalt).toBe(original?.vaultKdfSalt);
+    const serialized = JSON.stringify(payload);
+    expect(serialized).not.toContain(key);
+    expect(serialized).not.toContain('original passphrase');
+    expect(serialized).not.toContain(masterEncoded);
+    expect(serialized).not.toContain(encodeBase64Url(parseRecoveryKey(key ?? '')));
+    expect(serialized).not.toContain(Array.from(parseRecoveryKey(key ?? '')).join(','));
+    expect(JSON.parse(payload?.vaultKdfParamsJson ?? '{}')).toMatchObject({
+      futureOption: { keep: true },
+      recovery: {
+        version: 1,
+        wrappedKeyEnvelope: {
+          purpose: 'vault-root-wrap',
+          context: {
+            vaultId: AUTH_USER.id,
+            objectId: 'vault-master-key-recovery',
+            keyId: 'vault-recovery-key',
+            epoch: 1,
+          },
+        },
+      },
+    });
+    expect(encrypt.mock.calls[0]?.[0].every((byte) => byte === 0)).toBe(true);
+    expect(encrypt.mock.calls[0]?.[1].every((byte) => byte === 0)).toBe(true);
+    expect(zero).toHaveBeenCalledTimes(2);
+    expect(store).not.toHaveBeenCalled();
+  });
+
+  it('recovers the same master key and records, changes the passphrase and preserves recovery metadata', async () => {
+    const { session, api } = setup();
+    await session.bootstrap('old passphrase');
+    const original = session.getMasterKey()?.slice();
+    const record = await session.encryptRecord(
+      new TextEncoder().encode('retained record'),
+      'record-1',
+    );
+    const key = await session.generateRecoveryKey();
+    const before = api.putVaultBootstrap.mock.calls.at(-1)?.[1];
+    session.lock();
+    expect(await session.recoverWithKey(key ?? '', 'new passphrase')).toBe(true);
+    expect(session.getMasterKey()).toEqual(original);
+    expect(new TextDecoder().decode(await session.decryptRecord(record, 'record-1'))).toBe(
+      'retained record',
+    );
+    const after = api.putVaultBootstrap.mock.calls.at(-1)?.[1];
+    expect(after?.vaultKdfSalt).not.toBe(before?.vaultKdfSalt);
+    expect(JSON.parse(after?.vaultKdfParamsJson ?? '{}').recovery).toEqual(
+      JSON.parse(before?.vaultKdfParamsJson ?? '{}').recovery,
+    );
+    expect(JSON.stringify(after)).not.toContain('new passphrase');
+    expect(JSON.stringify(after)).not.toContain(key);
+    session.lock();
+    expect(await session.unlock('old passphrase')).toBe(false);
+    expect(await session.unlock('new passphrase')).toBe(true);
+    expect(session.getMasterKey()).toEqual(original);
+    expect(session.hasRecoveryKey()).toBe(true);
+  });
+
+  it('rejects wrong and malformed recovery keys without uploading or unlocking', async () => {
+    const { session, api } = setup();
+    await session.bootstrap('passphrase');
+    await session.generateRecoveryKey();
+    session.lock();
+    const uploads = api.putVaultBootstrap.mock.calls.length;
+    expect(await session.recoverWithKey(generateRecoveryKey(), 'new passphrase')).toBe(false);
+    expect(session.error()).toBe('Incorrect recovery key or tampered recovery data.');
+    expect(await session.recoverWithKey('invalid private input', 'new passphrase')).toBe(false);
+    expect(session.error()).not.toContain('invalid private input');
+    expect(api.putVaultBootstrap).toHaveBeenCalledTimes(uploads);
+    expect(session.unlocked()).toBe(false);
+    expect(session.getMasterKey()).toBeNull();
+  });
+
+  it('supports accounts without recovery and invalidates the previous recovery key on rotation', async () => {
+    const { session } = setup();
+    expect(await session.generateRecoveryKey()).toBeNull();
+    await session.bootstrap('passphrase');
+    session.lock();
+    expect(await session.recoverWithKey(generateRecoveryKey(), 'new passphrase')).toBe(false);
+    expect(session.error()).toBe('No supported recovery key is configured for this vault.');
+    expect(await session.unlock('passphrase')).toBe(true);
+    const oldKey = await session.generateRecoveryKey();
+    const nextKey = await session.generateRecoveryKey();
+    session.lock();
+    expect(await session.recoverWithKey(oldKey ?? '', 'new passphrase')).toBe(false);
+    expect(await session.recoverWithKey(nextKey ?? '', 'new passphrase')).toBe(true);
+  });
+
+  it('does not upload or reveal a generated key if the vault locks while fetching metadata', async () => {
+    const { session, api } = setup();
+    await session.bootstrap('passphrase');
+    const stored = api.putVaultBootstrap.mock.calls[0]?.[1];
+    if (stored === undefined) throw new Error('Missing bootstrap fixture');
+    let release: (() => void) | undefined;
+    api.getVaultBootstrap.mockImplementationOnce(async () => {
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return { configured: true, ...stored };
+    });
+    const operation = session.generateRecoveryKey();
+    session.lock();
+    release?.();
+    expect(await operation).toBeNull();
+    expect(api.putVaultBootstrap).toHaveBeenCalledTimes(1);
+    expect(session.getMasterKey()).toBeNull();
+  });
+
+  it('clears recovery buffers on upload failure and leaves the existing master key usable', async () => {
+    const { session, api } = setup();
+    await session.bootstrap('passphrase');
+    const original = session.getMasterKey()?.slice();
+    const crypto = TestBed.inject(VaultCryptoService);
+    const encrypt = vi.spyOn(crypto, 'encryptEnvelope');
+    api.putVaultBootstrap.mockRejectedValueOnce(new Error('network details must not be exposed'));
+    expect(await session.generateRecoveryKey()).toBeNull();
+    expect(session.error()).toContain('Recovery key update could not be confirmed.');
+    expect(session.error()).not.toContain('network details');
+    expect(session.getMasterKey()).toEqual(original);
+    expect(session.hasRecoveryKey()).toBe(false);
+    expect(encrypt.mock.calls[0]?.[0].every((byte) => byte === 0)).toBe(true);
+    expect(encrypt.mock.calls[0]?.[1].every((byte) => byte === 0)).toBe(true);
+  });
+
+  it('rejects a recovery envelope bound to another account', async () => {
+    const { session, userState, api } = setup();
+    await session.bootstrap('passphrase');
+    const key = await session.generateRecoveryKey();
+    session.lock();
+    userState.set({ ...AUTH_USER, id: '33333333-3333-3333-3333-333333333333' });
+    const uploads = api.putVaultBootstrap.mock.calls.length;
+    expect(await session.recoverWithKey(key ?? '', 'new passphrase')).toBe(false);
+    expect(session.error()).toBe('Incorrect recovery key or tampered recovery data.');
+    expect(api.putVaultBootstrap).toHaveBeenCalledTimes(uploads);
+    expect(session.getMasterKey()).toBeNull();
+  });
+
+  it('immediately wipes operation-owned keys on lock even while an upload response remains pending', async () => {
+    const { session, api } = setup();
+    await session.bootstrap('passphrase');
+    const crypto = TestBed.inject(VaultCryptoService);
+    const encrypt = vi.spyOn(crypto, 'encryptEnvelope');
+    let release: (() => void) | undefined;
+    let entered: (() => void) | undefined;
+    const uploading = new Promise<void>((resolve) => {
+      entered = resolve;
+    });
+    const originalPut = api.putVaultBootstrap.getMockImplementation();
+    api.putVaultBootstrap.mockImplementationOnce(async (token, input) => {
+      if (originalPut === undefined) throw new Error('Missing put fixture');
+      const result = await originalPut(token, input);
+      entered?.();
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return result;
+    });
+    const operation = session.generateRecoveryKey();
+    await uploading;
+    const masterCopy = encrypt.mock.calls[0]?.[0];
+    const recoveryBytes = encrypt.mock.calls[0]?.[1];
+    expect(masterCopy?.some((byte) => byte !== 0)).toBe(true);
+    session.lock();
+    expect(masterCopy?.every((byte) => byte === 0)).toBe(true);
+    expect(recoveryBytes?.every((byte) => byte === 0)).toBe(true);
+    release?.();
+    expect(await operation).toBeNull();
+    expect(session.error()).toContain('generate a new Recovery Kit');
+    expect(session.unlocked()).toBe(false);
+  });
+
+  it('does not unlock if recovery finishes after a session change and clears temporary buffers', async () => {
+    const { session, api, userState } = setup();
+    await session.bootstrap('passphrase');
+    const key = await session.generateRecoveryKey();
+    session.lock();
+    const crypto = TestBed.inject(VaultCryptoService);
+    const decrypt = vi.spyOn(crypto, 'decryptEnvelope');
+    const derive = vi.spyOn(crypto, 'deriveWrappingKey');
+    const originalPut = api.putVaultBootstrap.getMockImplementation();
+    api.putVaultBootstrap.mockImplementationOnce(async (token, input) => {
+      userState.set(null);
+      if (originalPut === undefined) throw new Error('Missing put fixture');
+      return originalPut(token, input);
+    });
+    expect(await session.recoverWithKey(key ?? '', 'new passphrase')).toBe(false);
+    expect(session.unlocked()).toBe(false);
+    expect(session.getMasterKey()).toBeNull();
+    const master = await decrypt.mock.results[0]?.value;
+    const wrapping = await derive.mock.results[0]?.value;
+    expect(master?.every((byte: number) => byte === 0)).toBe(true);
+    expect(wrapping?.every((byte: number) => byte === 0)).toBe(true);
   });
 
   it('persists and validates the auto-lock preference', () => {

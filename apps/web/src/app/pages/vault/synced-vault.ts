@@ -47,6 +47,7 @@ import {
 import { VaultSecretsService } from '../../core/vault-secrets.service';
 import { VaultSessionService } from '../../core/vault-session.service';
 import { VaultBackupPanel } from '../../shared/vault-backup-panel';
+import { VaultRecoveryPanel } from '../../shared/vault-recovery-panel';
 
 type SecretFilter = 'all' | SecretKind | 'favorites' | 'reused';
 
@@ -97,6 +98,7 @@ function isSecretKind(value: string): value is SecretKind {
   imports: [
     RouterLink,
     VaultBackupPanel,
+    VaultRecoveryPanel,
     LucideCheck,
     LucideClock,
     LucideCloud,
@@ -130,6 +132,7 @@ export class SyncedVault {
   private readonly syncEngine = inject(SyncEngineService);
   private readonly vaultSecrets = inject(VaultSecretsService);
   private readonly destroyRef = inject(DestroyRef);
+  private recoveryVersion = 0;
 
   protected readonly secretKinds = SECRET_KINDS;
   protected readonly filterOptions = FILTER_OPTIONS;
@@ -158,6 +161,11 @@ export class SyncedVault {
   protected readonly reusedIds = this.vaultSecrets.reusedIds;
 
   protected readonly passphrase = signal('');
+  protected readonly recoveryOpen = signal(false);
+  protected readonly recoveryKey = signal('');
+  protected readonly recoveryPassphrase = signal('');
+  protected readonly recoveryConfirm = signal('');
+  protected readonly recoveryBusy = signal(false);
   protected readonly filter = signal<SecretFilter>('all');
   protected readonly query = signal('');
   protected readonly editingId = signal<string | null>(null);
@@ -242,8 +250,17 @@ export class SyncedVault {
   });
 
   constructor() {
-    this.destroyRef.onDestroy(() => {
+    const unsubscribe = this.vaultSession.onLock(() => {
+      this.recoveryVersion += 1;
       this.passphrase.set('');
+      this.clearRecoverySecrets();
+      this.recoveryOpen.set(false);
+    });
+    this.destroyRef.onDestroy(() => {
+      unsubscribe();
+      this.recoveryVersion += 1;
+      this.passphrase.set('');
+      this.clearRecoverySecrets();
     });
     if (this.vaultSession.unlocked() && this.auth.user() !== null) {
       void this.vaultSecrets.refresh();
@@ -303,6 +320,67 @@ export class SyncedVault {
 
   protected onPassphraseInput(event: Event): void {
     this.passphrase.set(fieldValue(event));
+  }
+
+  protected toggleRecovery(): void {
+    this.clearRecoverySecrets();
+    this.passphrase.set('');
+    this.localError.set(null);
+    this.recoveryOpen.update((open) => !open);
+  }
+
+  protected onRecoveryInput(field: 'key' | 'passphrase' | 'confirm', event: Event): void {
+    const value = fieldValue(event);
+    if (field === 'key') this.recoveryKey.set(value);
+    else if (field === 'passphrase') this.recoveryPassphrase.set(value);
+    else this.recoveryConfirm.set(value);
+  }
+
+  protected async recoverVault(): Promise<void> {
+    const userId = this.user()?.id;
+    if (this.vaultBusy() || this.recoveryBusy() || this.unlocked() || userId === undefined) return;
+    const key = this.recoveryKey();
+    const passphrase = this.recoveryPassphrase();
+    const confirm = this.recoveryConfirm();
+    this.clearRecoverySecrets();
+    this.passphrase.set('');
+    this.localError.set(null);
+    this.notice.set(null);
+    if (key.trim().length === 0 || passphrase.length === 0) {
+      this.localError.set('Enter your recovery key and a new vault passphrase.');
+      return;
+    }
+    if (passphrase !== confirm) {
+      this.localError.set('The new vault passphrases do not match. Enter them again.');
+      return;
+    }
+    const version = ++this.recoveryVersion;
+    this.recoveryBusy.set(true);
+    try {
+      const recovered = await this.vaultSession.recoverWithKey(key, passphrase);
+      if (
+        this.destroyRef.destroyed ||
+        version !== this.recoveryVersion ||
+        this.user()?.id !== userId
+      )
+        return;
+      if (recovered && this.unlocked()) {
+        this.recoveryOpen.set(false);
+        await this.finishUnlock('Vault recovered. Use your new vault passphrase next time.');
+      }
+    } catch {
+      if (!this.destroyRef.destroyed && version === this.recoveryVersion) {
+        this.localError.set('Unable to recover the vault. Please try again.');
+      }
+    } finally {
+      this.recoveryBusy.set(false);
+    }
+  }
+
+  private clearRecoverySecrets(): void {
+    this.recoveryKey.set('');
+    this.recoveryPassphrase.set('');
+    this.recoveryConfirm.set('');
   }
 
   protected setFilter(filter: SecretFilter): void {
@@ -429,10 +507,16 @@ export class SyncedVault {
     }
     const unlocked = await this.vaultSession.unlock(passphrase);
     if (unlocked) {
-      this.passphrase.set('');
-      this.notice.set('Vault unlocked in memory.');
-      await this.vaultSecrets.refresh();
+      await this.finishUnlock('Vault unlocked in memory.');
     }
+  }
+
+  private async finishUnlock(message: string): Promise<void> {
+    this.passphrase.set('');
+    this.clearRecoverySecrets();
+    this.recoveryOpen.set(false);
+    this.notice.set(message);
+    await this.vaultSecrets.refresh();
   }
 
   protected lockVault(): void {

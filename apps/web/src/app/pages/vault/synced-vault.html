@@ -8,6 +8,7 @@
     </div>
   } @else if (user(); as currentUser) {
     @if (unlocked()) {
+      <app-vault-recovery-panel />
       <div class="grid gap-3 sm:grid-cols-3">
         <div
           class="flex flex-col gap-1 rounded-2xl border border-border bg-surface p-4"
@@ -1217,7 +1218,7 @@
             Vault auto-locked after inactivity. Unlock to continue.
           </p>
         }
-        @if (error()) {
+        @if (error() && !recoveryOpen()) {
           <p role="alert" class="text-sm text-danger">{{ error() }}</p>
         }
         <label class="flex flex-col gap-2 text-sm font-medium">
@@ -1247,6 +1248,87 @@
           Unlock vault
         </button>
       </form>
+      <div
+        class="mx-auto flex w-full max-w-md flex-col gap-3 rounded-2xl border border-border bg-surface p-6"
+      >
+        <button
+          type="button"
+          class="text-left text-sm font-medium text-primary underline-offset-2 hover:underline"
+          [attr.aria-expanded]="recoveryOpen()"
+          aria-controls="vault-recovery-form"
+          data-testid="recovery-toggle"
+          (click)="toggleRecovery()"
+        >
+          Forgot passphrase? Recover with Recovery Key
+        </button>
+        @if (recoveryOpen()) {
+          <form
+            id="vault-recovery-form"
+            class="flex flex-col gap-4"
+            (submit)="$event.preventDefault(); recoverVault()"
+          >
+            <p class="text-xs leading-5 text-muted-foreground">
+              Use the recovery key you saved to choose a new vault passphrase. Without your
+              passphrase or a recovery key, your encrypted vault cannot be recovered. This does not
+              reset your account sign-in password.
+            </p>
+            @if (error()) {
+              <p role="alert" class="text-sm text-danger">{{ error() }}</p>
+            }
+            <label class="flex flex-col gap-2 text-sm font-medium">
+              Recovery key
+              <input
+                type="password"
+                autocomplete="off"
+                spellcheck="false"
+                autocapitalize="off"
+                class="h-10 min-w-0 rounded-lg border border-border bg-background px-3 font-mono text-sm"
+                data-testid="recovery-key-input"
+                [value]="recoveryKey()"
+                [disabled]="vaultBusy() || recoveryBusy()"
+                (input)="onRecoveryInput('key', $event)"
+              />
+            </label>
+            <label class="flex flex-col gap-2 text-sm font-medium">
+              New vault passphrase
+              <input
+                type="password"
+                autocomplete="new-password"
+                spellcheck="false"
+                class="h-10 min-w-0 rounded-lg border border-border bg-background px-3 text-sm"
+                data-testid="recovery-passphrase-input"
+                [value]="recoveryPassphrase()"
+                [disabled]="vaultBusy() || recoveryBusy()"
+                (input)="onRecoveryInput('passphrase', $event)"
+              />
+            </label>
+            <label class="flex flex-col gap-2 text-sm font-medium">
+              Confirm new vault passphrase
+              <input
+                type="password"
+                autocomplete="new-password"
+                spellcheck="false"
+                class="h-10 min-w-0 rounded-lg border border-border bg-background px-3 text-sm"
+                data-testid="recovery-confirm-input"
+                [value]="recoveryConfirm()"
+                [disabled]="vaultBusy() || recoveryBusy()"
+                (input)="onRecoveryInput('confirm', $event)"
+              />
+            </label>
+            <p class="text-xs text-muted-foreground">
+              Entered recovery details are cleared after every attempt.
+            </p>
+            <button
+              type="submit"
+              class="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"
+              [disabled]="vaultBusy() || recoveryBusy()"
+              data-testid="recovery-submit"
+            >
+              {{ recoveryBusy() ? 'Recovering...' : 'Recover vault & set passphrase' }}
+            </button>
+          </form>
+        }
+      </div>
     }
 
     <app-vault-backup-panel />

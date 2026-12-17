@@ -9,10 +9,13 @@ import {
   LucideInfo,
   LucideLoaderCircle,
   LucideMonitorUp,
+  LucidePause,
+  LucidePlay,
   LucideRectangleHorizontal,
   LucideRotateCcw,
   LucideShieldCheck,
   LucideSquare,
+  LucideType,
   LucideUndo2,
   LucideVideo,
 } from '@lucide/angular';
@@ -21,12 +24,15 @@ import {
   clampBounds,
   clampPoint,
   computeArrowHead,
+  createTextAnnotation,
   normalizeRect,
   pixelateRegion,
+  recordingElapsedMs,
   type CaptureAnnotation,
   type CapturePoint,
   type CaptureTool,
 } from '../../core/capture-utils';
+import { acquireRecordingStream, type RecordingSources } from '../../core/capture-audio';
 
 const MAX_RECORDING_MIME_CANDIDATES = [
   'video/webm;codecs=vp9',
@@ -46,10 +52,13 @@ const MAX_RECORDING_MIME_CANDIDATES = [
     LucideInfo,
     LucideLoaderCircle,
     LucideMonitorUp,
+    LucidePause,
+    LucidePlay,
     LucideRectangleHorizontal,
     LucideRotateCcw,
     LucideShieldCheck,
     LucideSquare,
+    LucideType,
     LucideUndo2,
     LucideVideo,
   ],
@@ -68,19 +77,25 @@ export class CapturePage {
   private drawingPointerId: number | null = null;
 
   private mediaRecorder: MediaRecorder | null = null;
-  private recordingStream: MediaStream | null = null;
+  private recordingSources: RecordingSources | null = null;
+  private recordingAbort: AbortController | null = null;
+  private destroyed = false;
+  private screenshotStream: MediaStream | null = null;
   private recordedChunks: Blob[] = [];
   private recordingTimer: ReturnType<typeof setInterval> | null = null;
-  private recordingStartedAt = 0;
+  private recordingStartedAt: number | null = null;
+  private recordingAccumulatedMs = 0;
 
   protected readonly tools: readonly { readonly id: CaptureTool; readonly label: string }[] = [
     { id: 'highlight', label: 'Rect highlight' },
     { id: 'arrow', label: 'Arrow' },
     { id: 'freehand', label: 'Freehand' },
     { id: 'redact', label: 'Blur / Redact' },
+    { id: 'text', label: 'Text' },
   ];
 
   protected readonly tool = signal<CaptureTool>('highlight');
+  protected readonly annotationText = signal('');
   protected readonly hasImage = signal(false);
   protected readonly annotationCount = signal(0);
   protected readonly imageInfo = signal('');
@@ -89,11 +104,16 @@ export class CapturePage {
   protected readonly notice = signal<string | null>(null);
   protected readonly recording = signal(false);
   protected readonly recordingElapsed = signal(0);
-  protected readonly includeAudio = signal(false);
+  protected readonly recordingPaused = signal(false);
+  protected readonly includeSystemAudio = signal(false);
+  protected readonly includeMicAudio = signal(false);
 
   constructor() {
     this.destroyRef.onDestroy(() => {
+      this.destroyed = true;
       this.cleanupRecorder();
+      for (const track of this.screenshotStream?.getTracks() ?? []) track.stop();
+      this.screenshotStream = null;
       this.releaseBaseSource();
     });
   }
@@ -129,7 +149,7 @@ export class CapturePage {
   }
 
   protected async captureScreen(): Promise<void> {
-    if (this.busy() || this.recording()) return;
+    if (this.destroyed || this.busy() || this.recording()) return;
     this.error.set(null);
     this.notice.set(null);
     if (typeof navigator === 'undefined' || navigator.mediaDevices?.getDisplayMedia === undefined) {
@@ -141,12 +161,15 @@ export class CapturePage {
     let video: HTMLVideoElement | null = null;
     try {
       stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+      if (this.destroyed) return;
+      this.screenshotStream = stream;
       video = document.createElement('video');
       video.muted = true;
       video.playsInline = true;
       video.srcObject = stream;
       await waitForVideoMetadata(video);
       await video.play();
+      if (this.destroyed) return;
       const width = video.videoWidth;
       const height = video.videoHeight;
       if (width <= 0 || height <= 0) throw new Error('Empty video frame.');
@@ -170,6 +193,7 @@ export class CapturePage {
       if (stream !== null) {
         for (const track of stream.getTracks()) track.stop();
       }
+      this.screenshotStream = null;
       this.busy.set(false);
     }
   }
@@ -202,6 +226,21 @@ export class CapturePage {
     if (point === null) return;
     event.preventDefault();
     const tool = this.tool();
+    if (tool === 'text') {
+      const annotation = createTextAnnotation(
+        globalThis.crypto.randomUUID(),
+        point,
+        this.annotationText(),
+        canvas.width,
+        canvas.height,
+      );
+      if (annotation !== null) {
+        this.annotations = [...this.annotations, annotation];
+        this.annotationCount.set(this.annotations.length);
+        this.draw();
+      }
+      return;
+    }
     this.dragStart = point;
     this.drawingPointerId = event.pointerId;
     const id = globalThis.crypto.randomUUID();
@@ -238,7 +277,7 @@ export class CapturePage {
       this.draftAnnotation = { ...draft, points: [...draft.points, point] };
     } else if (draft.tool === 'arrow') {
       this.draftAnnotation = { ...draft, to: point };
-    } else {
+    } else if (draft.tool === 'highlight' || draft.tool === 'redact') {
       this.draftAnnotation = {
         ...draft,
         bounds: normalizeRect(this.dragStart, point, canvas.width, canvas.height),
@@ -365,13 +404,19 @@ export class CapturePage {
     }
   }
 
-  protected onIncludeAudioChange(event: Event): void {
+  protected onAudioChange(event: Event, source: 'system' | 'mic'): void {
     const target = event.target;
-    this.includeAudio.set(target instanceof HTMLInputElement ? target.checked : false);
+    const checked = target instanceof HTMLInputElement ? target.checked : false;
+    (source === 'system' ? this.includeSystemAudio : this.includeMicAudio).set(checked);
+  }
+
+  protected onAnnotationTextChange(event: Event): void {
+    const target = event.target;
+    this.annotationText.set(target instanceof HTMLInputElement ? target.value : '');
   }
 
   protected async startRecording(): Promise<void> {
-    if (this.recording() || this.busy()) return;
+    if (this.destroyed || this.recording() || this.busy() || this.mediaRecorder !== null) return;
     this.error.set(null);
     this.notice.set(null);
     if (
@@ -383,17 +428,27 @@ export class CapturePage {
       return;
     }
     this.busy.set(true);
-    let stream: MediaStream | null = null;
+    const abort = new AbortController();
+    this.recordingAbort = abort;
     try {
-      stream = await navigator.mediaDevices.getDisplayMedia({
-        video: true,
-        audio: this.includeAudio(),
-      });
+      const sources = await acquireRecordingStream(
+        {
+          includeSystemAudio: this.includeSystemAudio(),
+          includeMicAudio: this.includeMicAudio(),
+        },
+        abort.signal,
+      );
+      if (this.destroyed || abort.signal.aborted) {
+        sources.cleanup();
+        return;
+      }
+      this.recordingSources = sources;
       const mimeType = pickRecordingMimeType();
       const recorder =
-        mimeType !== null ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+        mimeType !== null
+          ? new MediaRecorder(sources.stream, { mimeType })
+          : new MediaRecorder(sources.stream);
       this.mediaRecorder = recorder;
-      this.recordingStream = stream;
       this.recordedChunks = [];
       recorder.ondataavailable = (event: BlobEvent) => {
         if (event.data.size > 0) this.recordedChunks.push(event.data);
@@ -401,33 +456,75 @@ export class CapturePage {
       recorder.onstop = () => {
         this.finalizeRecording();
       };
-      for (const track of stream.getVideoTracks()) {
+      recorder.onerror = () => {
+        this.cleanupRecorder();
+        this.error.set('Screen recording failed. All capture tracks were stopped.');
+      };
+      for (const track of sources.stream.getVideoTracks()) {
         track.onended = () => {
           if (this.recording()) this.stopRecording();
         };
       }
       recorder.start();
-      this.recordingStartedAt = Date.now();
+      this.recordingAccumulatedMs = 0;
+      this.recordingStartedAt = performance.now();
       this.recordingElapsed.set(0);
+      this.recordingPaused.set(false);
       this.recording.set(true);
       this.recordingTimer = globalThis.setInterval(() => {
-        this.recordingElapsed.set(Math.floor((Date.now() - this.recordingStartedAt) / 1000));
-      }, 1000);
-      this.notice.set('Screen recording started locally. Stop to download the WebM file.');
+        this.updateRecordingElapsed();
+      }, 250);
+      this.notice.set(['Screen recording started locally.', ...sources.notices].join(' '));
     } catch {
-      if (stream !== null) {
-        for (const track of stream.getTracks()) track.stop();
-      }
       this.cleanupRecorder();
-      this.error.set('Screen recording was cancelled or is unavailable.');
+      if (!this.destroyed) this.error.set('Screen recording was cancelled or is unavailable.');
     } finally {
       this.busy.set(false);
     }
   }
 
+  protected pauseRecording(): void {
+    const recorder = this.mediaRecorder;
+    if (!this.recording() || recorder?.state !== 'recording') return;
+    try {
+      recorder.pause();
+      this.recordingAccumulatedMs = this.updateRecordingElapsed();
+      this.recordingStartedAt = null;
+      this.recordingPaused.set(true);
+    } catch {
+      this.error.set('Unable to pause the recording.');
+    }
+  }
+
+  protected resumeRecording(): void {
+    const recorder = this.mediaRecorder;
+    if (!this.recording() || recorder?.state !== 'paused') return;
+    try {
+      recorder.resume();
+      this.recordingStartedAt = performance.now();
+      this.recordingPaused.set(false);
+    } catch {
+      this.error.set('Unable to resume the recording.');
+    }
+  }
+
+  private updateRecordingElapsed(): number {
+    const elapsed = recordingElapsedMs(
+      this.recordingAccumulatedMs,
+      this.recordingStartedAt,
+      performance.now(),
+    );
+    this.recordingElapsed.set(Math.floor(elapsed / 1000));
+    return elapsed;
+  }
+
   protected stopRecording(): void {
     if (!this.recording()) return;
+    this.recordingAccumulatedMs = this.updateRecordingElapsed();
+    this.recordingStartedAt = null;
     this.recording.set(false);
+    this.recordingPaused.set(false);
+    this.busy.set(true);
     this.clearRecordingTimer();
     const recorder = this.mediaRecorder;
     if (recorder !== null && recorder.state !== 'inactive') {
@@ -439,22 +536,34 @@ export class CapturePage {
     } else {
       this.finalizeRecording();
     }
+    this.recordingAbort?.abort();
+    this.recordingSources?.cleanup();
   }
 
   private finalizeRecording(): void {
+    this.recordingAccumulatedMs = this.updateRecordingElapsed();
+    this.recordingStartedAt = null;
     this.clearRecordingTimer();
     const recorder = this.mediaRecorder;
     this.mediaRecorder = null;
-    const stream = this.recordingStream;
-    this.recordingStream = null;
-    if (stream !== null) {
-      for (const track of stream.getTracks()) track.stop();
+    if (recorder !== null) {
+      recorder.ondataavailable = null;
+      recorder.onstop = null;
+      recorder.onerror = null;
     }
+    this.recordingAbort?.abort();
+    this.recordingAbort = null;
+    this.recordingSources?.cleanup();
+    this.recordingSources = null;
     this.recording.set(false);
+    this.recordingPaused.set(false);
+    this.busy.set(false);
     const chunks = this.recordedChunks;
     this.recordedChunks = [];
     const elapsed = this.recordingElapsed();
     this.recordingElapsed.set(0);
+    this.recordingAccumulatedMs = 0;
+    if (this.destroyed) return;
     if (chunks.length === 0) {
       this.error.set('Recording stopped before any video data was captured.');
       return;
@@ -472,17 +581,24 @@ export class CapturePage {
       this.mediaRecorder = null;
       recorder.ondataavailable = null;
       recorder.onstop = null;
+      recorder.onerror = null;
       try {
         if (recorder.state !== 'inactive') recorder.stop();
       } catch {
         // Recorder cleanup is best-effort.
       }
     }
-    if (this.recordingStream !== null) {
-      for (const track of this.recordingStream.getTracks()) track.stop();
-      this.recordingStream = null;
-    }
+    this.recordingAbort?.abort();
+    this.recordingAbort = null;
+    this.recordingSources?.cleanup();
+    this.recordingSources = null;
+    this.recordedChunks = [];
+    this.recordingStartedAt = null;
+    this.recordingAccumulatedMs = 0;
+    this.recordingElapsed.set(0);
     this.recording.set(false);
+    this.recordingPaused.set(false);
+    this.busy.set(false);
   }
 
   private clearRecordingTimer(): void {
@@ -556,6 +672,40 @@ export class CapturePage {
     width: number,
     height: number,
   ): void {
+    if (annotation.tool === 'text') {
+      const point = clampPoint(annotation.point, width, height);
+      context.save();
+      const fontSize = Math.min(20, height / 2);
+      const padding = Math.min(8, width / 4, height / 4);
+      context.font = `600 ${fontSize}px sans-serif`;
+      context.textBaseline = 'middle';
+      const labelWidth = Math.min(width, context.measureText(annotation.text).width + padding * 2);
+      const labelHeight = Math.min(height, fontSize + padding * 2);
+      const x = Math.min(point.x, width - labelWidth);
+      const y = Math.min(point.y, height - labelHeight);
+      context.fillStyle = '#111827';
+      context.beginPath();
+      context.roundRect(
+        x,
+        y,
+        labelWidth,
+        labelHeight,
+        Math.min(8, labelHeight / 2, labelWidth / 2),
+      );
+      context.fill();
+      context.strokeStyle = '#ffffff';
+      context.lineWidth = 1;
+      context.stroke();
+      context.fillStyle = '#ffffff';
+      context.fillText(
+        annotation.text,
+        x + padding,
+        y + labelHeight / 2,
+        Math.max(1, labelWidth - padding * 2),
+      );
+      context.restore();
+      return;
+    }
     if (annotation.tool === 'highlight') {
       const bounds = clampBounds(annotation.bounds, width, height);
       context.save();
@@ -630,6 +780,7 @@ export class CapturePage {
 }
 
 function isMeaningfulAnnotation(annotation: CaptureAnnotation): boolean {
+  if (annotation.tool === 'text') return annotation.text.trim().length > 0;
   if (annotation.tool === 'highlight' || annotation.tool === 'redact') {
     return annotation.bounds.width >= 2 && annotation.bounds.height >= 2;
   }

@@ -5,6 +5,11 @@ import { API_CLIENT } from './api-client';
 import { AuthService } from './auth.service';
 import { decodeBase64Url, encodeBase64Url } from './base64url';
 import { VaultCryptoService } from './vault-crypto.service';
+import {
+  generateRecoveryKey as createRecoveryKey,
+  InvalidRecoveryKeyError,
+  parseRecoveryKey,
+} from './recovery-key';
 
 const BOOTSTRAP_OBJECT_ID = 'vault-master-key';
 const BOOTSTRAP_KEY_ID = 'vault-master-key';
@@ -13,6 +18,31 @@ const RECORD_KEY_ID = 'vault-record-key';
 const RECORD_EPOCH = 1;
 const INVALID_KDF_MESSAGE = 'Invalid vault KDF parameters.';
 const INVALID_MASTER_KEY_MESSAGE = 'Invalid vault master key.';
+const RECOVERY_UNAVAILABLE = 'No supported recovery key is configured for this vault.';
+const SESSION_CHANGED = 'Vault session changed. Try again.';
+
+function recoveryContext(vaultId: string): EnvelopeContext {
+  return { vaultId, objectId: 'vault-master-key-recovery', keyId: 'vault-recovery-key', epoch: 1 };
+}
+
+function bootstrapMetadata(json: string): Record<string, unknown> {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(json) as unknown;
+  } catch {
+    throw new Error(INVALID_KDF_MESSAGE);
+  }
+  if (!isRecord(parsed)) throw new Error(INVALID_KDF_MESSAGE);
+  return parsed;
+}
+
+function recoveryEnvelope(metadata: Record<string, unknown>): EncryptedEnvelope | null {
+  const recovery = metadata['recovery'];
+  if (!isRecord(recovery) || recovery['version'] !== 1 || !isRecord(recovery['wrappedKeyEnvelope']))
+    return null;
+  // The crypto adapter validates the full untrusted envelope and authenticated context before use.
+  return recovery['wrappedKeyEnvelope'] as unknown as EncryptedEnvelope;
+}
 export const AUTOLOCK_STORAGE_KEY = 'workdesk.autolockMinutes';
 export const AUTOLOCK_OPTIONS = [0, 5, 15, 30] as const;
 export type AutoLockMinutes = (typeof AUTOLOCK_OPTIONS)[number];
@@ -79,6 +109,8 @@ export class VaultSessionService {
   private readonly destroyRef = inject(DestroyRef);
 
   private masterKey: Uint8Array | null = null;
+  private sessionVersion = 0;
+  private readonly recoveryBuffers = new Set<Uint8Array>();
   private autoLockTimer: ReturnType<typeof setTimeout> | null = null;
   private activityHandler: (() => void) | null = null;
   private clipboardTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -86,6 +118,7 @@ export class VaultSessionService {
   private readonly lockListeners = new Set<() => void>();
 
   readonly unlocked = signal(false);
+  readonly hasRecoveryKey = signal(false);
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
   readonly autolockMinutes = signal<AutoLockMinutes>(readAutoLockPreference());
@@ -100,10 +133,10 @@ export class VaultSessionService {
   constructor() {
     this.auth.onSessionCleared(() => {
       this.lockInternal('session');
+      this.hasRecoveryKey.set(false);
     });
     this.destroyRef.onDestroy(() => {
-      this.clearAutoLock();
-      this.clearClipboardTimers();
+      this.lockInternal('session');
     });
   }
 
@@ -169,6 +202,9 @@ export class VaultSessionService {
   }
 
   private lockInternal(reason: VaultLockReason): void {
+    this.sessionVersion += 1;
+    for (const buffer of this.recoveryBuffers) this.crypto.zeroBytes(buffer);
+    this.recoveryBuffers.clear();
     if (this.masterKey !== null) {
       this.crypto.zeroBytes(this.masterKey);
       this.masterKey = null;
@@ -303,6 +339,7 @@ export class VaultSessionService {
       this.replaceMasterKey(masterKey);
       masterKey = null;
       this.auth.setVaultBootstrapped(true);
+      this.hasRecoveryKey.set(false);
       this.unlocked.set(true);
       this.lockReason.set(null);
       this.startAutoLock();
@@ -347,6 +384,9 @@ export class VaultSessionService {
         return false;
       }
       const params = parseBootstrapParams(bootstrap.vaultKdfParamsJson, bootstrap.vaultKdfSalt);
+      this.hasRecoveryKey.set(
+        recoveryEnvelope(bootstrapMetadata(bootstrap.vaultKdfParamsJson)) !== null,
+      );
       salt = decodeBase64Url(params.salt);
       wrappingKey = await this.crypto.deriveWrappingKey(passphrase, salt, {
         opslimit: params.opslimit,
@@ -388,6 +428,191 @@ export class VaultSessionService {
     }
   }
 
+  async generateRecoveryKey(): Promise<string | null> {
+    if (this.busy()) return null;
+    const user = this.auth.user();
+    if (user === null || this.masterKey === null || !this.unlocked()) {
+      this.error.set('Unlock your signed-in vault to generate a recovery key.');
+      return null;
+    }
+    const version = this.sessionVersion;
+    const masterKey = this.trackRecoveryBuffer(this.masterKey.slice(), user.id, version);
+    let recoveryBytes: Uint8Array | null = null;
+    let uploadStarted = false;
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      const bootstrap = await this.auth.withAuth((token) => this.api.getVaultBootstrap(token));
+      this.assertRecoverySession(user.id, version);
+      if (
+        !bootstrap.configured ||
+        bootstrap.vaultKdfSalt === null ||
+        bootstrap.vaultKdfParamsJson === null ||
+        bootstrap.encryptedVaultKeyJson === null
+      ) {
+        throw new Error(INVALID_KDF_MESSAGE);
+      }
+      const metadata = bootstrapMetadata(bootstrap.vaultKdfParamsJson);
+      parseBootstrapParams(bootstrap.vaultKdfParamsJson, bootstrap.vaultKdfSalt);
+      const vaultKdfSalt = bootstrap.vaultKdfSalt;
+      const encryptedVaultKeyJson = bootstrap.encryptedVaultKeyJson;
+      const recoveryKey = createRecoveryKey();
+      recoveryBytes = this.trackRecoveryBuffer(parseRecoveryKey(recoveryKey), user.id, version);
+      const wrappedKeyEnvelope = await this.crypto.encryptEnvelope(
+        masterKey,
+        recoveryBytes,
+        'vault-root-wrap',
+        recoveryContext(user.id),
+      );
+      this.assertRecoverySession(user.id, version);
+      await this.auth.withAuth((token) => {
+        this.assertRecoverySession(user.id, version);
+        uploadStarted = true;
+        return this.api.putVaultBootstrap(token, {
+          vaultKdfSalt,
+          encryptedVaultKeyJson,
+          vaultKdfParamsJson: JSON.stringify({
+            ...metadata,
+            recovery: { version: 1, wrappedKeyEnvelope },
+          }),
+        });
+      });
+      this.assertRecoverySession(user.id, version);
+      this.hasRecoveryKey.set(true);
+      return recoveryKey;
+    } catch (error) {
+      this.error.set(
+        uploadStarted
+          ? 'Recovery key update could not be confirmed. Unlock with your passphrase and generate a new Recovery Kit before relying on recovery.'
+          : this.describeError(error),
+      );
+      return null;
+    } finally {
+      this.crypto.zeroBytes(masterKey);
+      this.recoveryBuffers.delete(masterKey);
+      if (recoveryBytes !== null) {
+        this.crypto.zeroBytes(recoveryBytes);
+        this.recoveryBuffers.delete(recoveryBytes);
+      }
+      this.busy.set(false);
+    }
+  }
+
+  async recoverWithKey(recoveryKeyInput: string, newPassphrase: string): Promise<boolean> {
+    if (this.busy()) return false;
+    const user = this.auth.user();
+    if (user === null || this.unlocked()) {
+      this.error.set('Sign in and lock your vault before recovering it.');
+      return false;
+    }
+    if (newPassphrase.length === 0) {
+      this.error.set('Enter a new vault passphrase.');
+      return false;
+    }
+    const version = this.sessionVersion;
+    let recoveryBytes: Uint8Array | null = null;
+    let masterKey: Uint8Array | null = null;
+    let salt: Uint8Array | null = null;
+    let wrappingKey: Uint8Array | null = null;
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      recoveryBytes = this.trackRecoveryBuffer(
+        parseRecoveryKey(recoveryKeyInput),
+        user.id,
+        version,
+      );
+      const bootstrap = await this.auth.withAuth((token) => this.api.getVaultBootstrap(token));
+      this.assertRecoverySession(user.id, version);
+      if (!bootstrap.configured || bootstrap.vaultKdfParamsJson === null)
+        throw new Error(RECOVERY_UNAVAILABLE);
+      const metadata = bootstrapMetadata(bootstrap.vaultKdfParamsJson);
+      const envelope = recoveryEnvelope(metadata);
+      this.hasRecoveryKey.set(envelope !== null);
+      if (envelope === null) throw new Error(RECOVERY_UNAVAILABLE);
+      masterKey = this.trackRecoveryBuffer(
+        await this.crypto.decryptEnvelope(
+          envelope,
+          recoveryBytes,
+          'vault-root-wrap',
+          recoveryContext(user.id),
+        ),
+        user.id,
+        version,
+      );
+      if (masterKey.length !== 32) throw new Error(INVALID_MASTER_KEY_MESSAGE);
+      salt = this.trackRecoveryBuffer(await this.crypto.generateSalt(), user.id, version);
+      const cost = this.crypto.interactiveKdf;
+      wrappingKey = this.trackRecoveryBuffer(
+        await this.crypto.deriveWrappingKey(newPassphrase, salt, cost),
+        user.id,
+        version,
+      );
+      const wrapped = await this.crypto.encryptEnvelope(masterKey, wrappingKey, 'vault-root-wrap', {
+        vaultId: user.id,
+        objectId: BOOTSTRAP_OBJECT_ID,
+        keyId: BOOTSTRAP_KEY_ID,
+        epoch: BOOTSTRAP_EPOCH,
+      });
+      const saltEncoded = encodeBase64Url(salt);
+      this.assertRecoverySession(user.id, version);
+      await this.auth.withAuth((token) => {
+        this.assertRecoverySession(user.id, version);
+        return this.api.putVaultBootstrap(token, {
+          vaultKdfSalt: saltEncoded,
+          vaultKdfParamsJson: JSON.stringify({
+            ...metadata,
+            algorithm: 'argon2id13',
+            opslimit: cost.opslimit,
+            memlimit: cost.memlimit,
+            salt: saltEncoded,
+          }),
+          encryptedVaultKeyJson: JSON.stringify(wrapped),
+        });
+      });
+      this.assertRecoverySession(user.id, version);
+      this.replaceMasterKey(masterKey);
+      this.recoveryBuffers.delete(masterKey);
+      masterKey = null;
+      this.unlocked.set(true);
+      this.auth.setVaultBootstrapped(true);
+      this.lockReason.set(null);
+      this.startAutoLock();
+      return true;
+    } catch (error) {
+      this.error.set(
+        error instanceof CryptoError && error.code === 'auth_failed'
+          ? 'Incorrect recovery key or tampered recovery data.'
+          : this.describeError(error),
+      );
+      return false;
+    } finally {
+      for (const buffer of [recoveryBytes, masterKey, salt, wrappingKey]) {
+        if (buffer !== null) {
+          this.crypto.zeroBytes(buffer);
+          this.recoveryBuffers.delete(buffer);
+        }
+      }
+      this.busy.set(false);
+    }
+  }
+
+  private assertRecoverySession(userId: string, version: number): void {
+    if (this.auth.user()?.id !== userId || this.sessionVersion !== version)
+      throw new Error(SESSION_CHANGED);
+  }
+
+  private trackRecoveryBuffer(buffer: Uint8Array, userId: string, version: number): Uint8Array {
+    try {
+      this.assertRecoverySession(userId, version);
+    } catch (error) {
+      this.crypto.zeroBytes(buffer);
+      throw error;
+    }
+    this.recoveryBuffers.add(buffer);
+    return buffer;
+  }
+
   async encryptRecord(plaintext: Uint8Array, itemId: string): Promise<string> {
     const key = this.masterKey;
     const user = this.auth.user();
@@ -427,6 +652,12 @@ export class VaultSessionService {
   }
 
   private describeError(error: unknown): string {
+    if (error instanceof InvalidRecoveryKeyError) return error.message;
+    if (
+      error instanceof Error &&
+      (error.message === RECOVERY_UNAVAILABLE || error.message === SESSION_CHANGED)
+    )
+      return error.message;
     if (error instanceof CryptoError) {
       switch (error.code) {
         case 'auth_failed':

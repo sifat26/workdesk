@@ -14,6 +14,7 @@ import { AuthService } from '../../core/auth.service';
 import { DevicesService } from '../../core/devices.service';
 import { VaultSessionService } from '../../core/vault-session.service';
 import { VaultBackupPanel } from '../../shared/vault-backup-panel';
+import { VaultRecoveryPanel } from '../../shared/vault-recovery-panel';
 
 function fieldValue(event: Event): string {
   const target = event.target;
@@ -32,6 +33,7 @@ function fieldValue(event: Event): string {
     LucideShieldCheck,
     LucideTrash,
     VaultBackupPanel,
+    VaultRecoveryPanel,
   ],
   templateUrl: './settings.html',
 })

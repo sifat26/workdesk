@@ -96,11 +96,23 @@
         <input
           type="checkbox"
           class="size-4 accent-[var(--primary)]"
-          [disabled]="recording()"
-          [checked]="includeAudio()"
-          (change)="onIncludeAudioChange($event)"
+          [disabled]="recording() || busy()"
+          [checked]="includeSystemAudio()"
+          data-testid="recording-system-audio"
+          (change)="onAudioChange($event, 'system')"
         />
-        Include optional audio when available
+        Include system / tab audio
+      </label>
+      <label class="inline-flex items-center gap-2 text-sm font-medium">
+        <input
+          type="checkbox"
+          class="size-4 accent-[var(--primary)]"
+          [disabled]="recording() || busy()"
+          [checked]="includeMicAudio()"
+          data-testid="recording-mic-audio"
+          (change)="onAudioChange($event, 'mic')"
+        />
+        Include microphone audio
       </label>
       <div class="flex flex-wrap items-center gap-2">
         @if (!recording()) {
@@ -114,7 +126,27 @@
           <svg lucideVideo [size]="15"></svg>
           Start recording
         </button>
+        } @else { @if (recordingPaused()) {
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium"
+          data-testid="recording-resume"
+          (click)="resumeRecording()"
+        >
+          <svg lucidePlay [size]="15"></svg>
+          Resume
+        </button>
         } @else {
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium"
+          data-testid="recording-pause"
+          (click)="pauseRecording()"
+        >
+          <svg lucidePause [size]="15"></svg>
+          Pause
+        </button>
+        }
         <button
           type="button"
           class="inline-flex items-center gap-2 rounded-lg bg-danger px-3 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90"
@@ -129,7 +161,7 @@
           data-testid="recording-elapsed"
         >
           <svg lucideVideo [size]="13"></svg>
-          {{ recordingElapsed() }}s
+          {{ recordingElapsed() }}s @if (recordingPaused()) { · Paused }
         </span>
         }
       </div>
@@ -185,6 +217,19 @@
         <button
           type="button"
           class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors"
+          [class.border-primary]="tool() === 'text'"
+          [class.bg-accent]="tool() === 'text'"
+          [class.border-border]="tool() !== 'text'"
+          [disabled]="!hasImage()"
+          data-testid="capture-tool-text"
+          (click)="setTool('text')"
+        >
+          <svg lucideType [size]="14"></svg>
+          Text
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors"
           [class.border-primary]="tool() === 'redact'"
           [class.bg-accent]="tool() === 'redact'"
           [class.border-border]="tool() !== 'redact'"
@@ -229,6 +274,21 @@
         </button>
       </div>
     </div>
+
+    @if (tool() === 'text') {
+    <label class="flex max-w-md flex-col gap-1.5 text-sm font-medium">
+      Text label
+      <input
+        type="text"
+        maxlength="200"
+        class="min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-sm"
+        [disabled]="!hasImage() || busy()"
+        [value]="annotationText()"
+        data-testid="capture-text-input"
+        (input)="onAnnotationTextChange($event)"
+      />
+    </label>
+    }
 
     <div
       class="flex min-h-72 items-center justify-center overflow-auto rounded-xl border border-border bg-surface-muted p-3"
