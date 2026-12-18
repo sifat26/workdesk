@@ -1,0 +1,170 @@
+<div
+  class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-4 backdrop-blur-sm"
+  role="presentation"
+  (click)="close()"
+>
+  <section
+    class="my-8 w-full max-w-lg rounded-2xl border border-border bg-surface p-5 shadow-2xl shadow-black/30"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="share-snapshot-title"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="flex items-start justify-between gap-4">
+      <div class="flex flex-col gap-1">
+        <span class="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+          <svg lucideShare2 [size]="13" class="text-primary"></svg>
+          Offline snapshot
+        </span>
+        <h2 id="share-snapshot-title" class="text-xl font-semibold tracking-tight">
+          Share .md Snapshot
+        </h2>
+      </div>
+      <button
+        type="button"
+        class="flex size-8 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-surface-muted hover:text-foreground"
+        aria-label="Close share dialog"
+        (click)="close()"
+      >
+        <svg lucideX [size]="16"></svg>
+      </button>
+    </div>
+
+    <div
+      class="mt-4 flex items-start gap-2 rounded-xl border border-border bg-surface-muted px-3 py-2.5 text-xs leading-5 text-muted-foreground"
+    >
+      <svg lucideInfo [size]="15" class="mt-0.5 shrink-0 text-primary"></svg>
+      <p>
+        The snapshot is compressed into this link's URL fragment and never touches the WorkDesk
+        server. Links are immutable: editing the note later does not update a shared copy. Anyone
+        with the link can read it; use password protection for sensitive content.
+      </p>
+    </div>
+
+    <div class="mt-4 flex flex-col gap-3">
+      <label class="flex items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          class="mt-0.5"
+          [checked]="usePassword()"
+          (change)="togglePassword($event)"
+        />
+        <span>
+          <span class="flex items-center gap-1.5 font-medium">
+            <svg lucideLock [size]="14"></svg>
+            Password protect this snapshot
+          </span>
+          <span class="block text-xs text-muted-foreground">
+            PBKDF2-SHA256 (310,000 iterations) + AES-GCM-256, minimum 12 characters. The password is
+            never sent anywhere and cannot be recovered.
+          </span>
+        </span>
+      </label>
+
+      @if (usePassword()) {
+      <label class="flex flex-col gap-1.5 text-sm">
+        <span class="font-medium">Passphrase</span>
+        <input
+          type="password"
+          autocomplete="new-password"
+          class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+          placeholder="At least 12 characters"
+          [value]="passphrase()"
+          (input)="updatePassphrase($event)"
+        />
+      </label>
+      }
+
+      @if (localError()) {
+      <p
+        role="alert"
+        class="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-xs text-danger"
+      >
+        {{ localError() }}
+      </p>
+      }
+
+      <button
+        type="button"
+        class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+        [disabled]="busy()"
+        (click)="generate()"
+      >
+        @if (busy()) {
+        <svg lucideLoaderCircle [size]="15" class="animate-spin"></svg>
+        Building encrypted snapshot…
+        } @else {
+        <svg lucideShare2 [size]="15"></svg>
+        Generate snapshot link
+        }
+      </button>
+
+      @if (shareUrl(); as url) {
+      <div class="flex flex-col gap-3 rounded-xl border border-border bg-surface-muted/60 p-3">
+        <label class="flex flex-col gap-1.5 text-xs">
+          <span class="font-medium text-foreground">Snapshot link</span>
+          <textarea
+            readonly
+            rows="3"
+            class="w-full resize-none break-all rounded-lg border border-border bg-background p-2 font-mono text-[11px] text-foreground"
+            [value]="url"
+            (focus)="$any($event.target).select()"
+          ></textarea>
+        </label>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:opacity-90"
+            (click)="copyLink()"
+          >
+            <svg lucideCopy [size]="13"></svg>
+            {{ copied() ? 'Copied!' : 'Copy Link' }}
+          </button>
+          @if (qrDataUrl(); as qr) {
+          <a
+            class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium hover:bg-surface-muted"
+            [href]="qr"
+            [download]="qrDownloadName()"
+          >
+            <svg lucideDownload [size]="13"></svg>
+            Download QR PNG
+          </a>
+          }
+          <span class="ml-auto text-[11px] text-muted-foreground">{{ urlLength() }} chars</span>
+        </div>
+        @if (urlTooLong()) {
+        <p
+          class="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] leading-5 text-amber-700 dark:text-amber-300"
+          role="status"
+        >
+          This link is over 1,800 characters. Long links may exceed QR-code capacity or fail in some
+          messaging apps; use Copy Link or download the QR PNG if it is available.
+        </p>
+        } @if (qrUnavailable()) {
+        <p
+          class="rounded-lg border border-border bg-surface px-3 py-2 text-[11px] leading-5 text-muted-foreground"
+          role="status"
+        >
+          The link is too large for a compact QR code, but Copy Link still works. Try reducing the
+          snapshot size or password protecting a smaller file.
+        </p>
+        } @if (qrDataUrl(); as qr) {
+        <div class="flex flex-col items-center gap-2 border-t border-border pt-3">
+          <img
+            [src]="qr"
+            alt="QR code for the offline snapshot link"
+            width="220"
+            height="220"
+            class="rounded-lg border border-border bg-white p-2"
+          />
+          <span class="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+            <svg lucideQrCode [size]="12"></svg>
+            Scan to open the offline snapshot reader
+          </span>
+        </div>
+        }
+      </div>
+      }
+    </div>
+  </section>
+</div>

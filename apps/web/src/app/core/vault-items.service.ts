@@ -1,5 +1,6 @@
 ﻿import { computed, inject, Injectable, signal } from '@angular/core';
 import { AuthService } from './auth.service';
+import { sanitizeFilename } from './download';
 import { SyncEngineService } from './sync-engine.service';
 import { VaultSessionService } from './vault-session.service';
 
@@ -12,6 +13,30 @@ export const ALLOWED_IMAGE_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'
 export type AllowedImageMimeType = (typeof ALLOWED_IMAGE_MIME_TYPES)[number];
 export const MAX_NOTE_ATTACHMENTS = 4;
 export const MAX_NOTE_ATTACHMENT_BYTES = 256 * 1024;
+export const NOTE_LANGUAGES = [
+  'markdown',
+  'html',
+  'css',
+  'scss',
+  'javascript',
+  'typescript',
+  'json',
+  'yaml',
+  'sql',
+  'xml',
+  'python',
+  'plaintext',
+] as const;
+export type NoteLanguage = (typeof NOTE_LANGUAGES)[number];
+export const MAX_NOTE_VERSIONS = 10;
+export const MAX_NOTE_FILENAME_LENGTH = 160;
+export const MAX_NOTE_FOLDER_LENGTH = 240;
+
+export interface NoteVersionSnapshot {
+  readonly id: string;
+  readonly savedAt: string;
+  readonly markdown: string;
+}
 
 export interface NoteAttachment {
   readonly id: string;
@@ -32,6 +57,131 @@ function hasControlCharacters(value: string): boolean {
     if (code < 32 || code === 127) return true;
   }
   return false;
+}
+
+function stripControlCharacters(value: string): string {
+  let cleaned = '';
+  for (const character of value) {
+    const code = character.charCodeAt(0);
+    if (code >= 32 && code !== 127) cleaned += character;
+  }
+  return cleaned;
+}
+
+export function normalizeNoteFolder(value: unknown): string {
+  const raw = stripControlCharacters(stringValue(value)).trim().replace(/\\/gu, '/');
+  const segments: string[] = [];
+  for (const candidate of raw.split('/')) {
+    const segment = candidate.trim();
+    if (segment.length === 0 || segment === '.') continue;
+    if (segment === '..') {
+      segments.pop();
+      continue;
+    }
+    segments.push(segment);
+  }
+  return segments.join('/').slice(0, MAX_NOTE_FOLDER_LENGTH);
+}
+
+export function defaultNoteFilename(title: string): string {
+  const base = sanitizeFilename(stripControlCharacters(title), 'note');
+  return `${base.length > 0 ? base : 'note'}.md`;
+}
+
+export function normalizeNoteFilename(value: unknown, title: string): string {
+  const raw = stripControlCharacters(stringValue(value)).trim();
+  const basename = raw.split(/[\\/]/u).pop()?.trim() ?? '';
+  if (
+    basename.length === 0 ||
+    basename === '.' ||
+    basename === '..' ||
+    basename.length > MAX_NOTE_FILENAME_LENGTH
+  ) {
+    return defaultNoteFilename(title);
+  }
+  return basename;
+}
+
+export function languageFromFilename(filename: string): NoteLanguage {
+  const lowered = filename.trim().toLowerCase();
+  const extension = lowered.includes('.') ? lowered.slice(lowered.lastIndexOf('.') + 1) : '';
+  switch (extension) {
+    case 'md':
+    case 'markdown':
+      return 'markdown';
+    case 'html':
+    case 'htm':
+      return 'html';
+    case 'css':
+      return 'css';
+    case 'scss':
+      return 'scss';
+    case 'js':
+    case 'jsx':
+    case 'mjs':
+    case 'cjs':
+      return 'javascript';
+    case 'ts':
+    case 'tsx':
+    case 'mts':
+    case 'cts':
+      return 'typescript';
+    case 'json':
+    case 'jsonc':
+      return 'json';
+    case 'yaml':
+    case 'yml':
+      return 'yaml';
+    case 'sql':
+      return 'sql';
+    case 'xml':
+      return 'xml';
+    case 'py':
+      return 'python';
+    default:
+      return 'plaintext';
+  }
+}
+
+export function normalizeNoteLanguage(value: unknown, filename: string): string {
+  const raw = stringValue(value).trim().toLowerCase();
+  if ((NOTE_LANGUAGES as readonly string[]).includes(raw)) return raw;
+  return languageFromFilename(filename);
+}
+
+export function normalizeNoteVersions(value: unknown): NoteVersionSnapshot[] {
+  if (!Array.isArray(value)) return [];
+  const candidates: NoteVersionSnapshot[] = [];
+  for (const entry of value) {
+    if (!isRecord(entry)) continue;
+    const savedAt = normalizeDate(entry['savedAt']);
+    if (savedAt === null) continue;
+    const id = stripControlCharacters(stringValue(entry['id'])).trim();
+    candidates.push({
+      id: id.length > 0 ? id : globalThis.crypto.randomUUID(),
+      savedAt,
+      markdown: stringValue(entry['markdown']),
+    });
+  }
+  candidates.sort((left, right) => right.savedAt.localeCompare(left.savedAt));
+  const seen = new Set<string>();
+  const versions: NoteVersionSnapshot[] = [];
+  for (const version of candidates) {
+    if (seen.has(version.id)) continue;
+    seen.add(version.id);
+    versions.push(version);
+    if (versions.length >= MAX_NOTE_VERSIONS) break;
+  }
+  return versions;
+}
+
+export function addNoteVersionSnapshot(
+  versions: readonly NoteVersionSnapshot[] | undefined,
+  markdown: string,
+  savedAt: string = new Date().toISOString(),
+  id: string = globalThis.crypto.randomUUID(),
+): NoteVersionSnapshot[] {
+  return normalizeNoteVersions([{ id, savedAt, markdown }, ...(versions ?? [])]);
 }
 
 export function validateNoteAttachment(input: NoteAttachment): NoteAttachment | null {
@@ -74,6 +224,10 @@ export interface NotePayload {
   readonly tags: string[];
   readonly pinned: boolean;
   readonly attachments?: readonly NoteAttachment[];
+  readonly folder?: string;
+  readonly filename?: string;
+  readonly language?: string;
+  readonly versions?: readonly NoteVersionSnapshot[];
   readonly updatedAt: string;
 }
 
@@ -222,12 +376,18 @@ function normalizeAttachments(value: unknown): NoteAttachment[] {
 
 function validateNotePayload(raw: unknown, fallbackUpdatedAt: string): NotePayload {
   if (!isRecord(raw)) throw new Error('Invalid note payload.');
+  const title = stringValue(raw['title']);
+  const filename = normalizeNoteFilename(raw['filename'], title);
   return {
-    title: stringValue(raw['title']),
+    title,
     markdown: stringValue(raw['markdown']),
     tags: normalizeTags(stringArray(raw['tags'])),
     pinned: booleanValue(raw['pinned']),
     attachments: normalizeAttachments(raw['attachments']),
+    folder: normalizeNoteFolder(raw['folder']),
+    filename,
+    language: normalizeNoteLanguage(raw['language'], filename),
+    versions: normalizeNoteVersions(raw['versions']),
     updatedAt: stringValue(raw['updatedAt'], fallbackUpdatedAt),
   };
 }
@@ -482,24 +642,51 @@ export class VaultItemsService {
   }
 
   createNote(input: NoteInput): Promise<VaultItem<'note'>> {
+    const title = input.title.trim();
+    const filename = normalizeNoteFilename(input.filename, title);
     const payload: NotePayload = {
-      title: input.title.trim(),
+      title,
       markdown: input.markdown,
       tags: normalizeTags(input.tags),
       pinned: input.pinned,
       attachments: normalizeAttachments(input.attachments ?? []),
+      folder: normalizeNoteFolder(input.folder),
+      filename,
+      language: normalizeNoteLanguage(input.language, filename),
+      versions: normalizeNoteVersions(input.versions ?? []),
       updatedAt: new Date().toISOString(),
     };
     return this.saveItem('note', globalThis.crypto.randomUUID(), payload);
   }
 
   updateNote(id: string, input: NoteInput): Promise<VaultItem<'note'>> {
+    const existing = this.itemsState().find(
+      (item): item is VaultItem<'note'> => item.itemType === 'note' && item.id === id,
+    );
+    const title = input.title.trim();
+    const filename =
+      input.filename !== undefined
+        ? normalizeNoteFilename(input.filename, title)
+        : normalizeNoteFilename(existing?.payload.filename, title);
     const payload: NotePayload = {
-      title: input.title.trim(),
+      title,
       markdown: input.markdown,
       tags: normalizeTags(input.tags),
       pinned: input.pinned,
-      attachments: normalizeAttachments(input.attachments ?? []),
+      attachments: normalizeAttachments(input.attachments ?? existing?.payload.attachments ?? []),
+      folder:
+        input.folder !== undefined
+          ? normalizeNoteFolder(input.folder)
+          : normalizeNoteFolder(existing?.payload.folder),
+      filename,
+      language:
+        input.language !== undefined
+          ? normalizeNoteLanguage(input.language, filename)
+          : normalizeNoteLanguage(existing?.payload.language, filename),
+      versions:
+        input.versions !== undefined
+          ? normalizeNoteVersions(input.versions)
+          : normalizeNoteVersions(existing?.payload.versions ?? []),
       updatedAt: new Date().toISOString(),
     };
     return this.saveItem('note', id, payload);

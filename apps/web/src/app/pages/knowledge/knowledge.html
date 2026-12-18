@@ -309,6 +309,27 @@
             <svg lucideCopy [size]="13"></svg>
             Duplicate
           </button>
+          @if (editingId(); as editingNoteId) {
+          <a
+            routerLink="/studio"
+            [queryParams]="{ item: editingNoteId }"
+            class="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-surface-muted"
+            data-testid="knowledge-open-studio"
+          >
+            <svg lucideFolderTree [size]="13"></svg>
+            Open in File Studio
+          </a>
+          }
+          <button
+            type="button"
+            class="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-surface-muted"
+            data-testid="knowledge-share"
+            [disabled]="busy()"
+            (click)="openShare()"
+          >
+            <svg lucideShare2 [size]="13"></svg>
+            Share .md Snapshot
+          </button>
           <button
             type="button"
             class="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-surface-muted"
@@ -611,3 +632,13 @@
   </div>
   } }
 </section>
+
+@if (shareOpen()) {
+<app-snapshot-share-dialog
+  [title]="shareTitle()"
+  [filename]="shareFilename()"
+  [markdown]="draftMarkdown()"
+  language="markdown"
+  (closed)="shareOpen.set(false)"
+/>
+}

@@ -34,6 +34,16 @@ export const routes: Routes = [
     title: 'Knowledge Hub · WorkDesk',
   },
   {
+    path: 'studio',
+    loadComponent: () => import('./pages/studio/studio').then((module) => module.StudioPage),
+    title: 'File Studio · WorkDesk',
+  },
+  {
+    path: 'share',
+    loadComponent: () => import('./pages/share/share').then((module) => module.SharePage),
+    title: 'Shared Document · WorkDesk',
+  },
+  {
     path: 'links',
     loadComponent: () => import('./pages/links/links').then((module) => module.LinksPage),
     title: 'Links · WorkDesk',

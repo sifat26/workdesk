@@ -5,17 +5,22 @@ import { AuthService, type AuthUser } from './auth.service';
 import type { LocalItemRecord } from './local-store.service';
 import { SyncEngineService } from './sync-engine.service';
 import {
+  addNoteVersionSnapshot,
   buildNextRecurringTaskInput,
   calculateNextDueDate,
   InvalidUrlError,
   isSafeHttpUrl,
+  languageFromFilename,
   MAX_NOTE_ATTACHMENTS,
+  MAX_NOTE_VERSIONS,
+  normalizeNoteFolder,
   normalizeTags,
   parseTagsInput,
   validateHttpUrl,
   validateNoteAttachment,
   VaultItemsService,
   type NoteAttachment,
+  type NoteVersionSnapshot,
   type TaskPayload,
 } from './vault-items.service';
 import { VaultSessionService } from './vault-session.service';
@@ -457,6 +462,101 @@ describe('VaultItemsService', () => {
     const legacy = vaultItems.links().find((entry) => entry.id === 'legacy-link');
     expect(legacy?.payload.collection).toBe('');
     expect(legacy?.payload.readLater).toBe(false);
+  });
+
+  it('defaults legacy note file fields and round-trips folder, filename, language and versions', async () => {
+    const { vaultItems, store, vaultSession } = setup();
+    const legacyEnvelope = await vaultSession.encryptRecord(
+      new TextEncoder().encode(
+        JSON.stringify({
+          title: 'Legacy Note',
+          markdown: '# Old format',
+          tags: ['legacy'],
+          pinned: false,
+          updatedAt: '2026-12-16T00:00:00Z',
+        }),
+      ),
+      'legacy-file-note',
+    );
+    await store.putItem('user-1', {
+      id: 'legacy-file-note',
+      itemType: 'note',
+      revision: 1,
+      syncSeq: 1,
+      envelopeJson: legacyEnvelope,
+      deletedAt: null,
+      updatedAt: '2026-12-16T00:00:00Z',
+      dirty: false,
+    });
+    await vaultItems.refresh();
+    const legacy = vaultItems.notes().find((entry) => entry.id === 'legacy-file-note');
+    expect(legacy?.payload.folder).toBe('');
+    expect(legacy?.payload.filename).toBe('Legacy-Note.md');
+    expect(legacy?.payload.language).toBe('markdown');
+    expect(legacy?.payload.versions).toEqual([]);
+
+    expect(languageFromFilename('index.HTML')).toBe('html');
+    expect(languageFromFilename('styles.scss')).toBe('scss');
+    expect(languageFromFilename('component.tsx')).toBe('typescript');
+    expect(languageFromFilename('api.jsonc')).toBe('json');
+    expect(languageFromFilename('Makefile')).toBe('plaintext');
+    expect(normalizeNoteFolder('/src/../lib//utils/')).toBe('lib/utils');
+    expect(normalizeNoteFolder('..\\secrets\\..\\notes')).toBe('notes');
+    expect(normalizeNoteFolder('/../../')).toBe('');
+
+    const versions: NoteVersionSnapshot[] = Array.from({ length: 12 }, (_, index) => ({
+      id: `version-${index}`,
+      savedAt: `2026-12-${String(index + 1).padStart(2, '0')}T00:00:00Z`,
+      markdown: `version body ${index}`,
+    }));
+    const created = await vaultItems.createNote({
+      title: '  Studio file  ',
+      markdown: 'body',
+      tags: ['Work'],
+      pinned: false,
+      folder: '/Projects//Alpha/../Beta/',
+      filename: '../nested/readme.md',
+      language: 'scss',
+      versions,
+    });
+    expect(created.payload.title).toBe('Studio file');
+    expect(created.payload.folder).toBe('Projects/Beta');
+    expect(created.payload.filename).toBe('readme.md');
+    expect(created.payload.language).toBe('scss');
+    expect(created.payload.versions).toHaveLength(MAX_NOTE_VERSIONS);
+    expect(created.payload.versions?.[0]?.id).toBe('version-11');
+    expect(created.payload.versions?.map((entry) => entry.id)).not.toContain('version-1');
+    for (const row of await store.listItems()) {
+      expect(row.envelopeJson).not.toContain('Projects/Beta');
+      expect(row.envelopeJson).not.toContain('readme.md');
+    }
+
+    const updated = await vaultItems.updateNote(created.id, {
+      title: 'Studio file renamed',
+      markdown: 'new body',
+      tags: ['work'],
+      pinned: true,
+    });
+    expect(updated.payload.folder).toBe('Projects/Beta');
+    expect(updated.payload.filename).toBe('readme.md');
+    expect(updated.payload.language).toBe('scss');
+    expect(updated.payload.versions).toHaveLength(MAX_NOTE_VERSIONS);
+
+    const snapshotVersions = addNoteVersionSnapshot(
+      created.payload.versions,
+      'manual snapshot',
+      '2026-12-31T00:00:00Z',
+      'manual-version',
+    );
+    expect(snapshotVersions).toHaveLength(MAX_NOTE_VERSIONS);
+    expect(snapshotVersions[0]?.id).toBe('manual-version');
+    expect(snapshotVersions.map((entry) => entry.id)).not.toContain('version-0');
+
+    const updatedWithSnapshot = await vaultItems.updateNote(created.id, {
+      ...updated.payload,
+      versions: snapshotVersions,
+    });
+    expect(updatedWithSnapshot.payload.versions?.[0]?.markdown).toBe('manual snapshot');
   });
 
   it('calculates recurring next due dates and builds reset next occurrences', () => {

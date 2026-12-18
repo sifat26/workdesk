@@ -5,6 +5,7 @@ import {
   LucideBot,
   LucideCamera,
   LucideClipboard,
+  LucideFolderTree,
   LucideLayoutDashboard,
   LucideLayoutGrid,
   LucideLink,
@@ -25,6 +26,7 @@ import type { NavIconName } from '../core/navigation';
     LucideBot,
     LucideCamera,
     LucideClipboard,
+    LucideFolderTree,
     LucideLayoutDashboard,
     LucideLayoutGrid,
     LucideLink,
@@ -50,6 +52,9 @@ import type { NavIconName } from '../core/navigation';
       }
       @case ('knowledge') {
         <svg lucideBookOpen [size]="size()"></svg>
+      }
+      @case ('studio') {
+        <svg lucideFolderTree [size]="size()"></svg>
       }
       @case ('links') {
         <svg lucideLink [size]="size()"></svg>

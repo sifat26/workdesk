@@ -4,6 +4,7 @@ export type NavIconName =
   | 'autofill'
   | 'clipboard'
   | 'knowledge'
+  | 'studio'
   | 'links'
   | 'tasks'
   | 'toolbox'
@@ -49,6 +50,12 @@ export const NAV_ITEMS: readonly NavItem[] = [
     path: '/knowledge',
     description: 'Notes and searchable knowledge base',
     icon: 'knowledge',
+  },
+  {
+    label: 'File Studio',
+    path: '/studio',
+    description: 'Encrypted files, code editor, live preview, versions and bulk import',
+    icon: 'studio',
   },
   {
     label: 'Links',

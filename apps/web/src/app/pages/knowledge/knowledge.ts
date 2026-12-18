@@ -7,6 +7,7 @@ import {
   LucideCopy,
   LucideDownload,
   LucideFileText,
+  LucideFolderTree,
   LucideImage,
   LucideFileUp,
   LucideInfo,
@@ -19,6 +20,7 @@ import {
   LucideRefreshCw,
   LucideSave,
   LucideSearch,
+  LucideShare2,
   LucideShieldCheck,
   LucideTag,
   LucideTrash,
@@ -38,6 +40,7 @@ import {
   type VaultItem,
 } from '../../core/vault-items.service';
 import { VaultSessionService } from '../../core/vault-session.service';
+import { SnapshotShareDialog } from '../../shared/snapshot-share-dialog';
 
 type EditorView = 'write' | 'split' | 'preview';
 type NoteItem = VaultItem<'note'>;
@@ -95,11 +98,13 @@ function isAllowedPdfFile(file: File): boolean {
   selector: 'app-knowledge-page',
   imports: [
     RouterLink,
+    SnapshotShareDialog,
     LucideCloudOff,
     LucideCopy,
     LucideDownload,
     LucideFileText,
     LucideFileUp,
+    LucideFolderTree,
     LucideImage,
     LucideInfo,
     LucideLoaderCircle,
@@ -111,6 +116,7 @@ function isAllowedPdfFile(file: File): boolean {
     LucideRefreshCw,
     LucideSave,
     LucideSearch,
+    LucideShare2,
     LucideShieldCheck,
     LucideTag,
     LucideTrash,
@@ -146,6 +152,7 @@ export class KnowledgePage {
   protected readonly draftAttachments = signal<NoteAttachment[]>([]);
   protected readonly lightboxSrc = signal<string | null>(null);
   protected readonly pdfUrl = signal<SafeResourceUrl | null>(null);
+  protected readonly shareOpen = signal(false);
   private pdfObjectUrl: string | null = null;
   private requestedItemId: string | null = null;
 
@@ -170,6 +177,15 @@ export class KnowledgePage {
       words: trimmed.length === 0 ? 0 : trimmed.split(/\s+/u).length,
       characters: markdown.length,
     };
+  });
+  protected readonly shareTitle = computed(() => this.draftTitle().trim() || 'Untitled note');
+  protected readonly shareFilename = computed(() => {
+    const id = this.editingId();
+    const note = id === null ? undefined : this.notes().find((entry) => entry.id === id);
+    return (
+      note?.payload.filename ??
+      `${sanitizeFilename(this.shareTitle().length > 0 ? this.shareTitle() : 'note')}.md`
+    );
   });
 
   protected readonly pinnedNotes = computed(() =>
@@ -599,6 +615,16 @@ export class KnowledgePage {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  protected openShare(): void {
+    if (this.busy()) return;
+    if (this.draftTitle().trim().length === 0 && this.draftMarkdown().trim().length === 0) {
+      this.localError.set('Add a title or some Markdown before sharing.');
+      return;
+    }
+    this.localError.set(null);
+    this.shareOpen.set(true);
   }
 
   protected askDelete(id: string): void {
