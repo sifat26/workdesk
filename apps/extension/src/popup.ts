@@ -22,6 +22,7 @@ import { flushQueue, PendingQueueStore } from './core/queue.js';
 import { encryptDraftForVault, unlockVaultMasterKey } from './core/vault.js';
 import { isSafeHttpUrl, parseTagsInput } from './core/validation.js';
 import { PopupTools } from './popup-tools.js';
+import { PopupActivity } from './popup-activity.js';
 
 type StatusTone = 'info' | 'error' | 'success';
 
@@ -60,6 +61,15 @@ const tools = new PopupTools(
     userId: state.user?.userId ?? null,
   }),
   deliverDraft,
+  showStatus,
+);
+const activity = new PopupActivity(
+  () => ({
+    api: state.api,
+    token: state.token,
+    masterKey: state.masterKey,
+    userId: state.user?.userId ?? null,
+  }),
   showStatus,
 );
 
@@ -113,6 +123,7 @@ function describeDraft(draft: CaptureDraft): string {
 function lockVault(): void {
   sessionVersion += 1;
   tools.clearSensitive();
+  activity.clearSensitive();
   if (state.masterKey !== null) {
     zeroBytes(state.masterKey);
     state.masterKey = null;
@@ -121,6 +132,7 @@ function lockVault(): void {
 }
 
 function render(): void {
+  activity.updateSession();
   const signedIn = state.user !== null;
   byId<HTMLFormElement>('sign-in-form').hidden = signedIn;
   byId<HTMLElement>('signed-in-panel').hidden = !signedIn;
@@ -486,6 +498,7 @@ async function init(): Promise<void> {
   await restoreSession();
   bindEvents();
   tools.bind();
+  activity.bind();
   window.addEventListener(
     'pagehide',
     () => {

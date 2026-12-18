@@ -10,6 +10,16 @@
 - **Phase 10 (V2.4):** Smart Capture Studio + optional BYOK AI Assistant complete inside `apps/web/`.
 - **Phase 11:** capture audio mixing, pause/resume, text annotations and client-side Recovery Keys implemented and verified inside `apps/web/`; review pending.
 - **Phase 12:** explicit extension Autofill/Login Suggest, fake form data, selected open-tab saving and BYOK selection translation implemented; required automated checks pass; review pending.
+- **Phase 13:** opt-in local extension Activity tracker and Angular `/activity` Insights dashboard implemented; all six required checks pass; review pending.
+
+## Phase 13 - Privacy-first Activity Insights
+
+- **Tracking:** OFF by default, explicit optional tabs/idle/alarms permission request on Enable, hostname-only HTTP(S) observations, incognito excluded, one focused active domain, 60s idle pause and one-minute flush. No history permission or URL/title mode. Pause, Ignore domain (purges matching local history), category overrides, 7/30/90-day retention, confirmed Clear and JSON/CSV export.
+- **Restart safety:** serialized `chrome.storage.local` state/checkpoint writes; session marker distinguishes browser restart from worker revival. Offline/unobservable gaps are discarded; deltas cap at five minutes and split at UTC midnight. Missing focus/privacy metadata and revoked permission fail closed.
+- **Encrypted sync:** explicit signed-in/unlocked popup action encrypts today's `kind: activity_daily` snapshot as existing `itemType: secret` before sync push. No plaintext activity reaches the API or capture queue. Repeated source/date snapshots replace in the dashboard.
+- **Dashboard:** lazy `/activity`, sidebar/Ctrl+K, daily/weekly/monthly UTC ranges, KPIs, domain/category bars, category overrides, daily Development + Research goal, daily domain warning badges, range exports and validated offline/signed-out JSON/CSV imports. Local refresh reads ciphertext cache; explicit Sync & Refresh runs existing workspace sync. Secure Vault skips activity records.
+- **Privacy:** local extension history and exports are plaintext, disclosed in UI; cloud summaries are encrypted. Web imported/decrypted data stays in memory and clears on lock/reload/account change. Only goal/category/limit preferences persist in localStorage, including disclosed hostname keys. Local clear/retention cannot delete past sync snapshots or exports.
+- **Tests:** extension 117 (56 added); web 172 across 25 files (36 added). Full inventory, bounds and evidence: `reports/milestones/2026-12-18-activity-insights-phase13.md`. Live Chrome/web E2E remains NOT RUN.
 
 ## Phase 12 - Extension Autofill, Tabs & Translation
 
@@ -44,9 +54,9 @@
 
 ## Verification baseline
 
-- `pnpm format:check`, `pnpm lint`, `pnpm typecheck` (8/8), `pnpm build` (6/6), `pnpm exec turbo run test --force` (12/12, 0 cached) — PASS.
+- `pnpm format:check`, `pnpm lint`, `pnpm typecheck` (8/8, 6 cached), `pnpm build` (6/6, 4 cached), `pnpm exec turbo run test --force` (12/12, 0 cached) — PASS for Phase 13.
 - `dotnet test apps/api/WorkDesk.sln` — PASS (81 unit + 9 integration); `dotnet` requires `C:\Program Files\dotnet` on PATH for turbo tasks.
-- Test totals: config 4, api-client 8, crypto 27, extension 61, web 136 (24 files), api 81 unit + 9 integration.
+- Test totals: config 4, api-client 8, crypto 27, extension 117, web 172 (25 files), api 81 unit + 9 integration.
 
 ## Known limitations / follow-ups
 
@@ -57,6 +67,7 @@
 - Unchanged bootstrap PUT is last-writer-wins: simultaneous recovery/passphrase updates on different clients can overwrite one another. Change them on one device at a time. An interrupted rotation may commit without displaying its kit; unlock with the passphrase and generate again. No server revision/conditional-write guarantee is claimed.
 - Recovery Kit is an intentional plaintext download; store offline. Clipboard clearing and JS memory erasure are best effort. No independent recovery protocol audit or live browser media/permission test performed.
 - Extension autofill excludes iframes/shadow roots, numeric/OTP/payment/new-password controls; pages can read values deliberately filled. Pending capture drafts are plaintext locally until flush; decrypted logins/profiles are never queued. HTTP IPv6 loopback provider permission is undeclared; use localhost/127.0.0.1. Live permissions, rendering, WASM/CORS and provider behavior require Chrome QA.
+- Activity uses UTC dates and estimates observed browser time; revival uncertainty can undercount. Imports are capped at 5 MiB / 3,660 snapshots / 50,000 rows / 1,000 domains per source/day; CSV omits empty snapshots. No independent security audit.
 
 ## Roadmap state
 
@@ -74,5 +85,6 @@
 - [x] Phase 10 — Smart Capture Studio & BYOK AI Assistant
 - [x] Phase 11 - Capture Audio, Pause/Resume, Text & Vault Recovery Keys
 - [x] Phase 12 - Extension Autofill, Fake Data, Open Tabs & BYOK Translate (automated verification complete; live Chrome QA pending)
+- [x] Phase 13 - Opt-in Activity Tracker & Analytics Dashboard (automated verification complete; live Chrome/web QA pending)
 
-Next recommended task: review Phase 12 and run live Chrome QA. No Phase 13 work started.
+Next recommended task: review Phase 13 and run live Chrome/web QA. No commit/push or Phase 14 work started.

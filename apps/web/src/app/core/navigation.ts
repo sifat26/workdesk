@@ -9,6 +9,7 @@ export type NavIconName =
   | 'toolbox'
   | 'capture'
   | 'assistant'
+  | 'activity'
   | 'settings';
 
 export interface NavItem {
@@ -78,6 +79,12 @@ export const NAV_ITEMS: readonly NavItem[] = [
     path: '/assistant',
     description: 'Optional BYOK AI prompts with explicit input consent',
     icon: 'assistant',
+  },
+  {
+    label: 'Activity Insights',
+    path: '/activity',
+    description: 'Private daily, weekly and monthly domain activity insights',
+    icon: 'activity',
   },
   {
     label: 'Settings',

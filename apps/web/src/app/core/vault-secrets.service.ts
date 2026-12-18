@@ -392,7 +392,11 @@ export class VaultSecretsService {
           } catch {
             parsed = { kind: 'note', title: 'Untitled note', content: text };
           }
-          if (isRecord(parsed) && parsed['kind'] === 'autofill_profile') continue;
+          if (
+            isRecord(parsed) &&
+            (parsed['kind'] === 'autofill_profile' || parsed['kind'] === 'activity_daily')
+          )
+            continue;
           const payload = normalizeSecretPayload(parsed, row.updatedAt);
           secrets.push({
             id: row.id,

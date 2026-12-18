@@ -96,7 +96,52 @@
         <button type="button" class="secondary" data-panel="translate" aria-pressed="false">
           Translate
         </button>
+        <button type="button" class="secondary" data-panel="activity" aria-pressed="false">
+          Activity
+        </button>
       </nav>
+
+      <section class="card" data-tool-panel="activity" hidden>
+        <h2>Activity Insights</h2>
+        <p class="warning">
+          OFF by default. When enabled, hostnames and active time are stored as plaintext on this
+          device. Incognito, page titles, paths and query strings are excluded. Nothing uploads
+          automatically. Exports contain private browsing summaries.
+        </p>
+        <label class="check-line">
+          <input id="activity-enabled" type="checkbox" /> Enable Activity Tracking (OFF by default)
+        </label>
+        <p id="activity-status" class="hint" role="status">Tracking is off.</p>
+        <div class="row">
+          <button id="activity-pause" type="button" class="secondary" disabled>Pause</button>
+          <button id="activity-refresh" type="button" class="secondary">Refresh summary</button>
+        </div>
+        <h3>Today <span class="hint">(UTC)</span></h3>
+        <p id="activity-total">0 min active</p>
+        <div id="activity-domains" class="stack"></div>
+        <label class="field"><span>Local history retention</span>
+          <select id="activity-retention">
+            <option value="7">7 days</option>
+            <option value="30" selected>30 days</option>
+            <option value="90">90 days</option>
+          </select>
+        </label>
+        <label class="field"><span>Ignored domains (select to stop ignoring)</span>
+          <select id="activity-excluded"><option value="">No ignored domains</option></select>
+        </label>
+        <button id="activity-unignore" type="button" class="secondary">Stop ignoring selected domain</button>
+        <div class="row">
+          <button id="activity-json" type="button" class="secondary">Export JSON</button>
+          <button id="activity-csv" type="button" class="secondary">Export CSV</button>
+        </div>
+        <button id="activity-clear" type="button" class="secondary">Clear local history</button>
+        <button id="activity-sync" type="button" class="primary" disabled>Sync today's encrypted summary</button>
+        <p class="hint">
+          Sync requires sign-in and an unlocked vault. Only today's encrypted daily snapshot is sent
+          through WorkDesk sync. Clearing or ignoring local history does not delete earlier synced
+          snapshots or downloaded files. Dashboard imports work offline without an account.
+        </p>
+      </section>
 
       <section class="card" data-tool-panel="autofill" hidden>
         <h2>Autofill &amp; Login Suggest</h2>

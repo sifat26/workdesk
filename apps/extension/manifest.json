@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "description": "Encrypted quick capture for WorkDesk: links, notes and tasks are encrypted locally before syncing.",
   "permissions": ["activeTab", "contextMenus", "storage", "scripting"],
-  "optional_permissions": ["tabs"],
+  "optional_permissions": ["tabs", "idle", "alarms"],
   "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
   "optional_host_permissions": ["https://*/*", "http://127.0.0.1/*", "http://localhost/*"],
   "content_security_policy": {

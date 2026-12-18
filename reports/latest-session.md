@@ -1,15 +1,15 @@
-# Latest Session - Phase 12: Extension Autofill, Tabs & Translation
+# Latest Session - Phase 13: Privacy-first Activity Insights
 
 **Date:** 2026-12-18 (local; verification 2026-12-17 UTC). **Outcome:** implementation and required automated checks COMPLETE; review pending.
 
 ## What changed
 
-- Explicit top-frame scan, popup-memory login/profile decryption, strict login domain matching and HTTP downgrade warning. Masked preview + Confirm & Fill bind to exact document/URL, validate fields again and never submit.
-- Synthetic dev-mode fill previews exclude passwords. Lock/close clear records, previews, master key and BYOK state; late scan, selection and translation results cannot restore cleared data.
-- Optional permission on Load, current-window HTTP(S) tab checklist, canonical URL deduplication, tags/collection label and existing encrypted delivery/local pending queue. UI explicitly discloses plaintext locked/offline capture drafts.
-- Right-click session-only selected text, freshness/cap and `T` badge; explicit Gemini/OpenAI-compatible translation with Bengali default, code/technical terms, HTTPS/loopback validation, optional origin request, auth headers, redirect rejection and cancellation/timeout.
-- Manifest scripting/optional tabs/provider origins and self-only WASM CSP; preserved existing capture tools. No dependencies, migrations or API contract changes.
-- Modified 6 existing extension files, created 10 extension files and updated/created these 3 permitted reports; no deletions. Full inventory: `reports/milestones/2026-12-18-extension-autofill-tabs-phase12.md`.
+- Extension tracking OFF by default. Explicit Enable requests optional tabs/idle/alarms; no history permission. Canonical HTTP(S) hostnames only; incognito/restricted pages excluded; blur/idle/manual pause and permission revocation stop tracking.
+- Serialized local state/checkpoint, browser-session restart guard, one active domain, one-minute alarm, five-minute delta clamp, UTC day splitting, categories/overrides, exclusions/purge, 7/30/90-day retention, confirmed Clear and JSON/CSV export.
+- Optional explicit encrypted daily summary sync uses existing crypto and secret sync envelopes. Lock/close/session guards prevent late uploads; activity never enters the plaintext capture queue.
+- Angular lazy `/activity`, sidebar/Ctrl+K, UTC daily/weekly/monthly KPIs and domain/category bars, category overrides, daily focus goal and domain warning badges, validated offline/signed-out JSON/CSV imports and range downloads.
+- Local ciphertext refresh and explicit workspace Sync & Refresh; latest source/date snapshots replace duplicates. Imported/decrypted summaries stay in memory and clear on lock/reload/account change. Secure Vault skips activity records.
+- Created 8 extension + 4 web files; modified 6 extension + 4 web files; updated/created 3 permitted reports; no deletions or outside-scope changes. No dependencies, migrations or API changes. Inventory: `reports/milestones/2026-12-18-activity-insights-phase13.md`.
 
 ## Exact command results
 
@@ -18,16 +18,15 @@
 | `pnpm format:check` | **PASS** - exit 0 |
 | `pnpm lint` | **PASS** - exit 0 |
 | `pnpm typecheck` | **PASS** - 8/8 tasks, 6 cached |
-| `pnpm build` | **PASS** - 6/6 tasks, 5 cached; fresh extension dist |
+| `pnpm build` | **PASS** - 6/6 tasks, 4 cached; fresh extension/web builds |
 | `pnpm exec turbo run test --force` | **PASS** - 12/12 tasks, 0 cached |
 | `dotnet test apps/api/WorkDesk.sln` | **PASS** - 81 unit + 9 integration |
 
-Test totals: config 4, api-client 8, crypto 27, extension 61, web 136 (24 files), API 81 unit + 9 integration. Extension gained 51 counted cases. `.NET` PATH included `C:\Program Files\dotnet`. Forced tests also rebuilt the extension/web/API fresh; existing Turbo API build output-mapping warning remains.
+Test totals: config 4, api-client 8, crypto 27, extension 117, web 172 (25 files), API 81 unit + 9 integration. Added 56 extension cases and 36 web cases. `.NET` PATH included `C:\Program Files\dotnet`. Forced tests rebuilt extension/web/API fresh; existing Turbo API build output-mapping warning remains.
 
 ## Limits / next task
 
-- Live Chrome installation, permissions, rendering, WASM CSP, real form/provider CORS and browser E2E: **NOT RUN**. Automated scripts use serialized functions and minimal DOM/Chrome doubles.
-- Top-level forms only; no iframe/shadow-root fill, numeric inputs, OTP/payment/new-password fill or auto-submit. Websites can read confirmed values. JS string clearing is best effort.
-- Pending link/note/task drafts stay plaintext in local storage until successful flush. Vault credentials/profiles and provider keys are never queued. Selected translation text uses session storage until consumed/browser session end; freshness is checked on access, without a timer.
-- HTTP IPv6 provider permission is undeclared; use localhost/127.0.0.1. Provider quality and actual technical-term preservation require manual checks.
-- Next recommended task: review and live Chrome QA. Stopped without commit/push; Phase 13 not started.
+- Live Chrome installation/permission prompts, actual idle/blur/suspension/restart, responsive rendering, downloads and extension-to-web sync E2E: **NOT RUN**. Tests use node:test/Vitest browser API doubles and real shared crypto.
+- Local extension history and downloads are plaintext, disclosed in UI. Only uploaded daily summaries are encrypted. Local retention/Clear/Ignore cannot remove past sync snapshots or exports. Web category/limit preferences retain plaintext hostname keys until removed.
+- UTC dates; activity estimates browser use, not productivity. Conservative revival can undercount. Imports capped at 5 MiB / 3,660 snapshots / 50,000 rows / 1,000 domains per source/day; CSV omits empty snapshots. Existing capture queue privacy limits remain.
+- Next recommended task: review Phase 13 and run live Chrome/web QA. Stopped without commit/push/deployment; Phase 14 not started.

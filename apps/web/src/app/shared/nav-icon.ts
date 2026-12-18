@@ -1,5 +1,6 @@
 import { Component, input } from '@angular/core';
 import {
+  LucideChartNoAxesColumn,
   LucideBookOpen,
   LucideBot,
   LucideCamera,
@@ -19,6 +20,7 @@ import type { NavIconName } from '../core/navigation';
   selector: 'app-nav-icon',
   host: { class: 'inline-flex shrink-0' },
   imports: [
+    LucideChartNoAxesColumn,
     LucideBookOpen,
     LucideBot,
     LucideCamera,
@@ -66,6 +68,9 @@ import type { NavIconName } from '../core/navigation';
       }
       @case ('settings') {
         <svg lucideSettings [size]="size()"></svg>
+      }
+      @case ('activity') {
+        <svg lucideChartNoAxesColumn [size]="size()"></svg>
       }
       @default {
         <svg lucideLayoutGrid [size]="size()"></svg>

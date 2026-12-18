@@ -3,6 +3,9 @@ import { createLinkDraft, createNoteDraft, type CaptureDraft } from './core/payl
 import { PENDING_QUEUE_KEY, PendingQueueStore } from './core/queue.js';
 import { isSafeHttpUrl } from './core/validation.js';
 import { MAX_TRANSLATE_TEXT_LENGTH, TRANSLATE_SELECTION_KEY } from './tabs-and-translate.js';
+import { installActivityTracking } from './activity-background.js';
+
+installActivityTracking();
 
 const MENU_SAVE_LINK = 'workdesk-save-link';
 const MENU_SAVE_SELECTION = 'workdesk-save-selection';

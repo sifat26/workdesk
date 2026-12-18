@@ -1,0 +1,402 @@
+<section class="mx-auto flex max-w-6xl flex-col gap-6" data-testid="activity-page">
+  <header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div class="flex flex-col gap-2">
+      <span
+        class="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted-foreground"
+      >
+        <svg lucideChartNoAxesColumn [size]="13" class="text-primary"></svg>
+        Domain activity · local analysis
+      </span>
+      <h1 class="text-3xl font-semibold tracking-tight">Activity Insights</h1>
+      <p class="max-w-xl text-sm leading-6 text-muted-foreground">
+        See where your active browser time goes. Explore daily snapshots from the extension,
+        organize categories and set intentional limits.
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <button
+        type="button"
+        class="inline-flex w-fit items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium hover:bg-surface-muted disabled:opacity-50"
+        [disabled]="!insights.canRead() || insights.loading()"
+        (click)="insights.refresh()"
+      >
+        <svg lucideRefreshCw [size]="15" [class.animate-spin]="insights.loading()"></svg>
+        {{ insights.loading() ? 'Reading local snapshots...' : 'Refresh local snapshots' }}
+      </button>
+      <button
+        type="button"
+        class="inline-flex w-fit items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium hover:bg-surface-muted disabled:opacity-50"
+        [disabled]="!insights.canRead() || insights.loading()"
+        (click)="insights.refresh(true)"
+      >
+        Sync &amp; Refresh
+      </button>
+    </div>
+  </header>
+
+  <div
+    class="flex items-start gap-3 rounded-xl border border-border bg-surface-muted px-4 py-3 text-xs leading-5 text-muted-foreground"
+    data-testid="activity-privacy"
+  >
+    <svg lucideShieldCheck [size]="18" class="mt-0.5 shrink-0 text-success"></svg>
+    <p>
+      This page does not track browsing or enable the extension tracker. Tracking is opt-in in the
+      extension. Imports and decrypted summaries stay in memory and clear on reload, vault lock or
+      account change. Refresh reads local encrypted sync records. Sync &amp; Refresh explicitly runs
+      the existing encrypted workspace sync first; imports are never uploaded. Only preferences
+      persist here: category overrides and warning limits include plaintext hostname keys in this
+      browser, plus your goal minutes. Downloads contain plaintext activity; store them privately.
+    </p>
+  </div>
+
+  @if (auth.status() === 'loading') {
+  <p role="status" class="text-sm text-muted-foreground">
+    Checking account access. You can still import a local export.
+  </p>
+  } @else if (!insights.canRead()) {
+  <div
+    class="rounded-xl border border-border bg-surface px-4 py-3 text-sm text-muted-foreground"
+    data-testid="activity-auth-state"
+  >
+    @if (auth.status() !== 'authenticated') {
+    <a routerLink="/auth" class="font-medium text-primary underline underline-offset-4">Sign in</a>
+    and unlock your vault to read synced activity. } @else {
+    <a routerLink="/vault" class="font-medium text-primary underline underline-offset-4"
+      >Unlock your vault</a
+    >
+    to read synced activity. } JSON and CSV imports work offline and signed out, including while the
+    vault is locked.
+  </div>
+  } @if (localError() || insights.error() || insights.preferenceError()) {
+  <div
+    role="alert"
+    class="rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger"
+  >
+    {{ localError() || insights.error() || insights.preferenceError() }}
+  </div>
+  } @if (insights.notice()) {
+  <p
+    role="status"
+    class="rounded-xl border border-success/40 bg-success/10 px-4 py-3 text-sm text-success"
+  >
+    {{ insights.notice() }}
+  </p>
+  }
+
+  <div
+    class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between"
+  >
+    <div class="flex flex-wrap gap-1.5" role="group" aria-label="Activity range">
+      @for (option of ranges; track option) {
+      <button
+        type="button"
+        class="rounded-lg border px-4 py-2 text-sm font-medium"
+        [class.border-primary]="range() === option"
+        [class.bg-accent]="range() === option"
+        [class.border-border]="range() !== option"
+        [attr.aria-pressed]="range() === option"
+        (click)="range.set(option)"
+      >
+        {{ option }}
+      </button>
+      }
+    </div>
+    <label class="flex flex-wrap items-center gap-3 text-sm text-muted-foreground"
+      >Selected date
+      <input
+        type="date"
+        class="min-w-0 rounded-lg border border-border bg-background px-3 py-2 text-foreground"
+        [value]="date()"
+        (change)="changeDate($event)"
+      />
+    </label>
+  </div>
+  <p class="-mt-3 text-xs text-muted-foreground">
+    {{ summary().start }} to {{ summary().end }} · UTC dates. Weeks start Monday. Different sources
+    add together; matching source/date snapshots replace each other. Synced snapshots take
+    precedence over imports.
+  </p>
+
+  <div class="grid gap-3 sm:grid-cols-3" aria-label="Activity summary">
+    <article class="rounded-2xl border border-border bg-surface p-5">
+      <p class="text-xs font-medium text-muted-foreground">Total active time</p>
+      <p class="mt-2 text-3xl font-semibold tracking-tight" data-testid="activity-total">
+        {{ duration(summary().totalMilliseconds) }}
+      </p>
+      <p class="mt-2 text-xs text-muted-foreground">
+        Across {{ rangeDays().length }} source/day snapshots
+      </p>
+    </article>
+    <article class="rounded-2xl border border-border bg-surface p-5">
+      <p class="text-xs font-medium text-muted-foreground">Unique domains</p>
+      <p class="mt-2 text-3xl font-semibold tracking-tight">{{ summary().uniqueDomains }}</p>
+      <p class="mt-2 text-xs text-muted-foreground">Hostnames only, no page URLs or titles</p>
+    </article>
+    <article class="rounded-2xl border border-border bg-surface p-5">
+      <p class="text-xs font-medium text-muted-foreground">Top category</p>
+      <p class="mt-2 text-2xl font-semibold tracking-tight">
+        {{ summary().topCategory ?? 'No activity' }}
+      </p>
+      <p class="mt-2 text-xs text-muted-foreground">By active time in this range</p>
+    </article>
+  </div>
+
+  <div class="grid items-start gap-5 lg:grid-cols-2">
+    <section
+      class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5"
+      aria-labelledby="activity-goal-title"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="activity-goal-title" class="text-base font-semibold">Daily focus goal</h2>
+        <label class="flex items-center gap-2 text-xs text-muted-foreground"
+          >Minutes
+          <input
+            type="number"
+            min="0"
+            max="1440"
+            step="1"
+            class="w-24 rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
+            [value]="insights.goalMinutes()"
+            (change)="changeGoal($event)"
+          />
+        </label>
+      </div>
+      <p class="text-sm text-muted-foreground">
+        {{ duration(goal().milliseconds) }} / {{ insights.goalMinutes() }}m on {{ date() }}
+      </p>
+      <div
+        role="progressbar"
+        aria-label="Daily focus goal progress"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        [attr.aria-valuenow]="goal().percent"
+        class="h-2.5 overflow-hidden rounded-full bg-surface-muted"
+      >
+        <div
+          class="h-full rounded-full bg-primary transition-all"
+          [style.width.%]="goal().percent"
+        ></div>
+      </div>
+      <p class="text-xs leading-5 text-muted-foreground">
+        Development + Research time on the selected day, regardless of range. {{
+        insights.goalMinutes() === 0 ? 'Goal disabled.' : goal().reached ? 'Goal reached.' :
+        'Progress is based on loaded snapshots.' }} Categories describe time, not measured
+        productivity.
+      </p>
+    </section>
+
+    <section
+      class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5"
+      aria-labelledby="activity-category-title"
+    >
+      <h2 id="activity-category-title" class="text-base font-semibold">Category breakdown</h2>
+      @for (row of summary().categories; track row.category) {
+      <div>
+        <div class="mb-1.5 flex justify-between gap-3 text-xs">
+          <span>{{ row.category }}</span
+          ><span class="text-muted-foreground"
+            >{{ duration(row.milliseconds) }} · {{ row.percent.toFixed(1) }}%</span
+          >
+        </div>
+        <div class="h-2 overflow-hidden rounded-full bg-surface-muted">
+          <div
+            class="h-full rounded-full"
+            [class]="barColor(row.category)"
+            [style.width.%]="row.percent"
+          ></div>
+        </div>
+      </div>
+      } @empty {
+      <p class="text-sm text-muted-foreground">
+        Category totals appear when activity is loaded for this range.
+      </p>
+      }
+    </section>
+  </div>
+
+  @if (warnings().length > 0) {
+  <div role="status" class="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4">
+    <h2 class="text-sm font-semibold">Daily warning limits reached on {{ date() }}</h2>
+    <ul class="mt-2 flex flex-col gap-1 text-xs">
+      @for (row of warnings(); track row.domain) {
+      <li class="break-all">
+        {{ row.domain }}: {{ duration(row.milliseconds) }} / {{ insights.limits()[row.domain] }}m
+      </li>
+      }
+    </ul>
+    <p class="mt-2 text-xs text-muted-foreground">
+      Warnings use loaded activity for the selected day. They do not block sites or send
+      notifications.
+    </p>
+  </div>
+  }
+
+  <section
+    class="overflow-hidden rounded-2xl border border-border bg-surface"
+    aria-labelledby="activity-domains-title"
+  >
+    <div class="border-b border-border p-5">
+      <h2 id="activity-domains-title" class="text-base font-semibold">Time by domain</h2>
+      <p class="mt-1 text-xs leading-5 text-muted-foreground">
+        Sorted by active time. Auto uses the recorded category with a local default for Other.
+        Overrides relabel all loaded dates. Daily limits are whole minutes; 0 disables a limit.
+      </p>
+    </div>
+    @for (row of summary().domains; track row.domain) {
+    <article
+      class="grid min-w-0 gap-4 border-b border-border p-5 last:border-b-0 md:grid-cols-[minmax(0,1fr)_auto]"
+    >
+      <div class="min-w-0">
+        <div class="mb-2 flex flex-wrap justify-between gap-2 text-sm">
+          <span class="break-all font-medium">{{ row.domain }}</span
+          ><span class="text-muted-foreground"
+            >{{ duration(row.milliseconds) }} · {{ row.percent.toFixed(1) }}%</span
+          >
+        </div>
+        <div class="h-2 overflow-hidden rounded-full bg-surface-muted">
+          <div
+            class="h-full rounded-full"
+            [class]="barColor(row.category)"
+            [style.width.%]="row.percent"
+          ></div>
+        </div>
+        <p class="mt-2 text-xs text-muted-foreground">{{ row.category }}</p>
+        @if (warningDomains().has(row.domain)) {
+        <span
+          class="mt-2 inline-flex rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-xs font-medium"
+          >Daily limit reached · {{ date() }} UTC</span
+        >
+        }
+      </div>
+      <div class="flex flex-wrap items-end gap-3">
+        <label class="flex flex-col gap-1 text-xs text-muted-foreground"
+          >Category for {{ row.domain }}
+          <select
+            class="max-w-full rounded-lg border border-border bg-background px-2 py-2 text-sm text-foreground"
+            [value]="insights.overrides()[row.domain] ?? ''"
+            (change)="changeCategory(row.domain, $event)"
+          >
+            <option value="">Auto</option>
+            @for (label of categories; track label) {
+            <option [value]="label">{{ label }}</option>
+            }
+          </select>
+        </label>
+        <label class="flex flex-col gap-1 text-xs text-muted-foreground"
+          >Daily limit (min)
+          <input
+            type="number"
+            min="0"
+            max="1440"
+            step="1"
+            class="w-24 rounded-lg border border-border bg-background px-2 py-2 text-sm text-foreground"
+            [attr.aria-label]="'Daily warning minutes for ' + row.domain"
+            [value]="insights.limits()[row.domain] ?? 0"
+            (change)="changeLimit(row.domain, $event)"
+          />
+        </label>
+      </div>
+    </article>
+    } @empty {
+    <div
+      class="flex flex-col items-center gap-3 px-6 py-12 text-center"
+      data-testid="activity-empty"
+    >
+      <svg lucideChartNoAxesColumn [size]="28" class="text-muted-foreground"></svg>
+      <h3 class="text-sm font-medium">No activity in this range</h3>
+      <p class="max-w-md text-sm leading-6 text-muted-foreground">
+        Import an extension JSON or CSV export, or unlock and refresh local synced snapshots. Select
+        a recorded date to explore your data.
+      </p>
+    </div>
+    }
+  </section>
+
+  <section
+    class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5"
+    aria-labelledby="activity-transfer-title"
+  >
+    <h2 id="activity-transfer-title" class="text-base font-semibold">Import &amp; export</h2>
+    <p class="text-xs leading-5 text-muted-foreground">
+      JSON and CSV use the extension exchange format. Imports replace previous imported snapshots
+      with the same source/date and never add a second copy. Invalid files are rejected in full.
+      Maximum 5 MiB, 3,660 snapshots, 50,000 rows and 1,000 domains per source/day; each source/day
+      is capped at 24 hours. Exports include this date range and your effective categories. CSV
+      omits empty snapshots.
+    </p>
+    <div class="flex flex-wrap gap-2">
+      <label
+        class="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground focus-within:ring-2 focus-within:ring-ring"
+        [class.opacity-50]="insights.importing()"
+      >
+        <svg lucideUpload [size]="15"></svg>{{ insights.importing() ? 'Reading file...' : 'Import
+        JSON / CSV' }}
+        <input
+          type="file"
+          accept=".json,.csv,application/json,text/csv"
+          class="sr-only"
+          aria-label="Import activity JSON or CSV"
+          [disabled]="insights.importing()"
+          (change)="importFile($event)"
+        />
+      </label>
+      <button
+        type="button"
+        class="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-surface-muted disabled:opacity-50"
+        [disabled]="rangeDays().length === 0"
+        (click)="exportFile('json')"
+      >
+        <svg lucideDownload [size]="15"></svg>Export range JSON
+      </button>
+      <button
+        type="button"
+        class="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-surface-muted disabled:opacity-50"
+        [disabled]="rangeDays().length === 0"
+        (click)="exportFile('csv')"
+      >
+        <svg lucideDownload [size]="15"></svg>Export range CSV
+      </button>
+      <button
+        type="button"
+        class="rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-surface-muted"
+        (click)="insights.clear()"
+      >
+        Clear memory view
+      </button>
+    </div>
+    <p class="text-xs text-muted-foreground">
+      Clear removes loaded and imported data from this view. It does not delete extension history or
+      encrypted sync records; Refresh can load encrypted records again.
+    </p>
+  </section>
+
+  @if (preferenceDomains().length > 0) {
+  <details class="rounded-2xl border border-border bg-surface p-5">
+    <summary class="cursor-pointer text-sm font-medium">
+      Saved domain preferences ({{ preferenceDomains().length }})
+    </summary>
+    <p class="mt-3 text-xs text-muted-foreground">
+      These hostname keys remain in plaintext browser storage after lock. Remove preferences here
+      even when their activity is no longer loaded.
+    </p>
+    <ul class="mt-3 flex flex-col gap-3">
+      @for (domain of preferenceDomains(); track domain) {
+      <li class="flex flex-wrap items-center justify-between gap-3 text-xs">
+        <span class="break-all"
+          >{{ domain }} · {{ insights.overrides()[domain] ?? 'Auto' }} · {{
+          insights.limits()[domain] ?? 0 }}m daily limit</span
+        >
+        <button
+          type="button"
+          class="rounded-lg border border-border px-3 py-2 hover:bg-surface-muted"
+          [attr.aria-label]="'Remove preferences for ' + domain"
+          (click)="insights.setCategory(domain, ''); insights.setLimit(domain, 0)"
+        >
+          Remove
+        </button>
+      </li>
+      }
+    </ul>
+  </details>
+  }
+</section>

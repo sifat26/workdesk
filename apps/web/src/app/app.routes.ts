@@ -60,6 +60,11 @@ export const routes: Routes = [
     title: 'AI Assistant · WorkDesk',
   },
   {
+    path: 'activity',
+    loadComponent: () => import('./pages/activity/activity').then((module) => module.ActivityPage),
+    title: 'Activity Insights · WorkDesk',
+  },
+  {
     path: 'settings',
     loadComponent: () => import('./pages/settings/settings').then((module) => module.SettingsPage),
     title: 'Settings Â· WorkDesk',

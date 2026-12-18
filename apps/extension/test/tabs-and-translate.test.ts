@@ -390,17 +390,38 @@ test('background registers translation on install/startup and captures only sess
   let localWrites = 0;
   globalThis.chrome = {
     runtime: {
+      onMessage: { addListener: () => undefined },
       onInstalled: {
         addListener: (listener: () => void) => {
-          installed = listener;
+          const previous = installed;
+          installed = () => {
+            previous?.();
+            listener();
+          };
         },
       },
       onStartup: {
         addListener: (listener: () => void) => {
-          startup = listener;
+          const previous = startup;
+          startup = () => {
+            previous?.();
+            listener();
+          };
         },
       },
     },
+    tabs: {
+      onActivated: { addListener: () => undefined },
+      onUpdated: { addListener: () => undefined },
+      onRemoved: { addListener: () => undefined },
+    },
+    windows: { onFocusChanged: { addListener: () => undefined } },
+    idle: { onStateChanged: { addListener: () => undefined } },
+    alarms: {
+      onAlarm: { addListener: () => undefined },
+      clear: async () => false,
+    },
+    permissions: { onRemoved: { addListener: () => undefined } },
     contextMenus: {
       removeAll: (callback: () => void) => {
         menuIds.length = 0;
