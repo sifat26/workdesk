@@ -2,6 +2,26 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+.mermaid-diagram {
+  overflow-x: auto;
+  margin-block: 1rem;
+}
+.mermaid-diagram svg {
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+.markdown-render-error {
+  color: var(--danger);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 0.25rem;
+}
+
 :root {
   color-scheme: light;
   --background: oklch(0.985 0.002 247);

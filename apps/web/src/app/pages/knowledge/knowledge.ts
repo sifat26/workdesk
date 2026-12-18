@@ -1,11 +1,10 @@
 ﻿import { Component, computed, DestroyRef, HostListener, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DomSanitizer, type SafeHtml, type SafeResourceUrl } from '@angular/platform-browser';
+import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   LucideCloudOff,
   LucideCopy,
-  LucideDownload,
   LucideFileText,
   LucideFolderTree,
   LucideImage,
@@ -27,8 +26,9 @@ import {
   LucideX,
 } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
-import { downloadTextFile, sanitizeFilename } from '../../core/download';
-import { renderMarkdownPreview } from '../../core/markdown';
+import { sanitizeFilename } from '../../core/download';
+import { MarkdownViewer } from '../../shared/markdown-viewer';
+import { DocumentExportMenu } from '../../shared/document-export-menu';
 import { SyncEngineService } from '../../core/sync-engine.service';
 import {
   ALLOWED_IMAGE_MIME_TYPES,
@@ -99,9 +99,10 @@ function isAllowedPdfFile(file: File): boolean {
   imports: [
     RouterLink,
     SnapshotShareDialog,
+    MarkdownViewer,
+    DocumentExportMenu,
     LucideCloudOff,
     LucideCopy,
-    LucideDownload,
     LucideFileText,
     LucideFileUp,
     LucideFolderTree,
@@ -141,10 +142,6 @@ export class KnowledgePage {
   protected readonly draftMarkdown = signal('');
   protected readonly draftTags = signal('');
   protected readonly draftPinned = signal(false);
-  protected readonly draftPreview = signal('');
-  protected readonly draftPreviewHtml = computed<SafeHtml>(() =>
-    this.sanitizer.bypassSecurityTrustHtml(this.draftPreview()),
-  );
   protected readonly confirmDeleteId = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly localError = signal<string | null>(null);
@@ -275,18 +272,6 @@ export class KnowledgePage {
     this.selectedTag.set(null);
   }
 
-  protected downloadMarkdown(): void {
-    const title = this.draftTitle().trim();
-    if (title.length === 0 && this.draftMarkdown().trim().length === 0) {
-      this.localError.set('Nothing to download yet.');
-      return;
-    }
-    const filename = `${sanitizeFilename(title.length > 0 ? title : 'note')}.md`;
-    downloadTextFile(filename, this.draftMarkdown(), 'text/markdown;charset=utf-8');
-    this.localError.set(null);
-    this.notice.set(`Downloaded ${filename} locally.`);
-  }
-
   protected async duplicateNote(): Promise<void> {
     if (this.busy()) return;
     if (!this.items.canRead()) {
@@ -323,7 +308,6 @@ export class KnowledgePage {
       this.draftTags.set(created.payload.tags.join(', '));
       this.draftPinned.set(false);
       this.draftAttachments.set(validatedAttachments(created.payload.attachments));
-      this.draftPreview.set(renderMarkdownPreview(created.payload.markdown));
       this.notice.set('Note duplicated as a new encrypted note.');
     } catch {
       this.localError.set('Unable to duplicate the note.');
@@ -334,7 +318,6 @@ export class KnowledgePage {
 
   protected setView(view: EditorView): void {
     this.view.set(view);
-    if (view !== 'write') this.draftPreview.set(renderMarkdownPreview(this.draftMarkdown()));
   }
 
   protected onTitleInput(event: Event): void {
@@ -348,7 +331,6 @@ export class KnowledgePage {
   protected onMarkdownInput(event: Event): void {
     const value = fieldValue(event);
     this.draftMarkdown.set(value);
-    if (this.view() !== 'write') this.draftPreview.set(renderMarkdownPreview(value));
   }
 
   protected onPinnedChange(event: Event): void {
@@ -544,7 +526,6 @@ export class KnowledgePage {
     this.draftMarkdown.set('');
     this.draftTags.set('');
     this.draftPinned.set(false);
-    this.draftPreview.set('');
     this.draftAttachments.set([]);
     this.localError.set(null);
     this.notice.set(null);
@@ -558,7 +539,6 @@ export class KnowledgePage {
     this.draftTags.set(note.payload.tags.join(', '));
     this.draftPinned.set(note.payload.pinned);
     this.draftAttachments.set(validatedAttachments(note.payload.attachments));
-    this.draftPreview.set(renderMarkdownPreview(note.payload.markdown));
     this.localError.set(null);
     this.notice.set(null);
   }

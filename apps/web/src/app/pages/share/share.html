@@ -20,8 +20,8 @@
     <svg lucideShieldCheck [size]="18" class="mt-0.5 shrink-0 text-success"></svg>
     <p>
       Shared snapshots are immutable: editing the original note never changes this copy. Password
-      protection uses PBKDF2-SHA256 (310,000 iterations) and AES-GCM-256; the passphrase is used only
-      in this browser and cannot be recovered. Links may remain in browser history or clipboard
+      protection uses PBKDF2-SHA256 (310,000 iterations) and AES-GCM-256; the passphrase is used
+      only in this browser and cannot be recovered. Links may remain in browser history or clipboard
       history, so share them carefully.
     </p>
   </div>
@@ -59,7 +59,9 @@
     (submit)="$event.preventDefault(); unlock()"
   >
     <div class="flex items-start gap-3">
-      <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+      <span
+        class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground"
+      >
         <svg lucideLock [size]="20"></svg>
       </span>
       <div class="flex flex-col gap-1">
@@ -105,8 +107,7 @@
       </button>
     </div>
   </form>
-  } @else if (snapshot(); as current) {
-  @if (localError()) {
+  } @else if (snapshot(); as current) { @if (localError()) {
   <p
     role="alert"
     class="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger"
@@ -118,8 +119,7 @@
     role="status"
     class="rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-sm text-success"
   >
-    {{ notice() }}
-    @if (savedId(); as id) {
+    {{ notice() }} @if (savedId(); as id) {
     <a
       routerLink="/studio"
       [queryParams]="{ item: id }"
@@ -141,11 +141,15 @@
   <div class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 sm:p-5">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
       <div class="flex min-w-0 items-start gap-3">
-        <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+        <span
+          class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground"
+        >
           <svg lucideFileText [size]="20"></svg>
         </span>
         <div class="min-w-0">
-          <h2 class="truncate text-xl font-semibold" data-testid="share-title">{{ current.title }}</h2>
+          <h2 class="truncate text-xl font-semibold" data-testid="share-title">
+            {{ current.title }}
+          </h2>
           <p class="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <span class="truncate font-mono">{{ current.filename }}</span>
             <span
@@ -167,15 +171,12 @@
           <svg lucideCopy [size]="14"></svg>
           {{ copied() ? 'Copied' : 'Copy Markdown' }}
         </button>
-        <button
-          type="button"
-          class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium hover:bg-surface-muted"
-          data-testid="share-download"
-          (click)="downloadMarkdown()"
-        >
-          <svg lucideDownload [size]="14"></svg>
-          Download .md
-        </button>
+        <app-document-export
+          [markdown]="current.markdown"
+          [title]="current.title"
+          [filename]="current.filename"
+          [language]="current.language"
+        />
         <button
           type="button"
           class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
@@ -198,7 +199,9 @@
       data-testid="share-save-hint"
     >
       @if (auth.status() !== 'authenticated') {
-      <a routerLink="/auth" class="font-medium text-primary underline underline-offset-4">Sign in</a>
+      <a routerLink="/auth" class="font-medium text-primary underline underline-offset-4"
+        >Sign in</a
+      >
       } @else {
       <a routerLink="/vault" class="font-medium text-primary underline underline-offset-4"
         >Unlock your vault</a
@@ -206,18 +209,19 @@
       } to save an encrypted copy. Reading, copying and downloading this snapshot work without an
       account.
     </p>
-    }
-
-    @if (isMarkdown()) {
+    } @if (isMarkdown()) {
     <article
       class="markdown-preview min-h-[200px] rounded-xl border border-border bg-background p-5 text-sm leading-7"
       data-testid="share-preview"
       (click)="onPreviewClick($event)"
-      [innerHTML]="previewHtml()"
-    ></article>
+    >
+      <app-markdown-viewer [markdown]="current.markdown" />
+    </article>
     } @else {
     <div class="overflow-hidden rounded-xl border border-border bg-background">
-      <div class="flex items-center justify-between border-b border-border bg-surface-muted px-3 py-2">
+      <div
+        class="flex items-center justify-between border-b border-border bg-surface-muted px-3 py-2"
+      >
         <span class="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
           {{ languageLabel() }} source
         </span>

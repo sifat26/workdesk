@@ -18,6 +18,8 @@ import {
 } from '../../core/vault-items.service';
 import { VaultSessionService } from '../../core/vault-session.service';
 import { CodeEditor } from '../../shared/code-editor';
+import { DocumentExportMenu } from '../../shared/document-export-menu';
+import { MarkdownViewer } from '../../shared/markdown-viewer';
 import { buildSandboxedHtmlPreview, StudioPage } from './studio';
 
 @Component({
@@ -279,6 +281,14 @@ describe('StudioPage', () => {
     ).toBe('Readme');
     expect(fixture.nativeElement.querySelector('[data-testid="studio-mode-split"]')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('[data-testid="studio-toc"]')).not.toBeNull();
+    const exportMenu = fixture.debugElement.query(By.directive(DocumentExportMenu))
+      .componentInstance as DocumentExportMenu;
+    expect(exportMenu.markdown()).toBe('# Heading');
+    expect(exportMenu.filename()).toBe('readme.md');
+    expect(exportMenu.language()).toBe('markdown');
+    const viewer = fixture.debugElement.query(By.directive(MarkdownViewer))
+      .componentInstance as MarkdownViewer;
+    expect(viewer.markdown()).toBe('# Heading');
   });
 
   it('creates folders and saves a new file with folder, filename and language', async () => {

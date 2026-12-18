@@ -81,6 +81,15 @@ describe('SharePage', () => {
     expect(text).toContain('safe');
     expect(fixture.nativeElement.querySelector('[data-testid="share-preview"] h1')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('[data-testid="share-preview"] script')).toBeNull();
+    const exportMenu = fixture.nativeElement.querySelector('app-document-export') as HTMLElement;
+    expect(exportMenu).not.toBeNull();
+    exportMenu
+      .querySelector('summary, button')
+      ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    fixture.detectChanges();
+    expect(exportMenu.textContent).toContain('Export .docx');
+    expect(exportMenu.textContent).toContain('Export PDF');
+    expect(fixture.nativeElement.querySelector('app-markdown-viewer')).not.toBeNull();
     expect(text).toContain('Sign in');
     expect(
       (fixture.nativeElement.querySelector('[data-testid="share-save-copy"]') as HTMLButtonElement)

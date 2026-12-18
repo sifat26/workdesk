@@ -8,6 +8,7 @@
 - **Phases 1–14:** complete and verified — backend auth/vault/sync APIs, shared client/crypto, Angular shell and modules, extension capture/autofill/translate/activity, VPS deployment, Secure Vault, Knowledge/Links/Tasks upgrades and universal `Ctrl+K` search.
 - **Phase 15:** Universal File Studio, Pro Prettier formatter, Notion/Obsidian importer and offline snapshot sharing committed at `d50459d`.
 - **Phase 16:** Mail Studio, MailKit SMTP API and encrypted managed short sharing implemented; all six required automated checks PASS, review/live QA pending.
+- **Phase 17:** Rich Markdown (KaTeX math, strict Mermaid diagrams), browser-side `.docx`/Print-to-PDF exports, and bounded browser `.docx` import implemented; all six required automated checks PASS, review/live QA pending.
 
 ## Phase 16 - Mail Studio and Managed Shares
 
@@ -17,6 +18,13 @@
 - Cloud/offline share tabs preserve Phase 15 offline links. Cloud links `/s/:slug#k=...` use browser AES-GCM-256 (random key 32 bytes, IV 12 bytes, tag 128 bits), fflate compression, optional PBKDF2-SHA256 310,000 + HKDF-SHA256 with fixed context and random salt 16 bytes. Only encrypted fields/operational metadata go to share API; keys remain in fragments. Sync Latest reuses the fragment key and requires the original passcode for protected links. Reader renders sanitized Markdown or escaped code and offers copy/download/encrypted Save Copy.
 - Mail payloads are encrypted secret records (`mail_draft`, `smtp_profile`, `mail_history`), excluded from Secure Vault/search results. Lock/account/destroy epochs suppress stale decrypted results and send retries; mutable plaintext buffers are cleared. SMTP credentials and email content are explicitly sent to the API/SMTP provider when sending; this flow is not zero-knowledge. Previously dispatched requests cannot be recalled.
 - Typed API client and actual OpenAPI snapshot/declarations regenerated. No extension, crypto-package or infrastructure source changes; optional infrastructure env example is absent and was left untouched.
+
+## Phase 17 - Rich Markdown, Browser Exports & DOCX Import
+
+- **Rich viewer:** `core/markdown.ts` adds lazy KaTeX (`trust: false`, `throwOnError: false`, `strict: 'warn'`, 1,000 macro/20em bounds) for `$...$`/`$$...$$` with currency/code protection, and lazy Mermaid `securityLevel: 'strict'` rendering with theme sync, syntax-error source fallback, and strict SVG/KaTeX sanitization. `shared/markdown-viewer.ts` renders sanitized Markdown immediately and enriches asynchronously with stale-result/destroy guards. Used by `/studio`, `/knowledge`, `/share` and `/s/:slug`; KaTeX CSS is a non-injected Angular bundle loaded on first math render.
+- **Exports:** `core/document-export.ts` and `shared/document-export-menu.ts` add the Export dropdown (`.md`, `.html`, `.docx`, Print-to-PDF) on all four pages. `.docx` is generated client-side with lazy `docx`, preserving headings, paragraphs, inline formatting, links, task/nested lists, quotes, tables and code; Mermaid SVGs are rasterized locally to PNG with a friendly fallback when conversion fails. Print/PDF uses a sanitized isolated iframe with KaTeX/Mermaid output, print CSS and `break-inside: avoid` for code, tables and diagrams; no server conversion.
+- **DOCX import:** `core/bulk-importer.ts` and the Studio import modal lazily load browser Mammoth, convert `.docx` to sanitized Markdown, and save through encrypted `VaultItemsService`. Limits: 10 MiB per DOCX, 20 MiB inflated ZIP data, 2,000 entries, 512 KiB output; external access/embedded styles disabled, images/objects omitted, lossy Word formatting disclosed. Existing folder/ZIP/drop and text flows remain compatible.
+- Dependencies added to `apps/web` only: `mermaid`, `katex`, `@types/katex`, `docx`, `mammoth`; all four runtime libraries are dynamically imported. Initial web build remains ~1.32 MB raw (under budget); lazy chunks include mammoth/katex/mermaid/docx. No API, extension, shared package or infrastructure source changes.
 
 ## Phase 15 - Universal File Studio, Formatter, Importer & Snapshot Share
 
@@ -38,8 +46,8 @@
 
 ## Verification
 
-- `pnpm format:check`, `pnpm lint`, `pnpm typecheck` (8/8) and `pnpm build` (6/6) PASS. `pnpm exec turbo run test --force` PASS12/12, zero cached, 4m43.156s. `.NET` commands require `C:\Program Files\dotnet` on PATH.
-- `dotnet test apps/api/WorkDesk.sln` PASS138 unit +17 integration; model has no pending migration changes. Final totals: web358 across38 files, api-client11, crypto27, extension117, config4, API155 =672 passing tests. Mail45, managed-share28, compiler16 and mail-record exclusion1 are the 90 added web tests.
+- `pnpm format:check`, `pnpm lint`, `pnpm typecheck` (8/8) and `pnpm build` (6/6) PASS. `pnpm exec turbo run test --force` PASS 12/12, zero cached, 3m0.808s. `.NET` commands require `C:\Program Files\dotnet` on PATH.
+- `dotnet test apps/api/WorkDesk.sln` PASS 138 unit + 17 integration. Final totals: web 403 across 42 files, api-client 11, crypto 27, extension 117, config 4, API 155 = **717 passing tests**. Phase 17 added 45 web tests (rich Markdown, viewer, exports, menu, DOCX import).
 
 ## Known limitations / follow-ups
 
@@ -48,6 +56,7 @@
 - HTML preview depends on iframe `sandbox` + injected CSP; browsers differ in PDF/local file and CodeMirror behavior. Markdown preview uses DOMPurify-sanitized output; clipboard copies require browser permission/fallback. Snapshot share is immutable and URL-embedded: unprotected links are readable by anyone with the URL, protected links are only as strong as the passphrase, and URLs may remain in history/clipboard; no server recovery.
 - Imports are UTF-8 decoded with replacement; Obsidian frontmatter parser supports simple `title`/`tags` forms only; Notion UUID stripping is name-based; nested zip/archive extraction is bounded (depth 3, 2,000 files, 50 MiB) and per-file cap 512 KiB; `node_modules`/junk skipped by default when unchecked/checked. Import preview/candidates stay in browser memory until modal closes.
 - Live browser E2E (CodeMirror typing/shortcuts, clipboard, iframe rendering, folder drag/drop, file pickers, QR scan/rendering, `/share` hash navigation): **NOT RUN**. Tests use Vitest/TestBed/DOM doubles and real crypto/fflate/Prettier. No independent security audit or commit/push performed.
+- Phase 17 live browser/Word/PDF validation, real Mermaid layout rendering and external email-client rendering: **NOT RUN**. KaTeX/Mermaid are rendered client-side; Mermaid source is bounded/rejects unsafe directives, complex diagrams/CSS selectors may be skipped, and DOCX/PDF layout fidelity depends on browser fonts, print settings and Word rendering. HappyDOM emits disabled iframe/CSS diagnostics in tests; Angular reports a Mammoth CommonJS optimization warning. No custom harnesses/receipts/SHA inventories; no commit/push/deployment.
 - Existing extension capture queue draft and Activity local plaintext disclosures remain unchanged. Live SMTP, PostgreSQL migration application, browser layout/clipboard/QR/email-client rendering and independent security audit: NOT RUN. Rate limiter is process-local and resets on restart; active-share count is an application guard and concurrent requests can exceed the cap. Revocation/expiry cannot recall copied plaintext/ciphertext; JS strings, URL history and clipboard cannot guarantee erasure. Shared server metadata includes owner, slug, timestamps, sizes, expiry and protection flag; optional labels are server-visible, so the UI sends a generic label.
 
 ## Roadmap state
@@ -61,4 +70,6 @@
 
 - [x] Phase 16 — Mail Studio, MailKit SMTP and Managed Short Shares (automated verification complete; review/live QA pending)
 
-Next recommended task: Phase 16 review and live browser QA, followed by separately approved live SMTP/migration validation. No commit, push, deployment or next phase started.
+- [x] Phase 17 — Rich Markdown (Mermaid/KaTeX), Browser `.docx`/Print-to-PDF Exports & `.docx` Import (automated verification complete; review/live QA pending)
+
+Next recommended task: Phase 17 review and live desktop/mobile browser QA (Mermaid/KaTeX rendering, Word/PDF output and DOCX import fidelity), followed by separately approved live SMTP/migration validation. No commit, push, deployment or next phase started.

@@ -1,4 +1,4 @@
-import { Component, computed, inject, output, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, output, signal } from '@angular/core';
 import {
   LucideFileArchive,
   LucideFileText,
@@ -13,6 +13,8 @@ import {
 import {
   applyImportDuplicateStrategy,
   DEFAULT_IMPORT_CLEANUP_OPTIONS,
+  importFileSizeLimit,
+  preprocessImportFiles,
   prepareBulkImport,
   shouldIgnoreImportPath,
   unpackZipImport,
@@ -23,6 +25,8 @@ import {
   type ImportWritePlan,
   type RawImportFile,
 } from '../../core/bulk-importer';
+import { AuthService } from '../../core/auth.service';
+import { VaultSessionService } from '../../core/vault-session.service';
 import {
   addNoteVersionSnapshot,
   VaultItemsService,
@@ -54,6 +58,12 @@ interface ImportSummary {
 })
 export class StudioImportModal {
   private readonly items = inject(VaultItemsService);
+  private readonly auth = inject(AuthService);
+  private readonly vaultSession = inject(VaultSessionService);
+  private readonly destroyRef = inject(DestroyRef);
+  private selection: AbortController | null = null;
+  private disposed = false;
+  private lifecycleEpoch = 0;
 
   readonly closed = output<undefined>();
 
@@ -64,6 +74,8 @@ export class StudioImportModal {
   protected readonly strategy = signal<ImportConflictStrategy>('skip');
   protected readonly extraSkipped = signal<readonly ImportSkipped[]>([]);
   protected readonly busy = signal(false);
+  protected readonly reading = signal(false);
+  protected readonly warnings = signal<readonly ImportSkipped[]>([]);
   protected readonly progress = signal(0);
   protected readonly totalToWrite = signal(0);
   protected readonly localError = signal<string | null>(null);
@@ -96,8 +108,55 @@ export class StudioImportModal {
     { value: 'overwrite', label: 'Overwrite existing' },
   ];
 
+  constructor() {
+    const offLock = this.vaultSession.onLock(() => this.clearSelection());
+    const offSession = this.auth.onSessionCleared(() => this.clearSelection());
+    this.destroyRef.onDestroy(() => {
+      this.disposed = true;
+      offLock();
+      offSession();
+      this.clearSelection();
+    });
+  }
+
+  private clearSelection(): void {
+    this.lifecycleEpoch += 1;
+    this.selection?.abort();
+    this.selection = null;
+    this.cancelRequested = true;
+    this.rawFiles.set([]);
+    this.extraSkipped.set([]);
+    this.warnings.set([]);
+    this.summary.set(null);
+    this.notice.set(null);
+    this.localError.set(null);
+    this.reading.set(false);
+    this.busy.set(false);
+    this.progress.set(0);
+  }
+
+  private beginSelection(): AbortController | null {
+    if (this.disposed || this.busy() || !this.items.canRead()) return null;
+    this.clearSelection();
+    const selection = new AbortController();
+    this.selection = selection;
+    this.reading.set(true);
+    return selection;
+  }
+
+  private selectionCurrent(selection: AbortController): boolean {
+    return (
+      !this.disposed &&
+      !selection.signal.aborted &&
+      this.selection === selection &&
+      this.items.canRead()
+    );
+  }
+
   protected close(): void {
     if (this.busy()) return;
+    this.disposed = true;
+    this.clearSelection();
     this.closed.emit(undefined);
   }
 
@@ -153,9 +212,8 @@ export class StudioImportModal {
     if (this.busy()) return;
     const transfer = event.dataTransfer;
     if (transfer === null) return;
-    this.localError.set(null);
-    this.notice.set(null);
-    this.summary.set(null);
+    const selection = this.beginSelection();
+    if (selection === null) return;
     const raw: RawImportFile[] = [];
     const skipped: ImportSkipped[] = [];
     const entries = [...(transfer.items ?? [])]
@@ -163,16 +221,17 @@ export class StudioImportModal {
       .filter((entry): entry is FileSystemEntry => entry !== null);
     if (entries.length > 0) {
       for (const entry of entries) {
-        await this.walkEntry(entry, raw, skipped);
+        await this.walkEntry(entry, raw, skipped, selection);
       }
     } else {
-      await this.readFileList([...transfer.files], raw, skipped, false);
+      await this.readFileList([...transfer.files], raw, skipped, false, selection);
     }
-    this.commitSelection(raw, skipped);
+    await this.commitSelection(raw, skipped, selection);
   }
 
   protected async startImport(): Promise<void> {
-    if (this.busy()) return;
+    if (this.busy() || this.reading() || this.disposed || !this.items.canRead()) return;
+    const epoch = this.lifecycleEpoch;
     const plan = applyImportDuplicateStrategy(this.preview(), this.strategy());
     if (plan.files.length === 0) {
       this.localError.set('There are no importable files to save.');
@@ -191,6 +250,7 @@ export class StudioImportModal {
     let cancelled = false;
     try {
       for (let index = 0; index < plan.files.length; index += 1) {
+        if (this.disposed || epoch !== this.lifecycleEpoch) return;
         if (this.cancelRequested) {
           cancelled = true;
           break;
@@ -218,12 +278,14 @@ export class StudioImportModal {
         } catch {
           failed += 1;
         }
+        if (this.disposed || epoch !== this.lifecycleEpoch) return;
         this.progress.set(index + 1);
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
       }
     } finally {
-      this.busy.set(false);
+      if (epoch === this.lifecycleEpoch) this.busy.set(false);
     }
+    if (this.disposed || epoch !== this.lifecycleEpoch) return;
     this.summary.set({ imported, overwritten, failed, cancelled, total: plan.files.length });
     if (cancelled) this.notice.set('Import cancelled. Files already saved remain encrypted.');
     else if (failed > 0) {
@@ -264,39 +326,57 @@ export class StudioImportModal {
   }
 
   private async acceptFiles(files: readonly File[], folderPicker: boolean): Promise<void> {
-    if (this.busy()) return;
-    this.localError.set(null);
-    this.notice.set(null);
-    this.summary.set(null);
+    const selection = this.beginSelection();
+    if (selection === null) return;
     const raw: RawImportFile[] = [];
     const skipped: ImportSkipped[] = [];
-    await this.readFileList(files, raw, skipped, folderPicker);
-    this.commitSelection(raw, skipped);
+    await this.readFileList(files, raw, skipped, folderPicker, selection);
+    await this.commitSelection(raw, skipped, selection);
   }
 
   private async acceptZipFile(file: File, prefix: string): Promise<void> {
-    this.localError.set(null);
-    this.notice.set(null);
-    this.summary.set(null);
+    const selection = this.beginSelection();
+    if (selection === null) return;
     const raw: RawImportFile[] = [];
     const skipped: ImportSkipped[] = [];
     try {
+      if (file.size > importFileSizeLimit(file.name)) {
+        skipped.push({ path: file.name, reason: 'oversized' });
+        await this.commitSelection(raw, skipped, selection);
+        return;
+      }
       const bytes = new Uint8Array(await file.arrayBuffer());
+      if (!this.selectionCurrent(selection)) return;
       const unpacked = unpackZipImport(bytes, prefix);
       raw.push(...unpacked.files);
       skipped.push(...unpacked.skipped);
     } catch {
       skipped.push({ path: file.name, reason: 'unreadable' });
     }
-    this.commitSelection(raw, skipped);
+    await this.commitSelection(raw, skipped, selection);
   }
 
-  private commitSelection(raw: RawImportFile[], skipped: ImportSkipped[]): void {
-    this.rawFiles.set(raw);
-    this.extraSkipped.set(skipped);
-    if (raw.length === 0) {
+  private async commitSelection(
+    raw: RawImportFile[],
+    skipped: ImportSkipped[],
+    selection: AbortController,
+  ): Promise<void> {
+    if (!this.selectionCurrent(selection)) return;
+    try {
+      const converted = await preprocessImportFiles(raw, { signal: selection.signal });
+      if (!this.selectionCurrent(selection)) return;
+      this.rawFiles.set(converted.files);
+      this.extraSkipped.set([...skipped, ...converted.skipped]);
+      this.warnings.set(converted.warnings);
+    } catch {
+      if (!this.selectionCurrent(selection)) return;
+      this.localError.set('Files could not be prepared for import.');
+    } finally {
+      if (this.selectionCurrent(selection)) this.reading.set(false);
+    }
+    if (this.rawFiles().length === 0) {
       this.localError.set(
-        skipped.length > 0
+        this.extraSkipped().length > 0
           ? 'No supported files were found in the selection. See skipped details below.'
           : 'No files were found in the selection.',
       );
@@ -308,8 +388,10 @@ export class StudioImportModal {
     raw: RawImportFile[],
     skipped: ImportSkipped[],
     folderPicker: boolean,
+    selection: AbortController,
   ): Promise<void> {
     for (const file of files) {
+      if (!this.selectionCurrent(selection)) return;
       const relative =
         folderPicker || (file as File & { webkitRelativePath?: string }).webkitRelativePath
           ? ((file as File & { webkitRelativePath?: string }).webkitRelativePath ?? file.name)
@@ -318,9 +400,16 @@ export class StudioImportModal {
         skipped.push({ path: relative, reason: 'junk' });
         continue;
       }
+      if (file.size > importFileSizeLimit(file.name)) {
+        skipped.push({ path: relative, reason: 'oversized' });
+        continue;
+      }
       if (file.name.toLowerCase().endsWith('.zip')) {
         try {
-          const unpacked = unpackZipImport(new Uint8Array(await file.arrayBuffer()), '');
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          if (!this.selectionCurrent(selection)) return;
+          const parent = relative.includes('/') ? relative.slice(0, relative.lastIndexOf('/')) : '';
+          const unpacked = unpackZipImport(bytes, parent);
           raw.push(...unpacked.files);
           skipped.push(...unpacked.skipped);
         } catch {
@@ -329,7 +418,9 @@ export class StudioImportModal {
         continue;
       }
       try {
-        raw.push({ path: relative, bytes: new Uint8Array(await file.arrayBuffer()) });
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        if (!this.selectionCurrent(selection)) return;
+        raw.push({ path: relative, bytes });
       } catch {
         skipped.push({ path: relative, reason: 'unreadable' });
       }
@@ -340,7 +431,9 @@ export class StudioImportModal {
     entry: FileSystemEntry,
     raw: RawImportFile[],
     skipped: ImportSkipped[],
+    selection: AbortController,
   ): Promise<void> {
+    if (!this.selectionCurrent(selection)) return;
     const path = entry.fullPath.replace(/^\/+/u, '');
     if (this.cleanup().ignoreJunk && shouldIgnoreImportPath(path)) {
       skipped.push({ path, reason: 'junk' });
@@ -352,13 +445,20 @@ export class StudioImportModal {
         const file = await new Promise<File>((resolve, reject) => {
           fileEntry.file(resolve, reject);
         });
+        if (!this.selectionCurrent(selection)) return;
+        if (file.size > importFileSizeLimit(file.name)) {
+          skipped.push({ path, reason: 'oversized' });
+          return;
+        }
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        if (!this.selectionCurrent(selection)) return;
         if (file.name.toLowerCase().endsWith('.zip')) {
           const parent = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
-          const unpacked = unpackZipImport(new Uint8Array(await file.arrayBuffer()), parent);
+          const unpacked = unpackZipImport(bytes, parent);
           raw.push(...unpacked.files);
           skipped.push(...unpacked.skipped);
         } else {
-          raw.push({ path, bytes: new Uint8Array(await file.arrayBuffer()) });
+          raw.push({ path, bytes });
         }
       } catch {
         skipped.push({ path, reason: 'unreadable' });
@@ -369,6 +469,7 @@ export class StudioImportModal {
     const directory = entry as FileSystemDirectoryEntry;
     const reader = directory.createReader();
     for (;;) {
+      if (!this.selectionCurrent(selection)) return;
       let children: FileSystemEntry[];
       try {
         children = await new Promise<FileSystemEntry[]>((resolve, reject) => {
@@ -379,7 +480,7 @@ export class StudioImportModal {
         break;
       }
       if (children.length === 0) break;
-      for (const child of children) await this.walkEntry(child, raw, skipped);
+      for (const child of children) await this.walkEntry(child, raw, skipped, selection);
     }
   }
 }

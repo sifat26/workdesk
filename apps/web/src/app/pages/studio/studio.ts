@@ -54,8 +54,9 @@ import {
   type FileTreeEntry,
   type FileTreeNode,
 } from '../../core/file-tree';
-import { renderMarkdownPreview } from '../../core/markdown';
 import { CodeEditor } from '../../shared/code-editor';
+import { MarkdownViewer } from '../../shared/markdown-viewer';
+import { DocumentExportMenu } from '../../shared/document-export-menu';
 import { SnapshotShareDialog } from '../../shared/snapshot-share-dialog';
 import {
   addNoteVersionSnapshot,
@@ -199,6 +200,8 @@ function flattenTree(
   imports: [
     RouterLink,
     CodeEditor,
+    MarkdownViewer,
+    DocumentExportMenu,
     SnapshotShareDialog,
     StudioImportModal,
     LucideChevronDown,
@@ -373,9 +376,6 @@ export class StudioPage {
       characters: markdown.length,
     };
   });
-  protected readonly markdownPreviewHtml = computed<SafeHtml>(() =>
-    this.sanitizer.bypassSecurityTrustHtml(renderMarkdownPreview(this.draftMarkdown())),
-  );
   protected readonly htmlSrcdoc = computed<SafeHtml>(() =>
     this.sanitizer.bypassSecurityTrustHtml(buildSandboxedHtmlPreview(this.draftMarkdown())),
   );

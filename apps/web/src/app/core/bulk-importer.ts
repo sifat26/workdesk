@@ -1,4 +1,5 @@
-import { unzipSync } from 'fflate';
+import DOMPurify from 'dompurify';
+import { Inflate, unzipSync } from 'fflate';
 import {
   languageFromFilename,
   MAX_NOTE_FILENAME_LENGTH,
@@ -8,10 +9,17 @@ import {
 } from './vault-items.service';
 
 export const MAX_IMPORT_FILE_BYTES = 512 * 1024;
+export const MAX_DOCX_FILE_BYTES = 10 * 1024 * 1024;
+export const MAX_DOCX_INFLATED_BYTES = 20 * 1024 * 1024;
+export const MAX_DOCX_ENTRIES = 2000;
+const MAX_DOCX_HTML_BYTES = 2 * 1024 * 1024;
+export const DOCX_IMPORT_WARNING =
+  'Word import is lossy: common headings, lists, links, tables and code are preserved where possible. Images, embedded objects and complex Word formatting are omitted. Review the Markdown before saving.';
 export const MAX_ARCHIVE_FILES = 2000;
 export const MAX_ARCHIVE_BYTES = 50 * 1024 * 1024;
 export const MAX_ARCHIVE_DEPTH = 3;
 export const ALLOWED_IMPORT_EXTENSIONS = [
+  '.docx',
   '.md',
   '.markdown',
   '.html',
@@ -108,6 +116,17 @@ export interface UnpackedArchive {
   skipped: ImportSkipped[];
 }
 
+export interface PreprocessedImport extends UnpackedArchive {
+  warnings: ImportSkipped[];
+}
+
+export class DocxImportError extends Error {
+  constructor(readonly code: string) {
+    super(code);
+    this.name = 'DocxImportError';
+  }
+}
+
 const JUNK_PATH_SEGMENTS = new Set([
   '.git',
   'node_modules',
@@ -127,6 +146,7 @@ const NOTION_ID_PATTERN = new RegExp(
 
 const ALLOWED_EXTENSION_SET = new Set<string>(ALLOWED_IMPORT_EXTENSIONS);
 const TEXT_DECODER = new TextDecoder('utf-8');
+const TEXT_ENCODER = new TextEncoder();
 const previewReservedKeys = new WeakMap<BulkImportPreview, ReadonlySet<string>>();
 
 interface UnpackState {
@@ -370,6 +390,386 @@ function isZipDirectoryEntry(name: string, attrs: number): boolean {
   return unixMode === 0o040000 || dosDirectory !== 0;
 }
 
+export function importFileSizeLimit(path: string): number {
+  const extension = importExtension(path);
+  return extension === '.docx'
+    ? MAX_DOCX_FILE_BYTES
+    : extension === '.zip'
+      ? MAX_ARCHIVE_BYTES
+      : MAX_IMPORT_FILE_BYTES;
+}
+
+// Validate the entire central directory without inflating any entries. ZIP64,
+// encrypted and ambiguous archives fail closed before reaching Mammoth/JSZip.
+export function validateDocxArchive(bytes: Uint8Array): void {
+  if (bytes.byteLength > MAX_DOCX_FILE_BYTES) throw new DocxImportError('docx-oversized');
+  const invalid = (): never => {
+    throw new DocxImportError('invalid-docx');
+  };
+  if (bytes.byteLength < 22) invalid();
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let end = bytes.byteLength - 22;
+  const earliest = Math.max(0, end - 65535);
+  while (end >= earliest) {
+    if (
+      view.getUint32(end, true) === 0x06054b50 &&
+      end + 22 + view.getUint16(end + 20, true) === bytes.byteLength
+    )
+      break;
+    end -= 1;
+  }
+  if (end < earliest) invalid();
+  const count = view.getUint16(end + 10, true);
+  if (count > MAX_DOCX_ENTRIES) throw new DocxImportError('docx-entry-limit');
+  if (
+    view.getUint16(end + 4, true) !== 0 ||
+    view.getUint16(end + 6, true) !== 0 ||
+    view.getUint16(end + 8, true) !== count ||
+    count === 0
+  )
+    invalid();
+  const centralSize = view.getUint32(end + 12, true);
+  const centralStart = view.getUint32(end + 16, true);
+  if (centralStart + centralSize !== end) invalid();
+  let cursor = centralStart;
+  let inflated = 0;
+  const names = new Set<string>();
+  const ranges: {
+    start: number;
+    dataStart: number;
+    end: number;
+    compression: number;
+    originalSize: number;
+  }[] = [];
+  for (let index = 0; index < count; index += 1) {
+    if (cursor + 46 > end || view.getUint32(cursor, true) !== 0x02014b50) invalid();
+    const flags = view.getUint16(cursor + 8, true);
+    const compression = view.getUint16(cursor + 10, true);
+    const compressedSize = view.getUint32(cursor + 20, true);
+    const originalSize = view.getUint32(cursor + 24, true);
+    const nameSize = view.getUint16(cursor + 28, true);
+    const extraSize = view.getUint16(cursor + 30, true);
+    const commentSize = view.getUint16(cursor + 32, true);
+    const local = view.getUint32(cursor + 42, true);
+    const next = cursor + 46 + nameSize + extraSize + commentSize;
+    if (
+      next > end ||
+      nameSize === 0 ||
+      (flags & ~0x080e) !== 0 ||
+      (compression !== 0 && compression !== 8) ||
+      view.getUint16(cursor + 34, true) !== 0 ||
+      compressedSize === 0xffffffff ||
+      originalSize === 0xffffffff
+    )
+      invalid();
+    inflated += originalSize;
+    if (inflated > MAX_DOCX_INFLATED_BYTES) throw new DocxImportError('docx-inflated-size-limit');
+    const encodedName = bytes.subarray(cursor + 46, cursor + 46 + nameSize);
+    const name = TEXT_DECODER.decode(encodedName);
+    if (normalizeImportPath(name) !== name.replace(/\/$/u, '') || names.has(name)) invalid();
+    names.add(name);
+    if (
+      local + 30 > centralStart ||
+      view.getUint32(local, true) !== 0x04034b50 ||
+      view.getUint16(local + 6, true) !== flags ||
+      view.getUint16(local + 8, true) !== compression ||
+      view.getUint16(local + 26, true) !== nameSize
+    )
+      invalid();
+    const dataStart = local + 30 + nameSize + view.getUint16(local + 28, true);
+    if (dataStart + compressedSize > centralStart) invalid();
+    for (let offset = 0; offset < nameSize; offset += 1) {
+      if (bytes[local + 30 + offset] !== encodedName[offset]) invalid();
+    }
+    if (
+      (flags & 8) === 0 &&
+      (view.getUint32(local + 18, true) !== compressedSize ||
+        view.getUint32(local + 22, true) !== originalSize ||
+        view.getUint32(local + 14, true) !== view.getUint32(cursor + 16, true))
+    )
+      invalid();
+    if (compression === 0 && compressedSize !== originalSize) invalid();
+    // ZIP64 sizes may also be hidden in extra fields even without sentinels.
+    for (const [start, length] of [
+      [cursor + 46 + nameSize, extraSize],
+      [local + 30 + nameSize, view.getUint16(local + 28, true)],
+    ] as const) {
+      let extra = start;
+      while (extra < start + length) {
+        if (extra + 4 > start + length || view.getUint16(extra, true) === 1) invalid();
+        extra += 4 + view.getUint16(extra + 2, true);
+        if (extra > start + length) invalid();
+      }
+    }
+    ranges.push({
+      start: local,
+      dataStart,
+      end: dataStart + compressedSize,
+      compression,
+      originalSize,
+    });
+    cursor = next;
+  }
+  if (cursor !== end || !names.has('[Content_Types].xml') || !names.has('word/document.xml'))
+    invalid();
+  ranges.sort((left, right) => left.start - right.start);
+  for (let index = 1; index < ranges.length; index += 1) {
+    const current = ranges[index];
+    const previous = ranges[index - 1];
+    if (current !== undefined && previous !== undefined && current.start < previous.end) invalid();
+  }
+  // Also verify actual DEFLATE lengths in small chunks. A lying ZIP declaration
+  // must not cause JSZip inside Mammoth to inflate an unbounded stream later.
+  for (const range of ranges) {
+    if (range.compression === 0) continue;
+    let actualSize = 0;
+    const inflater = new Inflate((chunk) => {
+      actualSize += chunk.byteLength;
+      if (actualSize > range.originalSize) throw new DocxImportError('docx-inflated-size-limit');
+    });
+    try {
+      for (let offset = range.dataStart; offset < range.end; offset += 1024) {
+        const endOffset = Math.min(offset + 1024, range.end);
+        inflater.push(bytes.subarray(offset, endOffset), endOffset === range.end);
+      }
+    } catch (error) {
+      if (error instanceof DocxImportError) throw error;
+      invalid();
+    }
+    if (actualSize !== range.originalSize) invalid();
+  }
+}
+
+function escapeDocxText(value: string): string {
+  return value
+    .replace(/&/gu, '&amp;')
+    .replace(/</gu, '&lt;')
+    .replace(/>/gu, '&gt;')
+    .replace(/[\\`*_{}[\]()#+.!|~-]/gu, '\\$&');
+}
+
+export function docxHtmlToMarkdown(html: string): string {
+  if (TEXT_ENCODER.encode(html).byteLength > MAX_DOCX_HTML_BYTES) {
+    throw new DocxImportError('docx-output-limit');
+  }
+  // Template content is inert, including resource elements. Remove resources
+  // before handing its DOM to the sanitizer; never attach converted HTML.
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  let nodes = 0;
+  const pending = [{ node: template.content as Node, depth: 0 }];
+  while (pending.length > 0) {
+    const entry = pending.pop();
+    if (entry === undefined) break;
+    nodes += 1;
+    if (nodes > 30000 || entry.depth > 100) throw new DocxImportError('docx-output-limit');
+    for (const node of entry.node.childNodes) pending.push({ node, depth: entry.depth + 1 });
+  }
+  for (const element of template.content.querySelectorAll('*')) {
+    if (
+      /^(?:script|style|img|source|iframe|frame|object|embed|svg|math|link|meta|base|video|audio|template|input|form)$/u.test(
+        element.localName,
+      )
+    ) {
+      element.remove();
+      continue;
+    }
+    for (const attribute of [...element.attributes]) {
+      if (!['href', 'start', 'id'].includes(attribute.name))
+        element.removeAttribute(attribute.name);
+    }
+  }
+  const container = document.createElement('div');
+  container.append(template.content);
+  const fragment = DOMPurify.sanitize(container, {
+    ALLOWED_TAGS: [
+      'p',
+      'div',
+      'span',
+      'h1',
+      'h2',
+      'h3',
+      'h4',
+      'h5',
+      'h6',
+      'strong',
+      'b',
+      'em',
+      'i',
+      's',
+      'del',
+      'ul',
+      'ol',
+      'li',
+      'a',
+      'table',
+      'thead',
+      'tbody',
+      'tfoot',
+      'tr',
+      'th',
+      'td',
+      'pre',
+      'code',
+      'blockquote',
+      'br',
+      'hr',
+      'sup',
+      'sub',
+    ],
+    ALLOWED_ATTR: ['href', 'start', 'id'],
+    ALLOW_DATA_ATTR: false,
+    ALLOW_ARIA_ATTR: false,
+    FORBID_CONTENTS: ['script', 'style', 'iframe', 'object', 'svg', 'math', 'template'],
+    RETURN_DOM_FRAGMENT: true,
+  });
+  if (fragment === null) throw new DocxImportError('docx-conversion-failed');
+  const render = (node: Node, inTable = false): string => {
+    if (node.nodeType === 3) return escapeDocxText((node.textContent ?? '').replace(/\s+/gu, ' '));
+    if (node.nodeType !== 1 && node.nodeType !== 11) return '';
+    const element = node as Element;
+    const tag = element.localName;
+    const children = (): string =>
+      [...node.childNodes].map((child) => render(child, inTable)).join('');
+    if (tag === 'pre' || tag === 'code') {
+      const text = node.textContent ?? '';
+      let longest = 0;
+      for (const match of text.matchAll(/`+/gu)) longest = Math.max(longest, match[0].length);
+      const fence = '`'.repeat(Math.max(tag === 'pre' ? 3 : 1, longest + 1));
+      if (inTable)
+        return `<code>${text
+          .replace(/&/gu, '&amp;')
+          .replace(/</gu, '&lt;')
+          .replace(/>/gu, '&gt;')
+          .replace(/\|/gu, '&#124;')
+          .replace(/\r?\n/gu, '<br>')}</code>`;
+      return tag === 'pre' ? `\n\n${fence}\n${text}\n${fence}\n\n` : `${fence} ${text} ${fence}`;
+    }
+    if (tag === 'table') {
+      const rows = [...element.querySelectorAll('tr')]
+        .filter((row) => row.closest('table') === element)
+        .map((row) =>
+          [...row.children]
+            .filter((cell) => cell.localName === 'td' || cell.localName === 'th')
+            .map((cell) =>
+              [...cell.childNodes]
+                .map((child) => render(child, true))
+                .join('')
+                .trim()
+                .replace(/\n+/gu, '<br>'),
+            ),
+        );
+      const width = Math.max(0, ...rows.map((row) => row.length));
+      if (width === 0) return '';
+      if (width * rows.length > 30000) throw new DocxImportError('docx-output-limit');
+      const line = (row: string[]): string =>
+        `| ${Array.from({ length: width }, (_, index) => row[index] ?? '').join(' | ')} |`;
+      return `\n\n${line(rows[0] ?? [])}\n${line(Array<string>(width).fill('---'))}\n${rows.slice(1).map(line).join('\n')}\n\n`;
+    }
+    if (tag === 'ul' || tag === 'ol') {
+      const start = Number(element.getAttribute('start') ?? '1');
+      let index = Number.isSafeInteger(start) && start > 0 && start < 100000 ? start : 1;
+      const lines = [...element.children]
+        .filter((child) => child.localName === 'li')
+        .map((child) => {
+          const marker = tag === 'ol' ? `${index++}. ` : '- ';
+          return (
+            marker +
+            render(child, inTable)
+              .trim()
+              .replace(/\n/gu, `\n${' '.repeat(marker.length)}`)
+          );
+        });
+      return `\n\n${lines.join('\n')}\n\n`;
+    }
+    const content = children();
+    const heading = /^h([1-6])$/u.exec(tag ?? '');
+    if (heading !== null) return `\n\n${'#'.repeat(Number(heading[1]))} ${content.trim()}\n\n`;
+    if (tag === 'strong' || tag === 'b') return `**${content}**`;
+    if (tag === 'em' || tag === 'i') return `*${content}*`;
+    if (tag === 's' || tag === 'del') return `~~${content}~~`;
+    if (tag === 'a') {
+      const href = element.getAttribute('href') ?? '';
+      if (
+        /^(?:https?:\/\/|mailto:|#)/iu.test(href) &&
+        ![...href].some(
+          (character) => character.charCodeAt(0) <= 32 || character.charCodeAt(0) === 127,
+        )
+      ) {
+        const safeHref = href.replace(
+          /[()<>"\\]/gu,
+          (character) => `%${character.charCodeAt(0).toString(16)}`,
+        );
+        return `[${content || escapeDocxText(href)}](${safeHref})`;
+      }
+      return content;
+    }
+    if (tag === 'blockquote') return `\n\n${content.trim().replace(/^/gmu, '> ')}\n\n`;
+    if (tag === 'br') return inTable ? '<br>' : '  \n';
+    if (tag === 'hr') return '\n\n---\n\n';
+    if (tag === 'p' || tag === 'div') return `\n\n${content.trim()}\n\n`;
+    return content;
+  };
+  const markdown = render(fragment).trim();
+  if (TEXT_ENCODER.encode(markdown).byteLength > MAX_IMPORT_FILE_BYTES)
+    throw new DocxImportError('docx-output-limit');
+  return markdown;
+}
+
+export async function convertDocxToMarkdown(
+  bytes: Uint8Array,
+  signal?: AbortSignal,
+): Promise<string> {
+  signal?.throwIfAborted();
+  validateDocxArchive(bytes);
+  const mammoth = await import('mammoth/mammoth.browser');
+  signal?.throwIfAborted();
+  const result = await mammoth.convertToHtml(
+    { arrayBuffer: bytes.slice().buffer },
+    {
+      externalFileAccess: false,
+      includeEmbeddedStyleMap: false,
+      convertImage: mammoth.images.imgElement(async () => ({ src: '' })),
+      styleMap: [
+        "p[style-name='Code'] => pre:separator('\\n')",
+        "p[style-name='Source Code'] => pre:separator('\\n')",
+      ],
+    },
+  );
+  signal?.throwIfAborted();
+  return docxHtmlToMarkdown(result.value);
+}
+
+export async function preprocessImportFiles(
+  files: readonly RawImportFile[],
+  options: { signal?: AbortSignal } = {},
+): Promise<PreprocessedImport> {
+  const result: PreprocessedImport = { files: [], skipped: [], warnings: [] };
+  for (const file of files) {
+    options.signal?.throwIfAborted();
+    if (importExtension(file.path) !== '.docx') {
+      result.files.push(file);
+      continue;
+    }
+    try {
+      if (normalizeImportPath(file.path) === null) throw new DocxImportError('unsafe-path');
+      const markdown = await convertDocxToMarkdown(file.bytes, options.signal);
+      result.files.push({
+        path: file.path.replace(/\.docx$/iu, '.md'),
+        bytes: TEXT_ENCODER.encode(markdown),
+      });
+      result.warnings.push({ path: file.path, reason: DOCX_IMPORT_WARNING });
+    } catch (error) {
+      options.signal?.throwIfAborted();
+      result.skipped.push({
+        path: file.path,
+        reason: error instanceof DocxImportError ? error.code : 'docx-conversion-failed',
+      });
+    }
+  }
+  return result;
+}
+
 function unpackZipInternal(
   bytes: Uint8Array,
   prefix: string,
@@ -420,6 +820,10 @@ function unpackZipInternal(
         }
         const originalSize =
           Number.isFinite(entry.originalSize) && entry.originalSize >= 0 ? entry.originalSize : 0;
+        if (originalSize > importFileSizeLimit(normalized)) {
+          skipped.push({ path: entryPath, reason: 'oversized' });
+          return false;
+        }
         if (state.totalBytes + originalSize > MAX_ARCHIVE_BYTES) {
           skipped.push({ path: entryPath, reason: 'archive-size-limit' });
           return false;
@@ -524,6 +928,10 @@ export function prepareBulkImport(
     }
     const segments = normalizedPath.split('/');
     const rawBasename = segments[segments.length - 1] ?? '';
+    if (importExtension(rawBasename) === '.docx') {
+      skipped.push({ path: normalizedPath, reason: 'docx-requires-conversion' });
+      continue;
+    }
     if (!ALLOWED_EXTENSION_SET.has(importExtension(rawBasename))) {
       skipped.push({ path: normalizedPath, reason: 'unsupported' });
       continue;

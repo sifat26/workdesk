@@ -1,11 +1,9 @@
 import { Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
-import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import {
   LucideArrowLeft,
   LucideCloudOff,
   LucideCopy,
-  LucideDownload,
   LucideFileText,
   LucideInfo,
   LucideLoaderCircle,
@@ -15,8 +13,8 @@ import {
   LucideShieldCheck,
 } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
-import { downloadTextFile, sanitizeFilename } from '../../core/download';
-import { renderMarkdownPreview } from '../../core/markdown';
+import { MarkdownViewer } from '../../shared/markdown-viewer';
+import { DocumentExportMenu } from '../../shared/document-export-menu';
 import {
   decodeSnapshotShare,
   isEncryptedSnapshotLink,
@@ -34,10 +32,11 @@ function languageLabel(language: string): string {
   selector: 'app-share-page',
   imports: [
     RouterLink,
+    MarkdownViewer,
+    DocumentExportMenu,
     LucideArrowLeft,
     LucideCloudOff,
     LucideCopy,
-    LucideDownload,
     LucideFileText,
     LucideInfo,
     LucideLoaderCircle,
@@ -52,7 +51,6 @@ export class SharePage {
   protected readonly auth = inject(AuthService);
   protected readonly vaultSession = inject(VaultSessionService);
   protected readonly items = inject(VaultItemsService);
-  private readonly sanitizer = inject(DomSanitizer);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly loading = signal(true);
@@ -76,17 +74,8 @@ export class SharePage {
       current.filename.toLowerCase().endsWith('.markdown')
     );
   });
-  protected readonly previewHtml = computed<SafeHtml>(() =>
-    this.sanitizer.bypassSecurityTrustHtml(renderMarkdownPreview(this.snapshot()?.markdown ?? '')),
-  );
   protected readonly languageLabel = computed(() => languageLabel(this.snapshot()?.language ?? ''));
   protected readonly canSave = computed(() => this.items.canRead());
-  protected readonly downloadFilename = computed(() => {
-    const current = this.snapshot();
-    if (current === null) return 'shared.md';
-    const cleaned = sanitizeFilename(current.filename || current.title || 'shared.md', 'shared.md');
-    return cleaned.length > 0 ? cleaned : 'shared.md';
-  });
 
   constructor() {
     this.destroyRef.onDestroy(() => {
@@ -171,16 +160,6 @@ export class SharePage {
     } catch {
       this.localError.set('Could not copy automatically. Select the content and copy it manually.');
     }
-  }
-
-  protected downloadMarkdown(): void {
-    const current = this.snapshot();
-    if (current === null) return;
-    downloadTextFile(
-      this.downloadFilename(),
-      current.markdown,
-      this.isMarkdown() ? 'text/markdown;charset=utf-8' : 'text/plain;charset=utf-8',
-    );
   }
 
   protected async saveCopy(): Promise<void> {

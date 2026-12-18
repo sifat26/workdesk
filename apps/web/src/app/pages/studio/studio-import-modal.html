@@ -18,7 +18,7 @@
           100% local batch import
         </span>
         <h2 id="studio-import-title" class="text-xl font-semibold tracking-tight">
-          Import Notion / Obsidian / Code Files
+          Import Word / Notion / Obsidian / Code Files
         </h2>
       </div>
       <button
@@ -40,7 +40,9 @@
         <p>
           Files are read and cleaned entirely in your browser. Nothing is written until you confirm
           the preview; each imported file is then encrypted with your vault key before entering the
-          local sync queue. Individual files over 512 KiB are skipped without aborting the batch.
+          local sync queue. Text files and converted notes are limited to 512 KiB. Word (.docx)
+          files may be up to 10 MiB, with bounded archive expansion. Word images and embedded
+          objects are omitted; complex formatting is lossy.
         </p>
       </div>
 
@@ -92,12 +94,12 @@
             Multi-File Picker
           </span>
           <span class="text-[11px] leading-4 text-muted-foreground">
-            Mix Markdown, HTML, CSS, JS/TS, JSON, YAML, SQL, XML, Python or TXT.
+            Mix Word (.docx), Markdown, HTML, code, config or text files.
           </span>
           <input
             type="file"
             multiple
-            accept=".md,.markdown,.html,.htm,.css,.scss,.less,.js,.jsx,.mjs,.cjs,.ts,.tsx,.mts,.cts,.json,.jsonc,.yaml,.yml,.sql,.xml,.py,.txt,.graphql,.gql"
+            accept=".docx,.md,.markdown,.html,.htm,.css,.scss,.less,.js,.jsx,.mjs,.cjs,.ts,.tsx,.mts,.cts,.json,.jsonc,.yaml,.yml,.sql,.xml,.py,.txt,.graphql,.gql"
             class="sr-only"
             data-testid="import-files-input"
             (change)="onFilesSelected($event)"
@@ -117,6 +119,23 @@
           and __MACOSX is skipped by default.
         </p>
       </div>
+      } @if (reading()) {
+      <p
+        role="status"
+        class="flex items-center gap-2 text-xs text-muted-foreground"
+        data-testid="import-preparing"
+      >
+        <svg lucideLoaderCircle [size]="15" class="animate-spin"></svg>
+        Reading files and converting Word documents locally...
+      </p>
+      } @if (warnings().length > 0) {
+      <p
+        role="status"
+        class="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs"
+        data-testid="import-word-warning"
+      >
+        {{ warnings().length }} Word document(s) converted to Markdown. {{ warnings()[0]?.reason }}
+      </p>
       } @if (busy()) {
       <div
         class="flex flex-col gap-2 rounded-xl border border-border bg-surface-muted p-4"
@@ -162,22 +181,25 @@
         class="rounded-xl border border-border bg-surface-muted p-4 text-sm"
         data-testid="import-summary"
       >
-        <p class="font-medium">
-          {{ result.cancelled ? 'Import cancelled' : 'Import complete' }}
-        </p>
+        <p class="font-medium">{{ result.cancelled ? 'Import cancelled' : 'Import complete' }}</p>
         <p class="mt-1 text-xs leading-5 text-muted-foreground">
           {{ result.imported }} created · {{ result.overwritten }} overwritten · {{ result.failed }}
           failed out of {{ result.total }} planned files.
         </p>
       </div>
       } @if (rawFiles().length > 0 || allSkipped().length > 0) {
-      <div class="space-y-3 rounded-xl border border-border bg-surface" data-testid="import-preview">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+      <div
+        class="space-y-3 rounded-xl border border-border bg-surface"
+        data-testid="import-preview"
+      >
+        <div
+          class="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3"
+        >
           <h3 class="text-sm font-semibold">Import preview</h3>
           <span class="text-[11px] text-muted-foreground">
-            {{ preview().totalDetected }} detected · {{ preview().folders.length }} folders ·
-            {{ preview().candidates.length }} ready · {{ preview().duplicateCount }} duplicate(s) ·
-            {{ allSkipped().length }} skipped
+            {{ preview().totalDetected + extraSkipped().length }} detected · {{
+            preview().folders.length }} folders · {{ preview().candidates.length }} ready · {{
+            preview().duplicateCount }} duplicate(s) · {{ allSkipped().length }} skipped
           </span>
         </div>
 
@@ -187,7 +209,7 @@
               <input
                 type="checkbox"
                 [checked]="cleanup().stripNotionIds"
-                [disabled]="busy()"
+                [disabled]="busy() || reading()"
                 (change)="toggleCleanup('stripNotionIds', $event)"
               />
               Strip Notion UUIDs
@@ -196,7 +218,7 @@
               <input
                 type="checkbox"
                 [checked]="cleanup().parseObsidianFrontmatter"
-                [disabled]="busy()"
+                [disabled]="busy() || reading()"
                 (change)="toggleCleanup('parseObsidianFrontmatter', $event)"
               />
               Parse Obsidian frontmatter
@@ -205,7 +227,7 @@
               <input
                 type="checkbox"
                 [checked]="cleanup().ignoreJunk"
-                [disabled]="busy()"
+                [disabled]="busy() || reading()"
                 (change)="toggleCleanup('ignoreJunk', $event)"
               />
               Auto-ignore junk
@@ -218,7 +240,7 @@
               class="h-8 rounded-lg border border-border bg-background px-2 text-xs text-foreground disabled:opacity-50"
               data-testid="import-strategy"
               [value]="strategy()"
-              [disabled]="busy()"
+              [disabled]="busy() || reading()"
               (change)="changeStrategy($event)"
             >
               @for (option of strategies; track option.value) {
@@ -246,7 +268,9 @@
               {{ file.path }}
             </span>
             @if (file.existingId) {
-            <span class="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-amber-700 dark:text-amber-300">
+            <span
+              class="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-amber-700 dark:text-amber-300"
+            >
               duplicate
             </span>
             }
@@ -254,8 +278,7 @@
               {{ (file.byteLength / 1024).toFixed(1) }} KiB
             </span>
           </li>
-          }
-          @if (preview().candidates.length > previewFiles().length) {
+          } @if (preview().candidates.length > previewFiles().length) {
           <li class="px-2 pt-1 text-[11px] text-muted-foreground">
             …and {{ preview().candidates.length - previewFiles().length }} more file(s)
           </li>
@@ -284,7 +307,9 @@
       }
     </div>
 
-    <footer class="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-surface-muted/40 px-5 py-3">
+    <footer
+      class="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-surface-muted/40 px-5 py-3"
+    >
       <span class="mr-auto inline-flex items-center gap-1 text-[11px] text-muted-foreground">
         <svg lucideInfo [size]="12"></svg>
         Local-only parsing · encrypted note envelopes
@@ -302,7 +327,7 @@
         type="button"
         class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
         data-testid="import-start"
-        [disabled]="writePlan().files.length === 0"
+        [disabled]="reading() || writePlan().files.length === 0"
         (click)="startImport()"
       >
         <svg lucideUpload [size]="15"></svg>

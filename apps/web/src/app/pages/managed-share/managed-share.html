@@ -20,11 +20,11 @@
   >
     <svg lucideShieldCheck [size]="18" class="mt-0.5 shrink-0 text-success"></svg>
     <p>
-      Encrypted managed share: the server stores ciphertext, IV, algorithm, expiry and a
-      passcode flag. The decryption key lives in the URL fragment (<code>#k=</code>) and is never
-      sent to the server. If the fragment is lost or stripped, no one, including WorkDesk, can
-      recover the content. Optional passcode protection adds PBKDF2-SHA256 (310,000 iterations) and HKDF-SHA256 and
-      cannot be recovered either.
+      Encrypted managed share: the server stores ciphertext, IV, algorithm, expiry and a passcode
+      flag. The decryption key lives in the URL fragment (<code>#k=</code>) and is never sent to the
+      server. If the fragment is lost or stripped, no one, including WorkDesk, can recover the
+      content. Optional passcode protection adds PBKDF2-SHA256 (310,000 iterations) and HKDF-SHA256
+      and cannot be recovered either.
     </p>
   </div>
 
@@ -183,15 +183,12 @@
           <svg lucideCopy [size]="14"></svg>
           {{ copied() ? 'Copied' : 'Copy Markdown' }}
         </button>
-        <button
-          type="button"
-          class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium hover:bg-surface-muted"
-          data-testid="managed-share-download"
-          (click)="downloadMarkdown()"
-        >
-          <svg lucideDownload [size]="14"></svg>
-          Download .md
-        </button>
+        <app-document-export
+          [markdown]="current.markdown"
+          [title]="current.title"
+          [filename]="current.filename"
+          [language]="current.language"
+        />
         <button
           type="button"
           class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
@@ -229,8 +226,9 @@
       class="markdown-preview min-h-[200px] rounded-xl border border-border bg-background p-5 text-sm leading-7"
       data-testid="managed-share-preview"
       (click)="onPreviewClick($event)"
-      [innerHTML]="previewHtml()"
-    ></article>
+    >
+      <app-markdown-viewer [markdown]="current.markdown" />
+    </article>
     } @else {
     <div class="overflow-hidden rounded-xl border border-border bg-background">
       <div

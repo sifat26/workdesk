@@ -1,6 +1,5 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiError, type PublicShare } from '@workdesk/api-client';
 import { combineLatest } from 'rxjs';
@@ -8,7 +7,6 @@ import {
   LucideArrowLeft,
   LucideCloud,
   LucideCopy,
-  LucideDownload,
   LucideExternalLink,
   LucideFileText,
   LucideInfo,
@@ -20,13 +18,13 @@ import {
 } from '@lucide/angular';
 import { API_CLIENT } from '../../core/api-client';
 import { AuthService } from '../../core/auth.service';
-import { downloadTextFile, sanitizeFilename } from '../../core/download';
+import { MarkdownViewer } from '../../shared/markdown-viewer';
+import { DocumentExportMenu } from '../../shared/document-export-menu';
 import {
   decryptManagedShare,
   ManagedShareError,
   parseManagedShareKey,
 } from '../../core/managed-share';
-import { renderMarkdownPreview } from '../../core/markdown';
 import type { SnapshotShareData } from '../../core/snapshot-share';
 import { VaultItemsService } from '../../core/vault-items.service';
 import { VaultSessionService } from '../../core/vault-session.service';
@@ -39,10 +37,11 @@ function languageLabel(language: string): string {
   selector: 'app-managed-share-page',
   imports: [
     RouterLink,
+    MarkdownViewer,
+    DocumentExportMenu,
     LucideArrowLeft,
     LucideCloud,
     LucideCopy,
-    LucideDownload,
     LucideExternalLink,
     LucideFileText,
     LucideInfo,
@@ -60,7 +59,6 @@ export class ManagedSharePage {
   protected readonly items = inject(VaultItemsService);
   private readonly api = inject(API_CLIENT);
   private readonly route = inject(ActivatedRoute);
-  private readonly sanitizer = inject(DomSanitizer);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly slug = signal<string | null>(null);
@@ -87,9 +85,6 @@ export class ManagedSharePage {
       current.filename.toLowerCase().endsWith('.markdown')
     );
   });
-  protected readonly previewHtml = computed<SafeHtml>(() =>
-    this.sanitizer.bypassSecurityTrustHtml(renderMarkdownPreview(this.snapshot()?.markdown ?? '')),
-  );
   protected readonly languageLabel = computed(() => languageLabel(this.snapshot()?.language ?? ''));
   protected readonly canSave = computed(
     () =>
@@ -98,12 +93,6 @@ export class ManagedSharePage {
       this.vaultSession.unlocked() &&
       this.items.canRead(),
   );
-  protected readonly downloadFilename = computed(() => {
-    const current = this.snapshot();
-    if (current === null) return 'shared.md';
-    const cleaned = sanitizeFilename(current.filename || current.title || 'shared.md', 'shared.md');
-    return cleaned.length > 0 ? cleaned : 'shared.md';
-  });
 
   private loadSequence = 0;
   private disposed = false;
@@ -257,16 +246,6 @@ export class ManagedSharePage {
       if (sequence !== this.loadSequence) return;
       this.localError.set('Could not copy automatically. Select the content and copy it manually.');
     }
-  }
-
-  protected downloadMarkdown(): void {
-    const current = this.snapshot();
-    if (current === null) return;
-    downloadTextFile(
-      this.downloadFilename(),
-      current.markdown,
-      this.isMarkdown() ? 'text/markdown;charset=utf-8' : 'text/plain;charset=utf-8',
-    );
   }
 
   protected async saveCopy(): Promise<void> {

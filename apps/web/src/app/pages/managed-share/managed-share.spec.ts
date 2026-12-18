@@ -152,6 +152,15 @@ describe('ManagedSharePage', () => {
     expect(
       fixture.nativeElement.querySelector('[data-testid="managed-share-preview"] script'),
     ).toBeNull();
+    const exportMenu = fixture.nativeElement.querySelector('app-document-export') as HTMLElement;
+    expect(exportMenu).not.toBeNull();
+    exportMenu
+      .querySelector('summary, button')
+      ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    fixture.detectChanges();
+    expect(exportMenu.textContent).toContain('Export .docx');
+    expect(exportMenu.textContent).toContain('Export PDF');
+    expect(fixture.nativeElement.querySelector('app-markdown-viewer')).not.toBeNull();
     expect(text).toContain('Sign in');
     expect(
       (

@@ -330,15 +330,12 @@
             <svg lucideShare2 [size]="13"></svg>
             Share .md Snapshot
           </button>
-          <button
-            type="button"
-            class="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-surface-muted"
-            data-testid="knowledge-download"
-            (click)="downloadMarkdown()"
-          >
-            <svg lucideDownload [size]="13"></svg>
-            Download .md
-          </button>
+          <app-document-export
+            [markdown]="draftMarkdown()"
+            [title]="draftTitle()"
+            [filename]="shareFilename()"
+            language="markdown"
+          />
           <div
             class="inline-flex rounded-lg border border-border bg-background p-1 text-xs font-medium"
           >
@@ -435,9 +432,10 @@
           <div
             class="markdown-preview min-h-72 overflow-auto rounded-lg border border-border bg-background p-3 text-sm leading-6 text-foreground"
             data-testid="knowledge-preview"
-            [innerHTML]="draftPreviewHtml()"
             (click)="onPreviewContainerClick($event)"
-          ></div>
+          >
+            <app-markdown-viewer [markdown]="draftMarkdown()" />
+          </div>
         </div>
         }
       </div>
