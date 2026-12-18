@@ -90,3 +90,75 @@ export interface ApiErrorBody {
   readonly code: string;
   readonly message?: string | null;
 }
+
+export interface MailStatusResponse {
+  readonly serverSmtpConfigured: boolean;
+  readonly userAllowedForServerSmtp: boolean;
+  readonly allowCustomSmtp: boolean;
+  readonly maxHtmlBytes: number;
+  readonly maxRequestsPerMinute: number;
+}
+
+export interface CustomSmtpInput {
+  readonly host: string;
+  readonly port: number;
+  readonly useSsl: boolean;
+  readonly useStartTls: boolean;
+  readonly username: string;
+  readonly password: string;
+  readonly fromAddress: string;
+  readonly fromName: string;
+}
+
+export interface SendMailInput {
+  readonly to: readonly string[];
+  readonly cc?: readonly string[];
+  readonly bcc?: readonly string[];
+  readonly subject: string;
+  readonly html: string;
+  readonly text?: string;
+  readonly replyTo?: string;
+  readonly customSmtp?: CustomSmtpInput;
+}
+
+export interface SendMailResponse {
+  readonly sent: boolean;
+}
+
+export interface CreateShareInput {
+  readonly ciphertext: string;
+  readonly iv: string;
+  readonly hasPasscode: boolean;
+  readonly expiresInHours?: number;
+  readonly algorithm?: string;
+  readonly label?: string;
+}
+
+export interface UpdateShareInput {
+  readonly ciphertext?: string;
+  readonly iv?: string;
+  readonly hasPasscode?: boolean;
+  readonly expiresInHours?: number;
+  readonly clearExpiry?: boolean;
+  readonly expiresAt?: string;
+  readonly algorithm?: string;
+  readonly label?: string;
+}
+
+export interface ShareMetadata {
+  readonly slug: string;
+  readonly hasPasscode: boolean;
+  readonly expiresAt: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface PublicShare {
+  readonly slug: string;
+  readonly ciphertext: string;
+  readonly iv: string;
+  readonly algorithm: string;
+  readonly hasPasscode: boolean;
+  readonly expiresAt: string | null;
+  readonly updatedAt: string;
+}

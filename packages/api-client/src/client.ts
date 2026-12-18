@@ -1,15 +1,22 @@
 import type {
   ApiErrorBody,
   AuthResponse,
+  CreateShareInput,
   DeviceResponse,
   EnrollDeviceInput,
   LoginInput,
+  MailStatusResponse,
   MeResponse,
+  PublicShare,
   RegisterInput,
+  SendMailInput,
+  SendMailResponse,
+  ShareMetadata,
   SyncChangesParams,
   SyncMutationInput,
   SyncPullResponse,
   SyncPushResponse,
+  UpdateShareInput,
   VaultBootstrapInput,
   VaultBootstrapResponse,
 } from './types.js';
@@ -152,6 +159,45 @@ export class WorkDeskApiClient {
         })),
       },
     });
+  }
+
+  getMailStatus(token: string): Promise<MailStatusResponse> {
+    return this.request<MailStatusResponse>('GET', '/api/v1/mail/status', { token });
+  }
+
+  sendMail(token: string, input: SendMailInput): Promise<SendMailResponse> {
+    return this.request<SendMailResponse>('POST', '/api/v1/mail/send', {
+      token,
+      body: input,
+    });
+  }
+
+  createShare(token: string, input: CreateShareInput): Promise<ShareMetadata> {
+    return this.request<ShareMetadata>('POST', '/api/v1/shares', {
+      token,
+      body: input,
+    });
+  }
+
+  listShares(token: string): Promise<ShareMetadata[]> {
+    return this.request<ShareMetadata[]>('GET', '/api/v1/shares', { token });
+  }
+
+  updateShare(token: string, slug: string, input: UpdateShareInput): Promise<ShareMetadata> {
+    return this.request<ShareMetadata>('PUT', `/api/v1/shares/${encodeURIComponent(slug)}`, {
+      token,
+      body: input,
+    });
+  }
+
+  deleteShare(token: string, slug: string): Promise<boolean> {
+    return this.request<boolean>('DELETE', `/api/v1/shares/${encodeURIComponent(slug)}`, {
+      token,
+    });
+  }
+
+  getPublicShare(slug: string): Promise<PublicShare> {
+    return this.request<PublicShare>('GET', `/api/v1/shares/${encodeURIComponent(slug)}`);
   }
 
   private async request<T>(method: string, path: string, options: RequestOptions = {}): Promise<T> {

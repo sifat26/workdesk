@@ -278,6 +278,35 @@ describe('VaultSecretsService', () => {
     }
   });
 
+  it('skips mail records so they are not shown as secrets or unreadable entries', async () => {
+    const { vaultSecrets, store, vaultSession } = setup();
+    for (const [id, kind] of [
+      ['mail-draft-1', 'mail_draft'],
+      ['mail-profile-1', 'smtp_profile'],
+      ['mail-history-1', 'mail_history'],
+    ] as const) {
+      const envelopeJson = await vaultSession.encryptRecord(
+        new TextEncoder().encode(JSON.stringify({ kind, title: 'Mail record', html: '<p>x</p>' })),
+        id,
+      );
+      await store.putItem('user-1', {
+        id,
+        itemType: 'secret',
+        revision: 1,
+        syncSeq: 1,
+        envelopeJson,
+        deletedAt: null,
+        updatedAt: '2026-12-18T00:00:00Z',
+        dirty: false,
+      });
+    }
+
+    await vaultSecrets.refresh();
+
+    expect(vaultSecrets.secrets()).toHaveLength(0);
+    expect(vaultSecrets.unreadable()).toHaveLength(0);
+  });
+
   it('queues a tombstone with the original ciphertext envelope on delete', async () => {
     const { engine, vaultSecrets } = setup();
     const saved = await vaultSecrets.createSecret(loginPayload());

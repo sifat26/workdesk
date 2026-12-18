@@ -11,6 +11,7 @@ export type NavIconName =
   | 'capture'
   | 'assistant'
   | 'activity'
+  | 'mail'
   | 'settings';
 
 export interface NavItem {
@@ -92,6 +93,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
     path: '/activity',
     description: 'Private daily, weekly and monthly domain activity insights',
     icon: 'activity',
+  },
+  {
+    label: 'Mail Studio',
+    path: '/mail',
+    description:
+      'Responsive HTML email composer with inline CSS, templates and encrypted SMTP profiles',
+    icon: 'mail',
   },
   {
     label: 'Settings',

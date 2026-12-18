@@ -22,6 +22,10 @@ public sealed class OpenApiExposureTests
         "/api/v1/vault/bootstrap",
         "/api/v1/sync/changes",
         "/api/v1/sync/push",
+        "/api/v1/mail/status",
+        "/api/v1/mail/send",
+        "/api/v1/shares",
+        "/api/v1/shares/{slug}",
     ];
 
     [Fact]

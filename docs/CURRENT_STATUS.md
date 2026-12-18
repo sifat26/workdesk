@@ -6,7 +6,17 @@
 
 - **Stack (ADR-037):** ASP.NET Core **.NET 10 LTS** API (`apps/api`), Angular 22 + Tailwind v4 web app (`apps/web`), Chrome MV3 extension (`apps/extension`), shared packages (`packages/`), single-VPS Docker Compose bundle (`infrastructure/vps`).
 - **Phases 1–14:** complete and verified — backend auth/vault/sync APIs, shared client/crypto, Angular shell and modules, extension capture/autofill/translate/activity, VPS deployment, Secure Vault, Knowledge/Links/Tasks upgrades and universal `Ctrl+K` search.
-- **Phase 15 (final feature wave):** Universal File Studio, Pro Prettier formatter, Notion/Obsidian bulk importer and offline encrypted `.md` snapshot share implemented inside `apps/web/` plus approved dependency updates; all six required checks pass; review pending.
+- **Phase 15:** Universal File Studio, Pro Prettier formatter, Notion/Obsidian importer and offline snapshot sharing committed at `d50459d`.
+- **Phase 16:** Mail Studio, MailKit SMTP API and encrypted managed short sharing implemented; all six required automated checks PASS, review/live QA pending.
+
+## Phase 16 - Mail Studio and Managed Shares
+
+- Lazy `/mail` route, sidebar/Ctrl+K entry, HTML CodeMirror editor, six templates/five snippets, desktop/mobile and dark previews, Prettier, CSS inlining, hidden preheader, email lint, HTML copy, encrypted drafts, SMTP profiles and send history. Previews use empty sandbox, restrictive CSP and no-referrer; external resources/navigation are suppressed locally. Send Test targets only the signed-in account, without Cc/Bcc.
+- Authenticated `GET /api/v1/mail/status` and `POST /api/v1/mail/send`; MailKit 5.1.1 is the sole added dependency. Server sender allowlist includes configured Username; custom SMTP can be disabled. Validates recipients (20 total), headers, HTML UTF-8 size (default 512 KiB), ports and DNS/IP targets; custom sockets connect to the approved public IP with original hostname TLS validation. Defaults STARTTLS; explicit SSL/STARTTLS settings supported. Per-user sliding-minute limiter defaults to 10; DNS/SMTP/disconnect deadlines 5/30/3 seconds. No real delivery in tests.
+- Managed sharing: authenticated create/list/update/revoke plus anonymous ciphertext fetch at `/api/v1/shares/{slug}`; owner checks, expiry and no-store responses. Migration `20261218060000_Phase16ManagedShares` adds `shares.shared_documents`, unique 12-character random slug and cascading owner FK; migration is authored/model-tested, not applied to a live database. Updates support relative or absolute expiry and clearing expiry; active-share guard is 100 per user.
+- Cloud/offline share tabs preserve Phase 15 offline links. Cloud links `/s/:slug#k=...` use browser AES-GCM-256 (random key 32 bytes, IV 12 bytes, tag 128 bits), fflate compression, optional PBKDF2-SHA256 310,000 + HKDF-SHA256 with fixed context and random salt 16 bytes. Only encrypted fields/operational metadata go to share API; keys remain in fragments. Sync Latest reuses the fragment key and requires the original passcode for protected links. Reader renders sanitized Markdown or escaped code and offers copy/download/encrypted Save Copy.
+- Mail payloads are encrypted secret records (`mail_draft`, `smtp_profile`, `mail_history`), excluded from Secure Vault/search results. Lock/account/destroy epochs suppress stale decrypted results and send retries; mutable plaintext buffers are cleared. SMTP credentials and email content are explicitly sent to the API/SMTP provider when sending; this flow is not zero-knowledge. Previously dispatched requests cannot be recalled.
+- Typed API client and actual OpenAPI snapshot/declarations regenerated. No extension, crypto-package or infrastructure source changes; optional infrastructure env example is absent and was left untouched.
 
 ## Phase 15 - Universal File Studio, Formatter, Importer & Snapshot Share
 
@@ -26,11 +36,10 @@
 - **Phase 13:** opt-in extension Activity tracker (OFF by default, hostname-only, incognito excluded, local plaintext history, explicit encrypted daily-summary sync) and Angular `/activity` dashboard. See `reports/milestones/2026-12-18-activity-insights-phase13.md`.
 - **Phases 1–12:** backend auth/vault/sync APIs, crypto, API client, Angular shell/modules, MV3 extension capture/autofill/translate, VPS deployment, Secure Vault, Toolbox/Tasks/Links/Knowledge, Autofill/Clipboard, Capture Studio/BYOK AI Assistant and audio/recovery upgrades.
 
-## Verification baseline
+## Verification
 
-- `pnpm format:check`, `pnpm lint`, `pnpm typecheck` (8/8, 7 cached), `pnpm build` (6/6, 5 cached; fresh web production build with lazy Prettier/Codemirror chunks), `pnpm exec turbo run test --force` (12/12, 0 cached, 1m45.555s) — PASS for Phase 15.
-- `dotnet test apps/api/WorkDesk.sln` — PASS (81 unit + 9 integration); `.NET` PATH includes `C:\Program Files\dotnet`.
-- Test totals: config 4, api-client 8, crypto 27, extension 117, web **268 across 32 files**, API 81 unit + 9 integration. Phase 15 added 69 web tests (formatter 28, importer 19, snapshot share 10, schema +1, Studio 7, Share 4).
+- `pnpm format:check`, `pnpm lint`, `pnpm typecheck` (8/8) and `pnpm build` (6/6) PASS. `pnpm exec turbo run test --force` PASS12/12, zero cached, 4m43.156s. `.NET` commands require `C:\Program Files\dotnet` on PATH.
+- `dotnet test apps/api/WorkDesk.sln` PASS138 unit +17 integration; model has no pending migration changes. Final totals: web358 across38 files, api-client11, crypto27, extension117, config4, API155 =672 passing tests. Mail45, managed-share28, compiler16 and mail-record exclusion1 are the 90 added web tests.
 
 ## Known limitations / follow-ups
 
@@ -39,7 +48,7 @@
 - HTML preview depends on iframe `sandbox` + injected CSP; browsers differ in PDF/local file and CodeMirror behavior. Markdown preview uses DOMPurify-sanitized output; clipboard copies require browser permission/fallback. Snapshot share is immutable and URL-embedded: unprotected links are readable by anyone with the URL, protected links are only as strong as the passphrase, and URLs may remain in history/clipboard; no server recovery.
 - Imports are UTF-8 decoded with replacement; Obsidian frontmatter parser supports simple `title`/`tags` forms only; Notion UUID stripping is name-based; nested zip/archive extraction is bounded (depth 3, 2,000 files, 50 MiB) and per-file cap 512 KiB; `node_modules`/junk skipped by default when unchecked/checked. Import preview/candidates stay in browser memory until modal closes.
 - Live browser E2E (CodeMirror typing/shortcuts, clipboard, iframe rendering, folder drag/drop, file pickers, QR scan/rendering, `/share` hash navigation): **NOT RUN**. Tests use Vitest/TestBed/DOM doubles and real crypto/fflate/Prettier. No independent security audit or commit/push performed.
-- Existing extension capture queue draft and Activity local plaintext disclosures remain unchanged. No `apps/api/`, `apps/extension/`, `packages/` or `infrastructure/` changes.
+- Existing extension capture queue draft and Activity local plaintext disclosures remain unchanged. Live SMTP, PostgreSQL migration application, browser layout/clipboard/QR/email-client rendering and independent security audit: NOT RUN. Rate limiter is process-local and resets on restart; active-share count is an application guard and concurrent requests can exceed the cap. Revocation/expiry cannot recall copied plaintext/ciphertext; JS strings, URL history and clipboard cannot guarantee erasure. Shared server metadata includes owner, slug, timestamps, sizes, expiry and protection flag; optional labels are server-visible, so the UI sends a generic label.
 
 ## Roadmap state
 
@@ -50,4 +59,6 @@
 - [x] Phase 14 — Universal Search, Knowledge/Links/Tasks Upgrades & Final Polish
 - [x] Phase 15 — Universal File Studio, Pro Prettier Formatter, Notion/Obsidian Bulk Importer & Offline Encrypted `.md` Share (automated verification complete; review/live QA pending)
 
-Next recommended task: final review and live browser QA. No commit, push, deployment or further phase started.
+- [x] Phase 16 — Mail Studio, MailKit SMTP and Managed Short Shares (automated verification complete; review/live QA pending)
+
+Next recommended task: Phase 16 review and live browser QA, followed by separately approved live SMTP/migration validation. No commit, push, deployment or next phase started.

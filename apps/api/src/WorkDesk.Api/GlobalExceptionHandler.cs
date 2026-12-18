@@ -16,8 +16,10 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
         {
             DomainValidationException => (StatusCodes.Status400BadRequest, "invalid_request"),
             UnauthorizedException => (StatusCodes.Status401Unauthorized, "unauthorized"),
+            ForbiddenException => (StatusCodes.Status403Forbidden, "forbidden"),
             EntityNotFoundException => (StatusCodes.Status404NotFound, "not_found"),
             ConflictException => (StatusCodes.Status409Conflict, "conflict"),
+            RateLimitException => (StatusCodes.Status429TooManyRequests, "rate_limited"),
             DomainException domain => (StatusCodes.Status400BadRequest, domain.Code),
             _ => (StatusCodes.Status500InternalServerError, "internal_error"),
         };

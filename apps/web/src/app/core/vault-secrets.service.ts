@@ -6,6 +6,7 @@ import {
   findReusedPasswordIds,
   type PasswordCandidate,
 } from './password-utils';
+import { isMailRecordKind } from './mail-vault.service';
 import { SyncEngineService } from './sync-engine.service';
 import { InvalidUrlError, normalizeTags, validateHttpUrl } from './vault-items.service';
 import { VaultSessionService } from './vault-session.service';
@@ -394,7 +395,9 @@ export class VaultSecretsService {
           }
           if (
             isRecord(parsed) &&
-            (parsed['kind'] === 'autofill_profile' || parsed['kind'] === 'activity_daily')
+            (parsed['kind'] === 'autofill_profile' ||
+              parsed['kind'] === 'activity_daily' ||
+              isMailRecordKind(parsed['kind']))
           )
             continue;
           const payload = normalizeSecretPayload(parsed, row.updatedAt);

@@ -44,6 +44,17 @@ export const routes: Routes = [
     title: 'Shared Document · WorkDesk',
   },
   {
+    path: 's/:slug',
+    loadComponent: () =>
+      import('./pages/managed-share/managed-share').then((module) => module.ManagedSharePage),
+    title: 'Shared Document · WorkDesk',
+  },
+  {
+    path: 'mail',
+    loadComponent: () => import('./pages/mail/mail').then((module) => module.MailPage),
+    title: 'Mail Studio · WorkDesk',
+  },
+  {
     path: 'links',
     loadComponent: () => import('./pages/links/links').then((module) => module.LinksPage),
     title: 'Links · WorkDesk',

@@ -13,6 +13,8 @@ public sealed class WorkDeskDbContext(DbContextOptions<WorkDeskDbContext> option
 
     public DbSet<VaultItem> VaultItems => Set<VaultItem>();
 
+    public DbSet<SharedDocument> SharedDocuments => Set<SharedDocument>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("identity");

@@ -4,4 +4,7 @@
     <ProjectReference Include="../WorkDesk.Core/WorkDesk.Core.csproj" />
     <ProjectReference Include="../WorkDesk.Data/WorkDesk.Data.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="MailKit" Version="5.1.1" />
+  </ItemGroup>
 </Project>

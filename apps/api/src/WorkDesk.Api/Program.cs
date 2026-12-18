@@ -12,6 +12,8 @@ using WorkDesk.Core.Contracts;
 using WorkDesk.Data;
 using WorkDesk.Services;
 using WorkDesk.Services.Auth;
+using WorkDesk.Services.Mail;
+using WorkDesk.Services.Shares;
 
 try
 {
@@ -23,6 +25,8 @@ try
     builder.Logging.AddFilter("Npgsql", LogLevel.Warning);
     builder.Services.AddWorkDeskData(settings.ConnectionString);
     builder.Services.AddWorkDeskServices(jwtSettings);
+    builder.Services.AddWorkDeskMail(builder.Configuration);
+    builder.Services.AddWorkDeskShares();
     builder.Services.AddSingleton<IAccessTokenService, JwtAccessTokenService>();
     builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         .AddJwtBearer(options =>

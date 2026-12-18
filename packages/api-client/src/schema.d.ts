@@ -537,6 +537,428 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/mail/status': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['ApiResponseOfMailStatusResponse'];
+            'application/json': components['schemas']['ApiResponseOfMailStatusResponse'];
+            'text/json': components['schemas']['ApiResponseOfMailStatusResponse'];
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['ApiResponseOfObject'];
+            'application/json': components['schemas']['ApiResponseOfObject'];
+            'text/json': components['schemas']['ApiResponseOfObject'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/mail/send': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['SendMailRequest'];
+          'text/json': components['schemas']['SendMailRequest'];
+          'application/*+json': components['schemas']['SendMailRequest'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['ApiResponseOfSendMailResponse'];
+            'application/json': components['schemas']['ApiResponseOfSendMailResponse'];
+            'text/json': components['schemas']['ApiResponseOfSendMailResponse'];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['ApiResponseOfObject'];
+            'application/json': components['schemas']['ApiResponseOfObject'];
+            'text/json': components['schemas']['ApiResponseOfObject'];
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['ApiResponseOfObject'];
+            'application/json': components['schemas']['ApiResponseOfObject'];
+            'text/json': components['schemas']['ApiResponseOfObject'];
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['ApiResponseOfObject'];
+            'application/json': components['schemas']['ApiResponseOfObject'];
+            'text/json': components['schemas']['ApiResponseOfObject'];
+          };
+        };
+        /** @description Too Many Requests */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['ApiResponseOfObject'];
+            'application/json': components['schemas']['ApiResponseOfObject'];
+            'text/json': components['schemas']['ApiResponseOfObject'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/shares': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['ApiResponseOfIReadOnlyListOfShareResponse'];
+            'application/json': components['schemas']['ApiResponseOfIReadOnlyListOfShareResponse'];
+            'text/json': components['schemas']['ApiResponseOfIReadOnlyListOfShareResponse'];
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['ApiResponseOfObject'];
+            'application/json': components['schemas']['ApiResponseOfObject'];
+            'text/json': components['schemas']['ApiResponseOfObject'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CreateShareRequest'];
+          'text/json': components['schemas']['CreateShareRequest'];
+          'application/*+json': components['schemas']['CreateShareRequest'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['ApiResponseOfShareResponse'];
+            'application/json': components['schemas']['ApiResponseOfShareResponse'];
+            'text/json': components['schemas']['ApiResponseOfShareResponse'];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['ApiResponseOfObject'];
+            'application/json': components['schemas']['ApiResponseOfObject'];
+            'text/json': components['schemas']['ApiResponseOfObject'];
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['ApiResponseOfObject'];
+            'application/json': components['schemas']['ApiResponseOfObject'];
+            'text/json': components['schemas']['ApiResponseOfObject'];
+          };
+        };
+        /** @description Conflict */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['ApiResponseOfObject'];
+            'application/json': components['schemas']['ApiResponseOfObject'];
+            'text/json': components['schemas']['ApiResponseOfObject'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/shares/{slug}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          slug: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['ApiResponseOfPublicShareResponse'];
+            'application/json': components['schemas']['ApiResponseOfPublicShareResponse'];
+            'text/json': components['schemas']['ApiResponseOfPublicShareResponse'];
+          };
+        };
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['ApiResponseOfObject'];
+            'application/json': components['schemas']['ApiResponseOfObject'];
+            'text/json': components['schemas']['ApiResponseOfObject'];
+          };
+        };
+      };
+    };
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          slug: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['UpdateShareRequest'];
+          'text/json': components['schemas']['UpdateShareRequest'];
+          'application/*+json': components['schemas']['UpdateShareRequest'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['ApiResponseOfShareResponse'];
+            'application/json': components['schemas']['ApiResponseOfShareResponse'];
+            'text/json': components['schemas']['ApiResponseOfShareResponse'];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['ApiResponseOfObject'];
+            'application/json': components['schemas']['ApiResponseOfObject'];
+            'text/json': components['schemas']['ApiResponseOfObject'];
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['ApiResponseOfObject'];
+            'application/json': components['schemas']['ApiResponseOfObject'];
+            'text/json': components['schemas']['ApiResponseOfObject'];
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['ApiResponseOfObject'];
+            'application/json': components['schemas']['ApiResponseOfObject'];
+            'text/json': components['schemas']['ApiResponseOfObject'];
+          };
+        };
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['ApiResponseOfObject'];
+            'application/json': components['schemas']['ApiResponseOfObject'];
+            'text/json': components['schemas']['ApiResponseOfObject'];
+          };
+        };
+      };
+    };
+    post?: never;
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          slug: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['ApiResponseOfboolean'];
+            'application/json': components['schemas']['ApiResponseOfboolean'];
+            'text/json': components['schemas']['ApiResponseOfboolean'];
+          };
+        };
+        /** @description Unauthorized */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['ApiResponseOfObject'];
+            'application/json': components['schemas']['ApiResponseOfObject'];
+            'text/json': components['schemas']['ApiResponseOfObject'];
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['ApiResponseOfObject'];
+            'application/json': components['schemas']['ApiResponseOfObject'];
+            'text/json': components['schemas']['ApiResponseOfObject'];
+          };
+        };
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'text/plain': components['schemas']['ApiResponseOfObject'];
+            'application/json': components['schemas']['ApiResponseOfObject'];
+            'text/json': components['schemas']['ApiResponseOfObject'];
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/sync/changes': {
     parameters: {
       query?: never;
@@ -789,6 +1211,16 @@ export interface components {
       data: components['schemas']['DeviceResponse'][] | null;
       error: null | components['schemas']['ApiError'];
     };
+    ApiResponseOfIReadOnlyListOfShareResponse: {
+      success: boolean;
+      data: components['schemas']['ShareResponse'][] | null;
+      error: null | components['schemas']['ApiError'];
+    };
+    ApiResponseOfMailStatusResponse: {
+      success: boolean;
+      data: null | components['schemas']['MailStatusResponse'];
+      error: null | components['schemas']['ApiError'];
+    };
     ApiResponseOfMeResponse: {
       success: boolean;
       data: null | components['schemas']['MeResponse'];
@@ -797,6 +1229,21 @@ export interface components {
     ApiResponseOfObject: {
       success: boolean;
       data: unknown;
+      error: null | components['schemas']['ApiError'];
+    };
+    ApiResponseOfPublicShareResponse: {
+      success: boolean;
+      data: null | components['schemas']['PublicShareResponse'];
+      error: null | components['schemas']['ApiError'];
+    };
+    ApiResponseOfSendMailResponse: {
+      success: boolean;
+      data: null | components['schemas']['SendMailResponse'];
+      error: null | components['schemas']['ApiError'];
+    };
+    ApiResponseOfShareResponse: {
+      success: boolean;
+      data: null | components['schemas']['ShareResponse'];
       error: null | components['schemas']['ApiError'];
     };
     ApiResponseOfSyncPullResponse: {
@@ -827,6 +1274,26 @@ export interface components {
       /** Format: date-time */
       refreshTokenExpiresAt: string;
     };
+    CreateShareRequest: {
+      ciphertext: string | null;
+      iv: string | null;
+      hasPasscode: boolean;
+      /** Format: int32 */
+      expiresInHours: (number | string | null) | null;
+      algorithm: string | null;
+      label: string | null;
+    };
+    CustomSmtpRequest: {
+      host: string | null;
+      /** Format: int32 */
+      port: (number | string | null) | null;
+      useSsl: boolean | null;
+      useStartTls: boolean | null;
+      username: string | null;
+      password: string | null;
+      fromAddress: string | null;
+      fromName: string | null;
+    };
     DeviceResponse: {
       /** Format: uuid */
       id: string;
@@ -852,6 +1319,15 @@ export interface components {
       deviceId: string | null;
       deviceName: string | null;
     };
+    MailStatusResponse: {
+      serverSmtpConfigured: boolean;
+      userAllowedForServerSmtp: boolean;
+      allowCustomSmtp: boolean;
+      /** Format: int32 */
+      maxHtmlBytes: number | string;
+      /** Format: int32 */
+      maxRequestsPerMinute: number | string;
+    };
     MeResponse: {
       /** Format: uuid */
       userId: string;
@@ -860,10 +1336,44 @@ export interface components {
       deviceId: string;
       hasVaultBootstrap: boolean;
     };
+    PublicShareResponse: {
+      slug: string;
+      ciphertext: string;
+      iv: string;
+      algorithm: string;
+      hasPasscode: boolean;
+      /** Format: date-time */
+      expiresAt: string | null;
+      /** Format: date-time */
+      updatedAt: string;
+    };
     RegisterRequest: {
       email: string | null;
       password: string | null;
       deviceName: string | null;
+    };
+    SendMailRequest: {
+      to: string[] | null;
+      cc: string[] | null;
+      bcc: string[] | null;
+      subject: string | null;
+      html: string | null;
+      text: string | null;
+      replyTo: string | null;
+      customSmtp: null | components['schemas']['CustomSmtpRequest'];
+    };
+    SendMailResponse: {
+      sent: boolean;
+    };
+    ShareResponse: {
+      slug: string;
+      hasPasscode: boolean;
+      /** Format: date-time */
+      expiresAt: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
     };
     SyncAppliedResponse: {
       /** Format: uuid */
@@ -927,6 +1437,18 @@ export interface components {
       conflicts: components['schemas']['SyncConflictResponse'][];
       /** Format: int64 */
       serverCursor: number | string;
+    };
+    UpdateShareRequest: {
+      ciphertext: string | null;
+      iv: string | null;
+      hasPasscode: boolean | null;
+      /** Format: int32 */
+      expiresInHours: (number | string | null) | null;
+      clearExpiry: boolean | null;
+      algorithm: string | null;
+      label: string | null;
+      /** Format: date-time */
+      expiresAt?: string | null;
     };
     VaultBootstrapRequest: {
       vaultKdfSalt: string | null;

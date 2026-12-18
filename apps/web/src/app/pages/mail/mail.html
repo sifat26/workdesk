@@ -1,0 +1,994 @@
+<section class="mx-auto flex max-w-[1500px] flex-col gap-4" data-testid="mail-page">
+  <header class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div class="flex flex-col gap-2">
+      <span
+        class="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted-foreground"
+      >
+        <svg lucideMail [size]="13" class="text-primary"></svg>
+        Email Studio · HTML compiler · preview · SMTP
+      </span>
+      <h1 class="text-3xl font-semibold tracking-tight">Mail Studio</h1>
+      <p class="max-w-2xl text-sm leading-6 text-muted-foreground">
+        Compose responsive emails with a sandboxed live preview, inline CSS compilation and lint
+        checks. Drafts, SMTP profiles and send history stay encrypted in your vault.
+      </p>
+    </div>
+    <div
+      class="flex items-center gap-1.5 rounded-full border border-border bg-surface-muted px-2.5 py-1 text-xs font-medium text-muted-foreground"
+    >
+      <svg lucideShieldCheck [size]="13" class="text-success"></svg>
+      Offline editor &amp; Copy HTML always available
+    </div>
+  </header>
+
+  @if (localError()) {
+  <div
+    role="alert"
+    class="flex items-start gap-2 rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger"
+    data-testid="mail-error"
+  >
+    <svg lucideInfo [size]="16" class="mt-0.5 shrink-0"></svg>
+    <span>{{ localError() }}</span>
+  </div>
+  } @if (notice()) {
+  <div
+    role="status"
+    class="flex items-start gap-2 rounded-xl border border-success/40 bg-success/10 px-4 py-3 text-sm text-success"
+    data-testid="mail-notice"
+  >
+    <svg lucideInfo [size]="16" class="mt-0.5 shrink-0"></svg>
+    <span>{{ notice() }}</span>
+  </div>
+  } @if (formatterError(); as formatError) {
+  <div
+    role="alert"
+    class="flex flex-wrap items-center gap-2 rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger"
+    data-testid="mail-formatter-error"
+  >
+    <svg lucideInfo [size]="16" class="shrink-0"></svg>
+    <span class="min-w-0 flex-1">{{ formatError.message }}</span>
+    @if (formatError.location; as location) {
+    <button
+      type="button"
+      class="shrink-0 rounded-lg border border-danger/40 bg-surface px-3 py-1.5 text-xs font-medium hover:bg-surface-muted"
+      data-testid="mail-formatter-jump"
+      (click)="jumpToFormatterError()"
+    >
+      Jump to line {{ location.line }}, col {{ location.column }}
+    </button>
+    }
+  </div>
+  } @if (auth.status() === 'loading') {
+  <div
+    class="flex items-center gap-2 rounded-xl border border-border bg-surface px-4 py-2.5 text-xs text-muted-foreground"
+    data-testid="mail-auth-loading"
+  >
+    <svg lucideLoaderCircle [size]="15" class="animate-spin"></svg>
+    Checking your session — composing, preview and Copy HTML work without signing in.
+  </div>
+  } @else if (auth.status() !== 'authenticated') {
+  <div
+    class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 text-sm"
+    data-testid="mail-auth-notice"
+  >
+    <div class="flex items-start gap-2 text-muted-foreground">
+      <svg lucideLock [size]="16" class="mt-0.5 shrink-0"></svg>
+      <p>
+        You can compose, preview and copy HTML offline. Sign in to send email or use encrypted
+        drafts, SMTP profiles and history.
+      </p>
+    </div>
+    <a
+      routerLink="/auth"
+      class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
+    >
+      Sign in
+    </a>
+  </div>
+  } @else if (!vaultSession.unlocked()) {
+  <div
+    class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 text-sm"
+    data-testid="mail-unlock-notice"
+  >
+    <div class="flex items-start gap-2 text-muted-foreground">
+      <svg lucideLockOpen [size]="16" class="mt-0.5 shrink-0"></svg>
+      <p>
+        Your vault is locked. Unlock it to save encrypted drafts, manage SMTP profiles and record
+        send history. Server SMTP sending is still available when configured.
+      </p>
+    </div>
+    <a
+      routerLink="/vault"
+      class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
+    >
+      Unlock vault
+    </a>
+  </div>
+  } @if (showNoSendingMethod()) {
+  <div
+    role="status"
+    class="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-200"
+    data-testid="mail-status-banner"
+  >
+    <svg lucideInfo [size]="16" class="mt-0.5 shrink-0"></svg>
+    <span>No sending method configured — editor, preview and Copy HTML still work offline</span>
+  </div>
+  }
+
+  <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+    <div class="flex min-w-0 flex-col gap-4">
+      <div
+        class="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4"
+        data-testid="mail-compose"
+      >
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="mr-auto inline-flex items-center gap-1.5 text-sm font-semibold">
+            <svg lucideFormInput [size]="15" class="text-primary"></svg>
+            Message
+          </h2>
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium hover:bg-surface-muted"
+            data-testid="mail-templates-button"
+            (click)="openTemplates()"
+          >
+            <svg lucideLayoutTemplate [size]="14"></svg>
+            Templates
+          </button>
+          <div class="relative">
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium hover:bg-surface-muted"
+              aria-haspopup="menu"
+              [attr.aria-expanded]="snippetsOpen()"
+              data-testid="mail-snippets-button"
+              (click)="toggleSnippets()"
+            >
+              <svg lucidePuzzle [size]="14"></svg>
+              Snippets
+              <svg lucideChevronDown [size]="12"></svg>
+            </button>
+            @if (snippetsOpen()) {
+            <div
+              class="absolute left-0 top-full z-30 mt-1 flex w-72 flex-col gap-1 rounded-xl border border-border bg-surface p-1.5 shadow-xl"
+              role="menu"
+              data-testid="mail-snippets-menu"
+            >
+              @for (snippet of snippets; track snippet.id) {
+              <button
+                type="button"
+                class="flex flex-col gap-0.5 rounded-lg px-2.5 py-2 text-left hover:bg-surface-muted"
+                role="menuitem"
+                data-testid="mail-snippet-item"
+                [attr.data-snippet-id]="snippet.id"
+                (click)="insertSnippet(snippet)"
+              >
+                <span class="text-xs font-medium">{{ snippet.name }}</span>
+                <span class="text-[11px] text-muted-foreground">{{ snippet.description }}</span>
+              </button>
+              }
+            </div>
+            }
+          </div>
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium hover:bg-surface-muted disabled:opacity-50"
+            [disabled]="formatting()"
+            data-testid="mail-format"
+            (click)="formatHtml()"
+          >
+            @if (formatting()) {
+            <svg lucideLoaderCircle [size]="14" class="animate-spin"></svg>
+            } @else {
+            <svg lucideWandSparkles [size]="14"></svg>
+            } Format
+          </button>
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium hover:bg-surface-muted disabled:opacity-50"
+            [disabled]="copying()"
+            data-testid="mail-copy-html"
+            (click)="copyCompiledHtml()"
+          >
+            <svg lucideCopy [size]="14"></svg>
+            Copy Email-Ready HTML
+          </button>
+        </div>
+
+        <div class="grid gap-2 md:grid-cols-3">
+          <label class="flex min-w-0 flex-col gap-1 text-[11px] font-medium text-muted-foreground">
+            To
+            <input
+              type="text"
+              class="h-8 rounded-lg border border-border bg-background px-2 text-xs font-normal text-foreground"
+              placeholder="alice@example.com, bob@example.com"
+              data-testid="mail-to"
+              [value]="to()"
+              (input)="updateField('to', $event)"
+            />
+          </label>
+          <label class="flex min-w-0 flex-col gap-1 text-[11px] font-medium text-muted-foreground">
+            Cc
+            <input
+              type="text"
+              class="h-8 rounded-lg border border-border bg-background px-2 text-xs font-normal text-foreground"
+              placeholder="cc@example.com"
+              data-testid="mail-cc"
+              [value]="cc()"
+              (input)="updateField('cc', $event)"
+            />
+          </label>
+          <label class="flex min-w-0 flex-col gap-1 text-[11px] font-medium text-muted-foreground">
+            Bcc
+            <input
+              type="text"
+              class="h-8 rounded-lg border border-border bg-background px-2 text-xs font-normal text-foreground"
+              placeholder="bcc@example.com"
+              data-testid="mail-bcc"
+              [value]="bcc()"
+              (input)="updateField('bcc', $event)"
+            />
+          </label>
+        </div>
+        <div class="grid gap-2 md:grid-cols-2">
+          <label class="flex min-w-0 flex-col gap-1 text-[11px] font-medium text-muted-foreground">
+            Subject
+            <input
+              type="text"
+              class="h-8 rounded-lg border border-border bg-background px-2 text-xs font-normal text-foreground"
+              placeholder="Welcome to WorkDesk"
+              data-testid="mail-subject"
+              [value]="subject()"
+              (input)="updateField('subject', $event)"
+            />
+          </label>
+          <label class="flex min-w-0 flex-col gap-1 text-[11px] font-medium text-muted-foreground">
+            Preheader
+            <input
+              type="text"
+              class="h-8 rounded-lg border border-border bg-background px-2 text-xs font-normal text-foreground"
+              placeholder="Short inbox preview text"
+              data-testid="mail-preheader-input"
+              [value]="preheader()"
+              (input)="updateField('preheader', $event)"
+            />
+          </label>
+        </div>
+
+        <div class="flex flex-col gap-2 rounded-xl border border-border bg-surface-muted/40 p-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 class="mr-auto inline-flex items-center gap-1.5 text-xs font-semibold">
+              <svg lucideServer [size]="14" class="text-primary"></svg>
+              Sending method
+            </h3>
+            @if (auth.status() === 'authenticated') {
+            <button
+              type="button"
+              class="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-2 py-1 text-[11px] font-medium hover:bg-surface-muted disabled:opacity-50"
+              [disabled]="statusLoading()"
+              data-testid="mail-status-refresh"
+              (click)="loadMailStatus()"
+            >
+              <svg lucideRefreshCw [size]="12"></svg>
+              Refresh status
+            </button>
+            }
+          </div>
+          <div class="grid gap-2 md:grid-cols-2">
+            <label
+              class="flex min-w-0 flex-col gap-1 text-[11px] font-medium text-muted-foreground"
+            >
+              Sender
+              <select
+                class="h-8 rounded-lg border border-border bg-background px-2 text-xs font-normal text-foreground"
+                data-testid="mail-sender-select"
+                [value]="senderMode()"
+                (change)="updateSenderMode($event)"
+              >
+                <option
+                  value="server"
+                  [disabled]="!serverSmtpAvailable()"
+                  [selected]="senderMode() === 'server'"
+                >
+                  Server SMTP
+                </option>
+                <option
+                  value="custom"
+                  [disabled]="!customSmtpAvailable()"
+                  [selected]="senderMode() === 'custom'"
+                >
+                  My Encrypted SMTP Profile
+                </option>
+              </select>
+            </label>
+            @if (senderMode() === 'custom') {
+            <label
+              class="flex min-w-0 flex-col gap-1 text-[11px] font-medium text-muted-foreground"
+            >
+              Encrypted SMTP profile
+              <select
+                class="h-8 rounded-lg border border-border bg-background px-2 text-xs font-normal text-foreground"
+                data-testid="mail-profile-select"
+                [value]="selectedProfileId() ?? ''"
+                [disabled]="!canRead() || profiles().length === 0"
+                (change)="updateSelectedProfile($event)"
+              >
+                @for (profile of profiles(); track profile.id) {
+                <option [value]="profile.id" [selected]="profile.id === selectedProfileId()">
+                  {{ profile.name }} — {{ profile.host }}:{{ profile.port }}
+                </option>
+                } @empty {
+                <option value="">No encrypted profiles</option>
+                }
+              </select>
+            </label>
+            }
+          </div>
+          @if (!serverSmtpAvailable()) {
+          <p class="text-[11px] text-muted-foreground" data-testid="mail-server-disabled-reason">
+            Server SMTP: {{ serverSmtpDisabledReason() }}
+          </p>
+          } @if (customSmtpDisabledReason().length > 0) {
+          <p class="text-[11px] text-muted-foreground" data-testid="mail-custom-disabled-reason">
+            Encrypted profiles: {{ customSmtpDisabledReason() }}
+          </p>
+          } @if (selectedProfile(); as profile) {
+          <p class="text-[11px] text-muted-foreground" data-testid="mail-selected-profile-summary">
+            Sending as {{ profile.fromName || profile.fromAddress }} &lt;{{ profile.fromAddress
+            }}&gt; via {{ profile.host }}:{{ profile.port }}
+          </p>
+          }
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium hover:bg-surface-muted disabled:opacity-50"
+              [disabled]="sending()"
+              data-testid="mail-send-test"
+              (click)="sendEmail(true)"
+            >
+              <svg lucideSend [size]="14"></svg>
+              Send Test Email
+            </button>
+            <span class="text-[11px] text-muted-foreground"
+              >Test emails go only to your account email, without Cc or Bcc.</span
+            >
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+              [disabled]="sending()"
+              data-testid="mail-send"
+              (click)="sendEmail(false)"
+            >
+              @if (sending()) {
+              <svg lucideLoaderCircle [size]="14" class="animate-spin"></svg>
+              } @else {
+              <svg lucideMail [size]="14"></svg>
+              } Send Email
+            </button>
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium hover:bg-surface-muted disabled:opacity-50"
+              [disabled]="!canRead() || savingDraft()"
+              data-testid="mail-save-draft"
+              (click)="saveDraft()"
+            >
+              <svg lucideSave [size]="14"></svg>
+              Save Draft
+            </button>
+            @if (sending()) {
+            <span class="text-[11px] text-muted-foreground">Sending…</span>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="grid gap-4 lg:grid-cols-2" data-testid="mail-workbench">
+        <div
+          class="flex min-h-[560px] min-w-0 flex-col gap-2 rounded-2xl border border-border bg-surface p-2"
+          data-testid="mail-editor-panel"
+        >
+          <div class="flex items-center justify-between gap-2 px-1.5 pt-1">
+            <h2 class="inline-flex items-center gap-1.5 text-sm font-semibold">
+              <svg lucideCode2 [size]="15" class="text-primary"></svg>
+              HTML source
+            </h2>
+            <span class="font-mono text-[11px] text-muted-foreground">email.html</span>
+          </div>
+          <div class="flex min-h-0 flex-1 flex-col">
+            <app-code-editor
+              #mailEditor
+              [value]="draftHtml()"
+              language="html"
+              filename="email.html"
+              [lineWrapping]="true"
+              (valueChange)="updateDraftHtml($event)"
+            />
+          </div>
+        </div>
+
+        <div
+          class="flex min-h-[560px] min-w-0 flex-col gap-2 rounded-2xl border border-border bg-surface p-3"
+          data-testid="mail-preview-panel"
+        >
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="mr-auto inline-flex items-center gap-1.5 text-sm font-semibold">
+              <svg lucideEye [size]="15" class="text-primary"></svg>
+              Preview
+            </h2>
+            <button
+              type="button"
+              class="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium"
+              [class.bg-accent]="previewDevice() === 'desktop'"
+              [class.border-primary]="previewDevice() === 'desktop'"
+              [class.border-border]="previewDevice() !== 'desktop'"
+              [attr.aria-pressed]="previewDevice() === 'desktop'"
+              data-testid="mail-preview-desktop"
+              (click)="setPreviewDevice('desktop')"
+            >
+              <svg lucideMonitor [size]="13"></svg>
+              Desktop
+            </button>
+            <button
+              type="button"
+              class="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium"
+              [class.bg-accent]="previewDevice() === 'mobile'"
+              [class.border-primary]="previewDevice() === 'mobile'"
+              [class.border-border]="previewDevice() !== 'mobile'"
+              [attr.aria-pressed]="previewDevice() === 'mobile'"
+              data-testid="mail-preview-mobile"
+              (click)="setPreviewDevice('mobile')"
+            >
+              <svg lucideSmartphone [size]="13"></svg>
+              Mobile
+            </button>
+            <button
+              type="button"
+              class="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium"
+              [class.bg-accent]="previewDark()"
+              [class.border-primary]="previewDark()"
+              [class.border-border]="!previewDark()"
+              [attr.aria-pressed]="previewDark()"
+              data-testid="mail-preview-dark"
+              (click)="togglePreviewDark()"
+            >
+              <svg lucideMoon [size]="13"></svg>
+              Dark preview
+            </button>
+          </div>
+
+          <div
+            class="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface-muted px-3 py-2 text-xs"
+            data-testid="mail-preheader-bar"
+          >
+            <span class="font-semibold uppercase tracking-wide text-muted-foreground"
+              >Preheader</span
+            >
+            <span class="min-w-0 flex-1 truncate" data-testid="mail-preheader-preview">
+              {{ effectivePreheader() || 'No preheader set — add one above to control the inbox
+              preview.' }}
+            </span>
+          </div>
+
+          <div
+            class="flex flex-col gap-1.5 rounded-xl border border-border bg-surface-muted/40 p-3 text-xs"
+            data-testid="mail-lint"
+          >
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center gap-1.5 font-semibold">
+                <svg lucideTriangleAlert [size]="14" class="text-amber-600"></svg>
+                HTML lint
+              </span>
+              <span
+                class="rounded-full border border-border bg-surface px-2 py-0.5 text-[10px] font-medium"
+                data-testid="mail-lint-count"
+              >
+                {{ lintWarnings().length }} issue(s)
+              </span>
+              @if (lintWarnings().length > 0) {
+              <span class="text-[10px] text-muted-foreground">
+                {{ lintErrors() }} error(s) · {{ lintWarningCount() }} warning(s)
+              </span>
+              }
+            </div>
+            @if (lintWarnings().length === 0) {
+            <p class="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <svg lucideSparkles [size]="12" class="text-success"></svg>
+              No lint issues found.
+            </p>
+            } @else {
+            <ul class="flex flex-col gap-1">
+              @for (warning of lintWarnings(); track $index) {
+              <li
+                class="flex items-start gap-1.5 rounded-lg border px-2 py-1 text-[11px]"
+                [class]="warning.severity === 'error' ? 'border-danger/40 bg-danger/10 text-danger' : 'border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-200'"
+                data-testid="mail-lint-item"
+              >
+                <span class="font-semibold uppercase">{{ warning.severity }}</span>
+                <span class="min-w-0 flex-1">{{ warning.message }}</span>
+              </li>
+              }
+            </ul>
+            }
+          </div>
+
+          <div
+            class="flex min-h-[320px] flex-1 justify-center overflow-auto rounded-xl border border-border bg-background p-3"
+            data-testid="mail-preview-viewport"
+          >
+            <div
+              class="mx-auto h-fit shrink-0 overflow-hidden rounded-lg border border-border bg-white shadow-sm"
+              data-testid="mail-preview-frame"
+              [style.width.px]="previewWidth()"
+            >
+              <iframe
+                class="block h-[560px] border-0 bg-white"
+                data-testid="mail-preview-iframe"
+                sandbox=""
+                referrerpolicy="no-referrer"
+                title="Email preview"
+                [srcdoc]="previewSrcdoc()"
+                [style.width.px]="previewWidth()"
+                [style.filter]="previewDark() ? 'invert(1) hue-rotate(180deg)' : 'none'"
+              ></iframe>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="flex min-w-0 flex-col gap-4">
+      <section
+        class="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4"
+        data-testid="mail-drafts-panel"
+      >
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="mr-auto inline-flex items-center gap-1.5 text-sm font-semibold">
+            <svg lucideFileText [size]="15" class="text-primary"></svg>
+            Encrypted Drafts
+          </h2>
+          <button
+            type="button"
+            class="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-2 py-1 text-[11px] font-medium hover:bg-surface-muted"
+            data-testid="mail-new-draft"
+            (click)="newDraft()"
+          >
+            <svg lucidePlus [size]="12"></svg>
+            New Draft
+          </button>
+        </div>
+        @if (!canRead()) {
+        <p
+          class="rounded-lg border border-dashed border-border px-3 py-4 text-xs text-muted-foreground"
+          data-testid="mail-drafts-locked"
+        >
+          Sign in and unlock your vault to save, load or delete encrypted drafts.
+        </p>
+        } @else { @if (lastSavedAt(); as savedAt) {
+        <p
+          class="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"
+          data-testid="mail-last-saved"
+        >
+          <svg lucideCheck [size]="12" class="text-success"></svg>
+          Last saved {{ formatTimestamp(savedAt) }}
+        </p>
+        }
+        <ul class="flex max-h-60 flex-col gap-1.5 overflow-y-auto" data-testid="mail-draft-list">
+          @for (draft of drafts(); track draft.id) {
+          <li
+            class="flex flex-col gap-1 rounded-xl border border-border bg-background px-2.5 py-2 text-xs"
+            data-testid="mail-draft-item"
+          >
+            <div class="flex items-start gap-2">
+              <div class="min-w-0 flex-1">
+                <p class="truncate font-medium">{{ draft.title }}</p>
+                <p class="truncate text-[11px] text-muted-foreground">
+                  {{ draft.subject || 'No subject' }} · {{ draft.to || 'No recipients' }}
+                </p>
+                <p class="text-[10px] text-muted-foreground">
+                  <svg lucideClock [size]="10" class="mr-1 inline"></svg>
+                  {{ formatTimestamp(draft.updatedAt) }}
+                </p>
+              </div>
+              <button
+                type="button"
+                class="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-border bg-surface hover:bg-surface-muted"
+                title="Load draft"
+                aria-label="Load draft"
+                data-testid="mail-draft-load"
+                (click)="loadDraft(draft)"
+              >
+                <svg lucidePencil [size]="12"></svg>
+              </button>
+              <button
+                type="button"
+                class="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground hover:bg-danger/10 hover:text-danger"
+                title="Delete draft"
+                aria-label="Delete draft"
+                data-testid="mail-draft-delete"
+                (click)="deleteDraft(draft)"
+              >
+                <svg lucideTrash [size]="12"></svg>
+              </button>
+            </div>
+            @if (activeDraftId() === draft.id) {
+            <span
+              class="w-fit rounded-full bg-accent px-2 py-0.5 text-[10px] text-accent-foreground"
+            >
+              Currently editing
+            </span>
+            }
+          </li>
+          } @empty {
+          <li
+            class="rounded-xl border border-dashed border-border px-3 py-4 text-center text-xs text-muted-foreground"
+          >
+            No encrypted drafts yet. Use Save Draft to store the current message.
+          </li>
+          }
+        </ul>
+        }
+      </section>
+
+      <section
+        class="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4"
+        data-testid="mail-profiles-panel"
+      >
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="mr-auto inline-flex items-center gap-1.5 text-sm font-semibold">
+            <svg lucideKeyRound [size]="15" class="text-primary"></svg>
+            Encrypted SMTP Profiles
+          </h2>
+          <button
+            type="button"
+            class="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-2 py-1 text-[11px] font-medium hover:bg-surface-muted"
+            data-testid="mail-profile-new"
+            (click)="startNewProfile()"
+          >
+            <svg lucidePlus [size]="12"></svg>
+            New profile
+          </button>
+        </div>
+        @if (!canRead()) {
+        <p
+          class="rounded-lg border border-dashed border-border px-3 py-4 text-xs text-muted-foreground"
+          data-testid="mail-profiles-locked"
+        >
+          Sign in and unlock your vault to manage encrypted SMTP profiles.
+        </p>
+        } @else {
+        <ul class="flex max-h-52 flex-col gap-1.5 overflow-y-auto" data-testid="mail-profile-list">
+          @for (profile of profiles(); track profile.id) {
+          <li
+            class="flex flex-col gap-1.5 rounded-xl border border-border bg-background px-2.5 py-2 text-xs"
+            data-testid="mail-profile-item"
+          >
+            <div class="flex items-start gap-2">
+              <div class="min-w-0 flex-1">
+                <p class="truncate font-medium">{{ profile.name }}</p>
+                <p class="truncate text-[11px] text-muted-foreground">
+                  {{ profile.host }}:{{ profile.port }} · {{ profile.fromAddress }}
+                </p>
+                <div class="mt-1 flex flex-wrap gap-1">
+                  @if (profile.useSsl) {
+                  <span
+                    class="rounded-full border border-border bg-surface px-1.5 py-0.5 text-[9px] font-semibold uppercase text-muted-foreground"
+                  >
+                    SSL
+                  </span>
+                  } @if (profile.useStartTls) {
+                  <span
+                    class="rounded-full border border-border bg-surface px-1.5 py-0.5 text-[9px] font-semibold uppercase text-muted-foreground"
+                  >
+                    STARTTLS
+                  </span>
+                  } @if (profile.id === selectedProfileId()) {
+                  <span
+                    class="rounded-full bg-accent px-1.5 py-0.5 text-[9px] font-semibold text-accent-foreground"
+                  >
+                    Selected
+                  </span>
+                  }
+                </div>
+              </div>
+              <button
+                type="button"
+                class="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-border bg-surface hover:bg-surface-muted"
+                title="Use for sending"
+                aria-label="Use profile for sending"
+                data-testid="mail-profile-use"
+                (click)="selectProfileForSending(profile)"
+              >
+                <svg lucideSend [size]="12"></svg>
+              </button>
+              <button
+                type="button"
+                class="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-border bg-surface hover:bg-surface-muted"
+                title="Edit profile"
+                aria-label="Edit profile"
+                data-testid="mail-profile-edit"
+                (click)="editProfile(profile)"
+              >
+                <svg lucidePencil [size]="12"></svg>
+              </button>
+              <button
+                type="button"
+                class="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground hover:bg-danger/10 hover:text-danger"
+                title="Delete profile"
+                aria-label="Delete profile"
+                data-testid="mail-profile-delete"
+                (click)="deleteProfile(profile)"
+              >
+                <svg lucideTrash [size]="12"></svg>
+              </button>
+            </div>
+          </li>
+          } @empty {
+          <li
+            class="rounded-xl border border-dashed border-border px-3 py-4 text-center text-xs text-muted-foreground"
+          >
+            No encrypted SMTP profiles yet.
+          </li>
+          }
+        </ul>
+
+        <form
+          class="flex flex-col gap-2 rounded-xl border border-border bg-background p-3"
+          data-testid="mail-profile-form"
+          (submit)="$event.preventDefault(); saveProfileForm()"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-semibold">
+              {{ editingProfileId() ? 'Edit SMTP profile' : 'New SMTP profile' }}
+            </h3>
+            @if (editingProfileId()) {
+            <button
+              type="button"
+              class="rounded-lg border border-border bg-surface px-2 py-1 text-[11px] font-medium hover:bg-surface-muted"
+              data-testid="mail-profile-cancel"
+              (click)="cancelProfileEdit()"
+            >
+              Cancel
+            </button>
+            }
+          </div>
+          <div class="grid gap-2 sm:grid-cols-2">
+            <label
+              class="flex min-w-0 flex-col gap-1 text-[11px] font-medium text-muted-foreground"
+            >
+              Profile name
+              <input
+                type="text"
+                class="h-8 rounded-lg border border-border bg-surface px-2 text-xs font-normal text-foreground"
+                placeholder="Personal SMTP"
+                data-testid="mail-profile-name"
+                [value]="profileName()"
+                (input)="updateProfileField('name', $event)"
+              />
+            </label>
+            <label
+              class="flex min-w-0 flex-col gap-1 text-[11px] font-medium text-muted-foreground"
+            >
+              SMTP host
+              <input
+                type="text"
+                class="h-8 rounded-lg border border-border bg-surface px-2 text-xs font-normal text-foreground"
+                placeholder="smtp.example.com"
+                data-testid="mail-profile-host"
+                [value]="profileHost()"
+                (input)="updateProfileField('host', $event)"
+              />
+            </label>
+            <label
+              class="flex min-w-0 flex-col gap-1 text-[11px] font-medium text-muted-foreground"
+            >
+              Port
+              <input
+                type="number"
+                min="1"
+                max="65535"
+                class="h-8 rounded-lg border border-border bg-surface px-2 text-xs font-normal text-foreground"
+                data-testid="mail-profile-port"
+                [value]="profilePort()"
+                (input)="updateProfileField('port', $event)"
+              />
+            </label>
+            <label
+              class="flex min-w-0 flex-col gap-1 text-[11px] font-medium text-muted-foreground"
+            >
+              Username
+              <input
+                type="text"
+                class="h-8 rounded-lg border border-border bg-surface px-2 text-xs font-normal text-foreground"
+                placeholder="user@example.com"
+                autocomplete="username"
+                data-testid="mail-profile-username"
+                [value]="profileUsername()"
+                (input)="updateProfileField('username', $event)"
+              />
+            </label>
+            <label
+              class="flex min-w-0 flex-col gap-1 text-[11px] font-medium text-muted-foreground"
+            >
+              Password
+              <input
+                type="password"
+                class="h-8 rounded-lg border border-border bg-surface px-2 text-xs font-normal text-foreground"
+                autocomplete="new-password"
+                [placeholder]="editingProfileId() ? 'Enter new password to update' : 'SMTP password'"
+                data-testid="mail-profile-password"
+                [value]="profilePassword()"
+                (input)="updateProfileField('password', $event)"
+              />
+            </label>
+            <label
+              class="flex min-w-0 flex-col gap-1 text-[11px] font-medium text-muted-foreground"
+            >
+              From name
+              <input
+                type="text"
+                class="h-8 rounded-lg border border-border bg-surface px-2 text-xs font-normal text-foreground"
+                placeholder="WorkDesk"
+                data-testid="mail-profile-from-name"
+                [value]="profileFromName()"
+                (input)="updateProfileField('fromName', $event)"
+              />
+            </label>
+            <label
+              class="flex min-w-0 flex-col gap-1 text-[11px] font-medium text-muted-foreground sm:col-span-2"
+            >
+              From address
+              <input
+                type="email"
+                class="h-8 rounded-lg border border-border bg-surface px-2 text-xs font-normal text-foreground"
+                placeholder="you@example.com"
+                data-testid="mail-profile-from-address"
+                [value]="profileFromAddress()"
+                (input)="updateProfileField('fromAddress', $event)"
+              />
+            </label>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-[11px]">
+            <label class="inline-flex items-center gap-1.5">
+              <input
+                type="checkbox"
+                data-testid="mail-profile-ssl"
+                [checked]="profileUseSsl()"
+                (change)="updateProfileField('useSsl', $event)"
+              />
+              Use SSL
+            </label>
+            <label class="inline-flex items-center gap-1.5">
+              <input
+                type="checkbox"
+                data-testid="mail-profile-starttls"
+                [checked]="profileUseStartTls()"
+                (change)="updateProfileField('useStartTls', $event)"
+              />
+              Use STARTTLS
+            </label>
+          </div>
+          <button
+            type="submit"
+            class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+            [disabled]="savingProfile()"
+            data-testid="mail-profile-save"
+          >
+            <svg lucideSave [size]="13"></svg>
+            Save profile
+          </button>
+          <p class="text-[10px] leading-4 text-muted-foreground">
+            Passwords are encrypted in your vault and never displayed after saving. Leave the
+            password blank while editing to keep the stored password.
+          </p>
+        </form>
+        }
+      </section>
+
+      <section
+        class="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4"
+        data-testid="mail-history-panel"
+      >
+        <h2 class="inline-flex items-center gap-1.5 text-sm font-semibold">
+          <svg lucideHistory [size]="15" class="text-primary"></svg>
+          Sent History
+        </h2>
+        @if (!canRead()) {
+        <p
+          class="rounded-lg border border-dashed border-border px-3 py-4 text-xs text-muted-foreground"
+          data-testid="mail-history-locked"
+        >
+          Sign in and unlock your vault to view encrypted send history.
+        </p>
+        } @else {
+        <ul class="flex max-h-64 flex-col gap-1.5 overflow-y-auto" data-testid="mail-history-list">
+          @for (record of history(); track record.id) {
+          <li
+            class="flex flex-col gap-0.5 rounded-xl border border-border bg-background px-2.5 py-2 text-xs"
+            data-testid="mail-history-item"
+          >
+            <div class="flex items-center gap-2">
+              <p class="min-w-0 flex-1 truncate font-medium">
+                {{ record.subject || '(No subject)' }}
+              </p>
+              @if (record.isTest) {
+              <span
+                class="shrink-0 rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-amber-700 dark:text-amber-300"
+                data-testid="mail-history-test"
+              >
+                Test
+              </span>
+              }
+            </div>
+            <p class="truncate text-[11px] text-muted-foreground">
+              To: {{ record.to.join(', ') || '(none)' }}
+            </p>
+            <p class="text-[10px] text-muted-foreground">
+              {{ record.senderLabel || 'Unknown sender' }} · {{ formatTimestamp(record.sentAt) }}
+            </p>
+          </li>
+          } @empty {
+          <li
+            class="rounded-xl border border-dashed border-border px-3 py-4 text-center text-xs text-muted-foreground"
+          >
+            No sent emails recorded yet.
+          </li>
+          }
+        </ul>
+        }
+      </section>
+    </aside>
+  </div>
+
+  @if (templatesOpen()) {
+  <div class="fixed inset-0 z-40 bg-black/40" role="presentation" (click)="closeTemplates()"></div>
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4" role="presentation">
+    <div
+      class="flex max-h-[85vh] w-full max-w-3xl flex-col gap-4 overflow-auto rounded-2xl border border-border bg-surface p-5 shadow-2xl"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Email templates"
+      data-testid="mail-templates-modal"
+    >
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="inline-flex items-center gap-1.5 text-base font-semibold">
+            <svg lucideLayoutTemplate [size]="17" class="text-primary"></svg>
+            Email Templates
+          </h2>
+          <p class="text-xs text-muted-foreground">
+            Applying a template replaces the current HTML source.
+          </p>
+        </div>
+        <button
+          type="button"
+          class="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-surface hover:bg-surface-muted"
+          aria-label="Close templates"
+          data-testid="mail-templates-close"
+          (click)="closeTemplates()"
+        >
+          <svg lucideX [size]="15"></svg>
+        </button>
+      </div>
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        @for (template of templates; track template.id) {
+        <button
+          type="button"
+          class="flex flex-col gap-1.5 rounded-xl border border-border bg-background p-3 text-left hover:border-primary hover:bg-surface-muted"
+          data-testid="mail-template-card"
+          [attr.data-template-id]="template.id"
+          (click)="applyTemplate(template)"
+        >
+          <span class="text-sm font-semibold">{{ template.name }}</span>
+          <span class="text-[11px] leading-5 text-muted-foreground"
+            >{{ template.description }}</span
+          >
+          <span class="mt-auto inline-flex items-center gap-1 text-[11px] font-medium text-primary">
+            Use template
+          </span>
+        </button>
+        }
+      </div>
+    </div>
+  </div>
+  }
+</section>

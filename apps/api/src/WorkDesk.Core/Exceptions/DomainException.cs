@@ -16,3 +16,9 @@ public sealed class EntityNotFoundException(string message)
 
 public sealed class ConflictException(string message)
     : DomainException("conflict", message);
+
+public sealed class ForbiddenException(string message = "You are not allowed to perform this action.")
+    : DomainException("forbidden", message);
+
+public sealed class RateLimitException(string message = "Too many requests. Try again later.")
+    : DomainException("rate_limited", message);

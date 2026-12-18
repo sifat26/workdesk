@@ -19,17 +19,23 @@ public sealed class WorkDeskApiFactory : WebApplicationFactory<Program>
     private readonly bool _docsEnabled;
     private readonly bool _useInMemory;
     private readonly string _databaseName;
+    private readonly IReadOnlyDictionary<string, string?>? _settings;
+    private readonly Action<IServiceCollection>? _configureServices;
 
     public WorkDeskApiFactory(
         string environment = "Development",
         bool docsEnabled = true,
         bool useInMemory = false,
-        string? databaseName = null)
+        string? databaseName = null,
+        IReadOnlyDictionary<string, string?>? settings = null,
+        Action<IServiceCollection>? configureServices = null)
     {
         _environment = environment;
         _docsEnabled = docsEnabled;
         _useInMemory = useInMemory;
         _databaseName = databaseName ?? $"workdesk-integration-{Guid.NewGuid():N}";
+        _settings = settings;
+        _configureServices = configureServices;
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -45,6 +51,11 @@ public sealed class WorkDeskApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Jwt:AccessTokenMinutes", "15");
         builder.UseSetting("Jwt:RefreshTokenDays", "14");
         builder.UseSetting("Jwt:RequireHttpsCookie", "false");
+        if (_settings is not null)
+        {
+            foreach (var setting in _settings)
+                builder.UseSetting(setting.Key, setting.Value);
+        }
         if (_useInMemory)
         {
             builder.ConfigureServices(services =>
@@ -67,5 +78,7 @@ public sealed class WorkDeskApiFactory : WebApplicationFactory<Program>
                     ServiceLifetime.Scoped);
             });
         }
+        if (_configureServices is not null)
+            builder.ConfigureServices(_configureServices);
     }
 }

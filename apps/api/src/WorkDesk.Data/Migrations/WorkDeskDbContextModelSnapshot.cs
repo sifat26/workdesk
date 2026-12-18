@@ -120,6 +120,86 @@ namespace WorkDesk.Data.Migrations
                     b.ToTable("refresh_tokens", "identity");
                 });
 
+            modelBuilder.Entity("WorkDesk.Core.Entities.SharedDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Algorithm")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("algorithm")
+                        .HasDefaultValue("AES-256-GCM");
+
+                    b.Property<string>("Ciphertext")
+                        .IsRequired()
+                        .HasMaxLength(1048576)
+                        .HasColumnType("character varying(1048576)")
+                        .HasColumnName("ciphertext");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<DateTimeOffset?>("ExpiresAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("expires_at");
+
+                    b.Property<bool>("HasPasscode")
+                        .HasColumnType("boolean")
+                        .HasColumnName("has_passcode");
+
+                    b.Property<bool>("IsRevoked")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_revoked");
+
+                    b.Property<string>("Iv")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("iv");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("label")
+                        .HasDefaultValue("Encrypted document");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_user_id");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
+                        .HasColumnName("slug");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerUserId")
+                        .HasDatabaseName("shared_documents_owner_user_id_idx");
+
+                    b.HasIndex("Slug")
+                        .IsUnique()
+                        .HasDatabaseName("shared_documents_slug_idx");
+
+                    b.ToTable("shared_documents", "shares");
+                });
+
             modelBuilder.Entity("WorkDesk.Core.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -260,6 +340,16 @@ namespace WorkDesk.Data.Migrations
                         .HasConstraintName("refresh_tokens_user_id_fkey");
                 });
 
+            modelBuilder.Entity("WorkDesk.Core.Entities.SharedDocument", b =>
+                {
+                    b.HasOne("WorkDesk.Core.Entities.User", null)
+                        .WithMany("SharedDocuments")
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("shared_documents_owner_user_id_fkey");
+                });
+
             modelBuilder.Entity("WorkDesk.Core.Entities.VaultItem", b =>
                 {
                     b.HasOne("WorkDesk.Core.Entities.User", null)
@@ -280,6 +370,8 @@ namespace WorkDesk.Data.Migrations
                     b.Navigation("Devices");
 
                     b.Navigation("RefreshTokens");
+
+                    b.Navigation("SharedDocuments");
 
                     b.Navigation("VaultItems");
                 });

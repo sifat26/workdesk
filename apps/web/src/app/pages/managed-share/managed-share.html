@@ -1,0 +1,251 @@
+<section class="mx-auto flex max-w-4xl flex-col gap-5" data-testid="managed-share-page">
+  <header class="flex flex-col gap-3">
+    <span
+      class="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted-foreground"
+    >
+      <svg lucideCloud [size]="13" class="text-primary"></svg>
+      Managed Short Link · encrypted document share
+    </span>
+    <h1 class="text-3xl font-semibold tracking-tight">Shared Document</h1>
+    <p class="max-w-2xl text-sm leading-6 text-muted-foreground">
+      This document was fetched as ciphertext from WorkDesk and is decrypted locally in your browser
+      with the key in the URL fragment. The server stores encrypted content only and never receives
+      the decryption key.
+    </p>
+  </header>
+
+  <div
+    class="flex items-start gap-3 rounded-xl border border-border bg-surface-muted px-4 py-3 text-xs leading-5 text-muted-foreground"
+    data-testid="managed-share-privacy"
+  >
+    <svg lucideShieldCheck [size]="18" class="mt-0.5 shrink-0 text-success"></svg>
+    <p>
+      Encrypted managed share: the server stores ciphertext, IV, algorithm, expiry and a
+      passcode flag. The decryption key lives in the URL fragment (<code>#k=</code>) and is never
+      sent to the server. If the fragment is lost or stripped, no one, including WorkDesk, can
+      recover the content. Optional passcode protection adds PBKDF2-SHA256 (310,000 iterations) and HKDF-SHA256 and
+      cannot be recovered either.
+    </p>
+  </div>
+
+  @if (loading()) {
+  <div
+    class="flex items-center gap-3 rounded-2xl border border-border bg-surface p-6 text-sm text-muted-foreground"
+    role="status"
+    data-testid="managed-share-loading"
+  >
+    <svg lucideLoaderCircle [size]="18" class="animate-spin"></svg>
+    Loading encrypted share…
+  </div>
+  } @else if (localError() && snapshot() === null && !requiresPasscode()) {
+  <div
+    class="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-surface/60 px-6 py-12 text-center"
+    role="alert"
+    data-testid="managed-share-error"
+  >
+    <span class="flex size-12 items-center justify-center rounded-xl bg-danger/10 text-danger">
+      <svg lucideInfo [size]="24"></svg>
+    </span>
+    <h2 class="text-lg font-semibold">Unable to open this shared document</h2>
+    <p class="max-w-md text-sm leading-6 text-muted-foreground">{{ localError() }}</p>
+    <a
+      routerLink="/studio"
+      class="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium hover:bg-surface-muted"
+    >
+      <svg lucideArrowLeft [size]="15"></svg>
+      Go to File Studio
+    </a>
+  </div>
+  } @else if (requiresPasscode() && snapshot() === null) {
+  <form
+    class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5"
+    data-testid="managed-share-unlock-form"
+    (submit)="$event.preventDefault(); unlock()"
+  >
+    <div class="flex items-start gap-3">
+      <span
+        class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground"
+      >
+        <svg lucideLock [size]="20"></svg>
+      </span>
+      <div class="flex flex-col gap-1">
+        <h2 class="text-lg font-semibold">This shared document is passcode protected</h2>
+        <p class="text-sm leading-6 text-muted-foreground">
+          Enter the passcode to decrypt the document in memory. The passcode is used only in this
+          browser and is never sent to a server.
+        </p>
+      </div>
+    </div>
+    <label class="flex flex-col gap-1.5 text-sm">
+      <span class="font-medium">Passcode</span>
+      <input
+        type="password"
+        autocomplete="off"
+        data-testid="managed-share-passcode-input"
+        class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+        placeholder="Enter the shared passcode"
+        [value]="passcode()"
+        (input)="updatePasscode($event)"
+      />
+    </label>
+    @if (localError()) {
+    <p
+      role="alert"
+      class="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger"
+    >
+      {{ localError() }}
+    </p>
+    }
+    <div class="flex flex-wrap items-center gap-2">
+      <button
+        type="submit"
+        data-testid="managed-share-unlock-submit"
+        class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
+        [disabled]="decrypting()"
+      >
+        @if (decrypting()) {
+        <svg lucideLoaderCircle [size]="15" class="animate-spin"></svg>
+        Decrypting… } @else {
+        <svg lucideLockOpen [size]="15"></svg>
+        Unlock document }
+      </button>
+    </div>
+  </form>
+  } @else if (snapshot(); as current) { @if (localError()) {
+  <p
+    role="alert"
+    class="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger"
+  >
+    {{ localError() }}
+  </p>
+  } @if (notice()) {
+  <p
+    role="status"
+    class="rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-sm text-success"
+  >
+    {{ notice() }} @if (savedId(); as id) {
+    <a
+      routerLink="/studio"
+      [queryParams]="{ item: id }"
+      class="ml-1 font-medium underline underline-offset-4"
+    >
+      Open in File Studio
+    </a>
+    }
+  </p>
+  } @if (saveError()) {
+  <p
+    role="alert"
+    class="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger"
+  >
+    {{ saveError() }}
+  </p>
+  }
+
+  <div class="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 sm:p-5">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div class="flex min-w-0 items-start gap-3">
+        <span
+          class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground"
+        >
+          <svg lucideFileText [size]="20"></svg>
+        </span>
+        <div class="min-w-0">
+          <h2 class="truncate text-xl font-semibold" data-testid="managed-share-title">
+            {{ current.title }}
+          </h2>
+          <p class="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <span class="truncate font-mono">{{ current.filename }}</span>
+            <span
+              class="rounded border border-border bg-surface-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+            >
+              {{ languageLabel() }}
+            </span>
+            <span>{{ current.markdown.length }} characters</span>
+          </p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <a
+          routerLink="/studio"
+          data-testid="managed-share-studio-link"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium hover:bg-surface-muted"
+        >
+          <svg lucideExternalLink [size]="14"></svg>
+          File Studio
+        </a>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium hover:bg-surface-muted"
+          data-testid="managed-share-copy"
+          (click)="copyMarkdown()"
+        >
+          <svg lucideCopy [size]="14"></svg>
+          {{ copied() ? 'Copied' : 'Copy Markdown' }}
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium hover:bg-surface-muted"
+          data-testid="managed-share-download"
+          (click)="downloadMarkdown()"
+        >
+          <svg lucideDownload [size]="14"></svg>
+          Download .md
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+          data-testid="managed-share-save-copy"
+          [disabled]="!canSave() || saving()"
+          (click)="saveCopy()"
+        >
+          @if (saving()) {
+          <svg lucideLoaderCircle [size]="14" class="animate-spin"></svg>
+          Encrypting… } @else {
+          <svg lucideSave [size]="14"></svg>
+          Save Copy to My WorkDesk }
+        </button>
+      </div>
+    </div>
+
+    @if (!canSave()) {
+    <p
+      class="rounded-lg border border-border bg-surface-muted px-3 py-2 text-xs leading-5 text-muted-foreground"
+      data-testid="managed-share-save-hint"
+    >
+      @if (auth.status() !== 'authenticated') {
+      <a routerLink="/auth" class="font-medium text-primary underline underline-offset-4"
+        >Sign in</a
+      >
+      } @else {
+      <a routerLink="/vault" class="font-medium text-primary underline underline-offset-4"
+        >Unlock your vault</a
+      >
+      } to save an encrypted copy. Reading, copying and downloading this document work without an
+      account.
+    </p>
+    } @if (isMarkdown()) {
+    <article
+      class="markdown-preview min-h-[200px] rounded-xl border border-border bg-background p-5 text-sm leading-7"
+      data-testid="managed-share-preview"
+      (click)="onPreviewClick($event)"
+      [innerHTML]="previewHtml()"
+    ></article>
+    } @else {
+    <div class="overflow-hidden rounded-xl border border-border bg-background">
+      <div
+        class="flex items-center justify-between border-b border-border bg-surface-muted px-3 py-2"
+      >
+        <span class="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          {{ languageLabel() }} source
+        </span>
+        <span class="font-mono text-[11px] text-muted-foreground">{{ current.filename }}</span>
+      </div>
+      <pre
+        class="max-h-[65vh] overflow-auto p-4 font-mono text-xs leading-6 text-foreground"
+      ><code>{{ current.markdown }}</code></pre>
+    </div>
+    }
+  </div>
+  }
+</section>

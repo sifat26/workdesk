@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ApiError, WorkDeskApiClient } from '../src/index.js';
-import type { AuthResponse, SyncMutationInput } from '../src/index.js';
+import type {
+  AuthResponse,
+  CreateShareInput,
+  SendMailInput,
+  ShareMetadata,
+  SyncMutationInput,
+  UpdateShareInput,
+} from '../src/index.js';
 
 interface CapturedRequest {
   readonly url: string;
@@ -314,6 +321,180 @@ test('sync endpoints serialize query params and ciphertext mutation batches', as
   assert.equal(calls[1]?.url, '/api/v1/sync/push');
   assert.deepEqual(JSON.parse(String(calls[1]?.init.body)), { mutations });
   assert.equal(headersOf(calls[1]?.init)['Content-Type'], 'application/json');
+});
+
+test('mail endpoints call status and send with bearer auth and JSON body', async () => {
+  const status = {
+    serverSmtpConfigured: true,
+    userAllowedForServerSmtp: true,
+    allowCustomSmtp: false,
+    maxHtmlBytes: 262144,
+    maxRequestsPerMinute: 10,
+  };
+  const responses: FakeResponse[] = [
+    { body: { success: true, data: status, error: null } },
+    { body: { success: true, data: { sent: true }, error: null } },
+  ];
+  let index = 0;
+  const calls: CapturedRequest[] = [];
+  const fetchImpl: typeof fetch = async (input, init) => {
+    calls.push({ url: typeof input === 'string' ? input : input.toString(), init: init ?? {} });
+    const response = responses[index];
+    index += 1;
+    assert.ok(response);
+    return new Response(JSON.stringify(response.body), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  };
+  const client = new WorkDeskApiClient({ fetch: fetchImpl });
+  const mail: SendMailInput = {
+    to: ['to@example.com'],
+    cc: ['cc@example.com'],
+    bcc: ['bcc@example.com'],
+    subject: 'Hello',
+    html: '<p>Hello</p>',
+    text: 'Hello',
+    replyTo: 'reply@example.com',
+    customSmtp: {
+      host: 'smtp.example.com',
+      port: 587,
+      useSsl: false,
+      useStartTls: true,
+      username: 'smtp-user',
+      password: 'smtp-pass',
+      fromAddress: 'from@example.com',
+      fromName: 'WorkDesk',
+    },
+  };
+
+  const mailStatus = await client.getMailStatus('token-1');
+  const sent = await client.sendMail('token-1', mail);
+
+  assert.deepEqual(mailStatus, status);
+  assert.deepEqual(sent, { sent: true });
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0]?.url, '/api/v1/mail/status');
+  assert.equal(calls[0]?.init.method, 'GET');
+  assert.equal(calls[0]?.init.credentials, 'include');
+  assert.equal(headersOf(calls[0]?.init)['Authorization'], 'Bearer token-1');
+  assert.equal(calls[0]?.init.body, undefined);
+  assert.equal(calls[1]?.url, '/api/v1/mail/send');
+  assert.equal(calls[1]?.init.method, 'POST');
+  assert.equal(calls[1]?.init.credentials, 'include');
+  assert.equal(headersOf(calls[1]?.init)['Authorization'], 'Bearer token-1');
+  assert.equal(headersOf(calls[1]?.init)['Content-Type'], 'application/json');
+  assert.deepEqual(JSON.parse(String(calls[1]?.init.body)), mail);
+});
+
+test('share endpoints handle auth, URL-encoded slugs and unauthenticated public share', async () => {
+  const slug = 'share/slug with space';
+  const encodedSlug = encodeURIComponent(slug);
+  const metadata: ShareMetadata = {
+    slug,
+    hasPasscode: true,
+    expiresAt: null,
+    createdAt: '2026-12-18T00:00:00Z',
+    updatedAt: '2026-12-18T00:00:00Z',
+  };
+  const publicShare = {
+    slug,
+    ciphertext: 'cipher',
+    iv: 'iv',
+    algorithm: 'AES-256-GCM',
+    hasPasscode: true,
+    expiresAt: null,
+    updatedAt: '2026-12-18T00:00:00Z',
+  };
+  const responses: FakeResponse[] = [
+    { status: 201, body: { success: true, data: metadata, error: null } },
+    { body: { success: true, data: [metadata], error: null } },
+    { body: { success: true, data: metadata, error: null } },
+    { body: { success: true, data: true, error: null } },
+    { body: { success: true, data: publicShare, error: null } },
+  ];
+  let index = 0;
+  const calls: CapturedRequest[] = [];
+  const fetchImpl: typeof fetch = async (input, init) => {
+    calls.push({ url: typeof input === 'string' ? input : input.toString(), init: init ?? {} });
+    const response = responses[index];
+    index += 1;
+    assert.ok(response);
+    return new Response(JSON.stringify(response.body), {
+      status: response.status ?? 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  };
+  const client = new WorkDeskApiClient({ fetch: fetchImpl });
+  const create: CreateShareInput = {
+    ciphertext: 'cipher',
+    iv: 'iv',
+    hasPasscode: true,
+    expiresInHours: 24,
+    algorithm: 'aes-256-gcm',
+    label: 'Doc',
+  };
+  const update: UpdateShareInput = {
+    ciphertext: 'new-cipher',
+    iv: 'new-iv',
+    hasPasscode: false,
+    expiresAt: '2026-12-19T12:00:00Z',
+    label: 'Updated',
+  };
+
+  await client.createShare('token-1', create);
+  await client.listShares('token-1');
+  await client.updateShare('token-1', slug, update);
+  const deleted = await client.deleteShare('token-1', slug);
+  const fetched = await client.getPublicShare(slug);
+
+  assert.equal(deleted, true);
+  assert.deepEqual(fetched, publicShare);
+  assert.equal(calls.length, 5);
+  assert.equal(calls[0]?.url, '/api/v1/shares');
+  assert.equal(calls[0]?.init.method, 'POST');
+  assert.equal(headersOf(calls[0]?.init)['Authorization'], 'Bearer token-1');
+  assert.deepEqual(JSON.parse(String(calls[0]?.init.body)), create);
+  assert.equal(calls[1]?.url, '/api/v1/shares');
+  assert.equal(calls[1]?.init.method, 'GET');
+  assert.equal(headersOf(calls[1]?.init)['Authorization'], 'Bearer token-1');
+  assert.equal(calls[1]?.init.body, undefined);
+  assert.equal(calls[2]?.url, `/api/v1/shares/${encodedSlug}`);
+  assert.equal(calls[2]?.init.method, 'PUT');
+  assert.equal(headersOf(calls[2]?.init)['Authorization'], 'Bearer token-1');
+  assert.deepEqual(JSON.parse(String(calls[2]?.init.body)), update);
+  assert.equal(calls[3]?.url, `/api/v1/shares/${encodedSlug}`);
+  assert.equal(calls[3]?.init.method, 'DELETE');
+  assert.equal(headersOf(calls[3]?.init)['Authorization'], 'Bearer token-1');
+  assert.equal(calls[4]?.url, `/api/v1/shares/${encodedSlug}`);
+  assert.equal(calls[4]?.init.method, 'GET');
+  assert.ok(calls.every((call) => call.init.credentials === 'include'));
+  assert.equal(headersOf(calls[4]?.init)['Authorization'], undefined);
+  assert.equal(calls[4]?.init.body, undefined);
+  assert.equal(headersOf(calls[4]?.init)['Content-Type'], undefined);
+});
+
+test('share errors unwrap envelope code and message', async () => {
+  const { fetchImpl } = createFakeFetch({
+    status: 403,
+    body: {
+      success: false,
+      data: null,
+      error: { code: 'share_forbidden', message: 'Not allowed.' },
+    },
+  });
+  const client = new WorkDeskApiClient({ fetch: fetchImpl });
+
+  await assert.rejects(
+    () => client.deleteShare('token-1', 'slug'),
+    (error: unknown) => {
+      assert.ok(error instanceof ApiError);
+      assert.equal(error.status, 403);
+      assert.equal(error.code, 'share_forbidden');
+      assert.equal(error.message, 'Not allowed.');
+      return true;
+    },
+  );
 });
 
 test('baseUrl is normalized when calling the client', async () => {

@@ -23,4 +23,6 @@ public sealed class User
     public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
 
     public ICollection<VaultItem> VaultItems { get; set; } = new List<VaultItem>();
+
+    public ICollection<SharedDocument> SharedDocuments { get; set; } = new List<SharedDocument>();
 }

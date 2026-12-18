@@ -10,6 +10,7 @@ import {
   LucideLayoutGrid,
   LucideLink,
   LucideListTodo,
+  LucideMail,
   LucideSettings,
   LucideUserCheck,
   LucideVault,
@@ -31,6 +32,7 @@ import type { NavIconName } from '../core/navigation';
     LucideLayoutGrid,
     LucideLink,
     LucideListTodo,
+    LucideMail,
     LucideSettings,
     LucideUserCheck,
     LucideVault,
@@ -70,6 +72,9 @@ import type { NavIconName } from '../core/navigation';
       }
       @case ('assistant') {
         <svg lucideBot [size]="size()"></svg>
+      }
+      @case ('mail') {
+        <svg lucideMail [size]="size()"></svg>
       }
       @case ('settings') {
         <svg lucideSettings [size]="size()"></svg>

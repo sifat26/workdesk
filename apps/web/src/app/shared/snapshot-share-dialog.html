@@ -14,7 +14,7 @@
       <div class="flex flex-col gap-1">
         <span class="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
           <svg lucideShare2 [size]="13" class="text-primary"></svg>
-          Offline snapshot
+          Client-side document sharing
         </span>
         <h2 id="share-snapshot-title" class="text-xl font-semibold tracking-tight">
           Share .md Snapshot
@@ -31,140 +31,496 @@
     </div>
 
     <div
-      class="mt-4 flex items-start gap-2 rounded-xl border border-border bg-surface-muted px-3 py-2.5 text-xs leading-5 text-muted-foreground"
+      class="mt-4 flex items-center gap-1 rounded-xl border border-border bg-surface-muted p-1"
+      role="tablist"
+      aria-label="Share mode"
     >
-      <svg lucideInfo [size]="15" class="mt-0.5 shrink-0 text-primary"></svg>
-      <p>
-        The snapshot is compressed into this link's URL fragment and never touches the WorkDesk
-        server. Links are immutable: editing the note later does not update a shared copy. Anyone
-        with the link can read it; use password protection for sensitive content.
-      </p>
-    </div>
-
-    <div class="mt-4 flex flex-col gap-3">
-      <label class="flex items-start gap-2 text-sm">
-        <input
-          type="checkbox"
-          class="mt-0.5"
-          [checked]="usePassword()"
-          (change)="togglePassword($event)"
-        />
-        <span>
-          <span class="flex items-center gap-1.5 font-medium">
-            <svg lucideLock [size]="14"></svg>
-            Password protect this snapshot
-          </span>
-          <span class="block text-xs text-muted-foreground">
-            PBKDF2-SHA256 (310,000 iterations) + AES-GCM-256, minimum 12 characters. The password is
-            never sent anywhere and cannot be recovered.
-          </span>
-        </span>
-      </label>
-
-      @if (usePassword()) {
-      <label class="flex flex-col gap-1.5 text-sm">
-        <span class="font-medium">Passphrase</span>
-        <input
-          type="password"
-          autocomplete="new-password"
-          class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
-          placeholder="At least 12 characters"
-          [value]="passphrase()"
-          (input)="updatePassphrase($event)"
-        />
-      </label>
-      }
-
-      @if (localError()) {
-      <p
-        role="alert"
-        class="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-xs text-danger"
-      >
-        {{ localError() }}
-      </p>
-      }
-
       <button
         type="button"
-        class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
-        [disabled]="busy()"
-        (click)="generate()"
+        role="tab"
+        data-testid="share-tab-cloud"
+        class="flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-center text-[11px] font-medium transition-colors"
+        [attr.aria-selected]="activeTab() === 'cloud'"
+        [class.bg-primary]="activeTab() === 'cloud'"
+        [class.text-primary-foreground]="activeTab() === 'cloud'"
+        [class.text-muted-foreground]="activeTab() !== 'cloud'"
+        (click)="selectTab('cloud')"
       >
-        @if (busy()) {
-        <svg lucideLoaderCircle [size]="15" class="animate-spin"></svg>
-        Building encrypted snapshot…
-        } @else {
-        <svg lucideShare2 [size]="15"></svg>
-        Generate snapshot link
-        }
+        <svg lucideCloud [size]="13"></svg>
+        Short Cloud Link (Managed, Encrypted)
       </button>
+      <button
+        type="button"
+        role="tab"
+        data-testid="share-tab-offline"
+        class="flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-center text-[11px] font-medium transition-colors"
+        [attr.aria-selected]="activeTab() === 'offline'"
+        [class.bg-primary]="activeTab() === 'offline'"
+        [class.text-primary-foreground]="activeTab() === 'offline'"
+        [class.text-muted-foreground]="activeTab() !== 'offline'"
+        (click)="selectTab('offline')"
+      >
+        <svg lucideCloudOff [size]="13"></svg>
+        Offline Snapshot Link
+      </button>
+    </div>
 
-      @if (shareUrl(); as url) {
-      <div class="flex flex-col gap-3 rounded-xl border border-border bg-surface-muted/60 p-3">
-        <label class="flex flex-col gap-1.5 text-xs">
-          <span class="font-medium text-foreground">Snapshot link</span>
-          <textarea
-            readonly
-            rows="3"
-            class="w-full resize-none break-all rounded-lg border border-border bg-background p-2 font-mono text-[11px] text-foreground"
-            [value]="url"
-            (focus)="$any($event.target).select()"
-          ></textarea>
+    @if (activeTab() === 'cloud') {
+    <div class="mt-4 flex flex-col gap-4" data-testid="share-cloud-panel">
+      <div
+        class="flex items-start gap-2 rounded-xl border border-border bg-surface-muted px-3 py-2.5 text-xs leading-5 text-muted-foreground"
+      >
+        <svg lucideShieldCheck [size]="15" class="mt-0.5 shrink-0 text-success"></svg>
+        <p>
+          Your browser generates a random 256-bit key and encrypts the title, filename, Markdown and
+          language locally. Only the ciphertext, IV, passcode flag, algorithm and expiry are sent to
+          WorkDesk. The decryption key stays in the URL fragment (<code>#k=</code>) and never
+          reaches the server, so the server cannot read your content.
+        </p>
+      </div>
+
+      @if (auth.status() !== 'authenticated') {
+      <div
+        class="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-xs leading-5 text-amber-700 dark:text-amber-300"
+        role="status"
+        data-testid="managed-share-signin-required"
+      >
+        <svg lucideInfo [size]="15" class="mt-0.5 shrink-0"></svg>
+        <p>
+          @if (auth.status() === 'loading') { Checking your session… } @else { Sign in is required
+          to create managed cloud links. The editor and Offline Snapshot Link tab still work without
+          an account.
+          <a routerLink="/auth" class="font-medium underline underline-offset-4">Sign in</a> }
+        </p>
+      </div>
+      } @if (auth.status() === 'authenticated') {
+      <div class="flex flex-col gap-3">
+        <label class="flex flex-col gap-1.5 text-sm">
+          <span class="font-medium">Link expiry</span>
+          <select
+            data-testid="managed-expiry-select"
+            class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+            [value]="cloudExpiry()"
+            (change)="updateCloudExpiry($event)"
+          >
+            <option value="never">Never</option>
+            <option value="24h">24 hours</option>
+            <option value="7d">7 days</option>
+            <option value="30d">30 days</option>
+          </select>
         </label>
-        <div class="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:opacity-90"
-            (click)="copyLink()"
-          >
-            <svg lucideCopy [size]="13"></svg>
-            {{ copied() ? 'Copied!' : 'Copy Link' }}
-          </button>
-          @if (qrDataUrl(); as qr) {
-          <a
-            class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium hover:bg-surface-muted"
-            [href]="qr"
-            [download]="qrDownloadName()"
-          >
-            <svg lucideDownload [size]="13"></svg>
-            Download QR PNG
-          </a>
-          }
-          <span class="ml-auto text-[11px] text-muted-foreground">{{ urlLength() }} chars</span>
-        </div>
-        @if (urlTooLong()) {
-        <p
-          class="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] leading-5 text-amber-700 dark:text-amber-300"
-          role="status"
-        >
-          This link is over 1,800 characters. Long links may exceed QR-code capacity or fail in some
-          messaging apps; use Copy Link or download the QR PNG if it is available.
-        </p>
-        } @if (qrUnavailable()) {
-        <p
-          class="rounded-lg border border-border bg-surface px-3 py-2 text-[11px] leading-5 text-muted-foreground"
-          role="status"
-        >
-          The link is too large for a compact QR code, but Copy Link still works. Try reducing the
-          snapshot size or password protecting a smaller file.
-        </p>
-        } @if (qrDataUrl(); as qr) {
-        <div class="flex flex-col items-center gap-2 border-t border-border pt-3">
-          <img
-            [src]="qr"
-            alt="QR code for the offline snapshot link"
-            width="220"
-            height="220"
-            class="rounded-lg border border-border bg-white p-2"
+
+        <label class="flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            data-testid="managed-passcode-toggle"
+            class="mt-0.5"
+            [checked]="cloudUsePasscode()"
+            (change)="toggleCloudPasscode($event)"
           />
-          <span class="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-            <svg lucideQrCode [size]="12"></svg>
-            Scan to open the offline snapshot reader
+          <span>
+            <span class="flex items-center gap-1.5 font-medium">
+              <svg lucideLock [size]="14"></svg>
+              Add an optional passcode
+            </span>
+            <span class="block text-xs leading-5 text-muted-foreground">
+              Uses PBKDF2-SHA256 (310,000 iterations), HKDF-SHA256 and AES-GCM-256,
+              minimum 12 characters. The passcode is used only in this browser and
+              cannot be recovered.
+            </span>
           </span>
+        </label>
+
+        @if (cloudUsePasscode() || activeLink()?.hasPasscode) {
+        <label class="flex flex-col gap-1.5 text-sm">
+          <span class="font-medium">Passcode</span>
+          <input
+            type="password"
+            autocomplete="new-password"
+            data-testid="managed-passcode-input"
+            class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+            placeholder="At least 12 characters"
+            [value]="cloudPassphrase()"
+            [disabled]="cloudBusy()"
+            (input)="updateCloudPassphrase($event)"
+          />
+        </label>
+        } @if (cloudError()) {
+        <p
+          role="alert"
+          data-testid="managed-share-error"
+          class="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-xs text-danger"
+        >
+          {{ cloudError() }}
+        </p>
+        } @if (cloudNotice()) {
+        <p
+          role="status"
+          data-testid="managed-share-notice"
+          class="rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-xs text-success"
+        >
+          {{ cloudNotice() }}
+        </p>
+        }
+
+        <button
+          type="button"
+          data-testid="managed-generate"
+          class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+          [disabled]="cloudBusy()"
+          (click)="generateCloud()"
+        >
+          @if (cloudAction() === 'create') {
+          <svg lucideLoaderCircle [size]="15" class="animate-spin"></svg>
+          Encrypting and uploading… } @else {
+          <svg lucideShare2 [size]="15"></svg>
+          Generate short link }
+        </button>
+
+        @if (activeLink(); as active) {
+        <div
+          class="flex flex-col gap-3 rounded-xl border border-border bg-surface-muted/60 p-3"
+          data-testid="managed-active-share"
+        >
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-medium text-foreground">Active short link</span>
+            <span
+              class="rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground"
+            >
+              /s/{{ active.slug }}
+            </span>
+            <span
+              class="ml-auto inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
+            >
+              @if (active.hasPasscode) {
+              <svg lucideLock [size]="10"></svg>
+              Passcode protected } @else { No passcode }
+            </span>
+          </div>
+          <label class="flex flex-col gap-1.5 text-xs">
+            <span class="font-medium text-foreground">Managed short link</span>
+            <textarea
+              readonly
+              rows="2"
+              data-testid="managed-share-url"
+              class="w-full resize-none break-all rounded-lg border border-border bg-background p-2 font-mono text-[11px] text-foreground"
+              [value]="active.url"
+              (focus)="$any($event.target).select()"
+            ></textarea>
+          </label>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="managed-copy"
+              class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:opacity-90"
+              (click)="copyCloudLink()"
+            >
+              <svg lucideCopy [size]="13"></svg>
+              {{ cloudCopied() ? 'Copied!' : 'Copy Link' }}
+            </button>
+            <a
+              data-testid="managed-open-link"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium hover:bg-surface-muted"
+              [href]="active.url"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <svg lucideExternalLink [size]="13"></svg>
+              Open
+            </a>
+            @if (cloudQrDataUrl(); as qr) {
+            <a
+              data-testid="managed-download-qr"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium hover:bg-surface-muted"
+              [href]="qr"
+              [download]="cloudQrDownloadName()"
+            >
+              <svg lucideDownload [size]="13"></svg>
+              Download QR PNG
+            </a>
+            }
+          </div>
+          <p class="text-[11px] leading-5 text-muted-foreground" data-testid="managed-expiry">
+            {{ formatExpiry(active.expiresAt) }}
+          </p>
+          @if (cloudQrUnavailable()) {
+          <p
+            class="rounded-lg border border-border bg-surface px-3 py-2 text-[11px] leading-5 text-muted-foreground"
+            role="status"
+          >
+            A QR code could not be generated for this link, but Copy Link still works.
+          </p>
+          } @if (cloudQrDataUrl(); as qr) {
+          <div class="flex flex-col items-center gap-2 border-t border-border pt-3">
+            <img
+              [src]="qr"
+              alt="QR code for the managed short link"
+              width="200"
+              height="200"
+              class="rounded-lg border border-border bg-white p-2"
+            />
+            <span class="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+              <svg lucideQrCode [size]="12"></svg>
+              Scan to open the managed share reader
+            </span>
+          </div>
+          }
+          <div class="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+            <button
+              type="button"
+              data-testid="managed-sync"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium hover:bg-surface-muted disabled:opacity-60"
+              [disabled]="cloudBusy()"
+              (click)="syncLatest()"
+            >
+              @if (cloudAction() === 'sync') {
+              <svg lucideLoaderCircle [size]="13" class="animate-spin"></svg>
+              Syncing latest edits… } @else {
+              <svg lucideRotateCcw [size]="13"></svg>
+              Sync Latest Edits }
+            </button>
+            <button
+              type="button"
+              data-testid="managed-revoke-active"
+              class="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-xs font-medium text-danger hover:bg-danger/20 disabled:opacity-60"
+              [disabled]="cloudBusy()"
+              (click)="revokeActive()"
+            >
+              @if (cloudAction() === 'revoke' && revokingSlug() === active.slug) {
+              <svg lucideLoaderCircle [size]="13" class="animate-spin"></svg>
+              Revoking… } @else {
+              <svg lucideTrash [size]="13"></svg>
+              Revoke Link }
+            </button>
+          </div>
+          <p class="text-[11px] leading-5 text-muted-foreground">
+            Syncing re-encrypts the current editor content with the same link key, so the link you
+            already shared keeps working. Protection and expiry stay the same. For a protected
+            link, enter its existing passcode again. Passcodes are cleared after successful use.
+          </p>
         </div>
         }
+
+        <section
+          class="flex flex-col gap-2 rounded-xl border border-border bg-surface-muted/60 p-3"
+          data-testid="managed-shares-list"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-semibold text-foreground">My Active Shares</h3>
+            <button
+              type="button"
+              aria-label="Refresh active shares"
+              data-testid="managed-refresh-shares"
+              class="inline-flex size-7 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground hover:bg-surface-muted disabled:opacity-60"
+              [disabled]="sharesLoading()"
+              (click)="loadShares()"
+            >
+              <svg lucideRefreshCw [size]="13" [class.animate-spin]="sharesLoading()"></svg>
+            </button>
+          </div>
+          <p class="text-[11px] leading-5 text-muted-foreground">
+            Decryption keys for old shares are never stored on the server, so only the link created
+            in this session can be synced here.
+          </p>
+          @if (sharesError()) {
+          <p
+            role="alert"
+            data-testid="managed-shares-error"
+            class="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-xs text-danger"
+          >
+            {{ sharesError() }}
+          </p>
+          } @if (sharesLoading() && shares().length === 0) {
+          <p
+            class="flex items-center gap-2 text-xs text-muted-foreground"
+            role="status"
+            data-testid="managed-shares-loading"
+          >
+            <svg lucideLoaderCircle [size]="13" class="animate-spin"></svg>
+            Loading your active shares…
+          </p>
+          } @else if (shares().length === 0) {
+          <p class="text-xs text-muted-foreground" data-testid="managed-shares-empty">
+            No active managed shares.
+          </p>
+          } @else {
+          <div class="flex flex-col gap-2">
+            @for (share of shares(); track share.slug) {
+            <div
+              class="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2"
+              data-testid="managed-share-row"
+            >
+              <div class="min-w-0 flex-1">
+                <p class="truncate font-mono text-[11px] text-foreground">{{ share.slug }}</p>
+                <p class="text-[10px] text-muted-foreground">
+                  {{ formatExpiry(share.expiresAt) }} · Updated {{ formatTimestamp(share.updatedAt)
+                  }}
+                </p>
+              </div>
+              <span
+                class="inline-flex items-center gap-1 rounded-full border border-border bg-surface-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
+              >
+                @if (share.hasPasscode) {
+                <svg lucideLock [size]="10"></svg>
+                Passcode } @else { No passcode }
+              </span>
+              <button
+                type="button"
+                class="inline-flex items-center gap-1 rounded-lg border border-danger/40 bg-danger/10 px-2.5 py-1.5 text-[11px] font-medium text-danger hover:bg-danger/20 disabled:opacity-60"
+                [attr.data-testid]="'managed-revoke-' + share.slug"
+                [attr.aria-label]="'Revoke share ' + share.slug"
+                [disabled]="cloudBusy()"
+                (click)="revokeShare(share.slug)"
+              >
+                @if (cloudAction() === 'revoke' && revokingSlug() === share.slug) {
+                <svg lucideLoaderCircle [size]="12" class="animate-spin"></svg>
+                Revoking… } @else {
+                <svg lucideTrash [size]="12"></svg>
+                Revoke }
+              </button>
+            </div>
+            }
+          </div>
+          }
+        </section>
       </div>
       }
     </div>
+    } @else {
+    <div class="mt-4 flex flex-col gap-4" data-testid="share-offline-panel">
+      <div
+        class="flex items-start gap-2 rounded-xl border border-border bg-surface-muted px-3 py-2.5 text-xs leading-5 text-muted-foreground"
+      >
+        <svg lucideInfo [size]="15" class="mt-0.5 shrink-0 text-primary"></svg>
+        <p>
+          The snapshot is compressed into this link's URL fragment and never touches the WorkDesk
+          server. Links are immutable: editing the note later does not update a shared copy. Anyone
+          with the link can read it; use password protection for sensitive content.
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <label class="flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            class="mt-0.5"
+            [checked]="usePassword()"
+            (change)="togglePassword($event)"
+          />
+          <span>
+            <span class="flex items-center gap-1.5 font-medium">
+              <svg lucideLock [size]="14"></svg>
+              Password protect this snapshot
+            </span>
+            <span class="block text-xs text-muted-foreground">
+              PBKDF2-SHA256 (310,000 iterations) + AES-GCM-256, minimum 12 characters. The password
+              is never sent anywhere and cannot be recovered.
+            </span>
+          </span>
+        </label>
+
+        @if (usePassword()) {
+        <label class="flex flex-col gap-1.5 text-sm">
+          <span class="font-medium">Passphrase</span>
+          <input
+            type="password"
+            autocomplete="new-password"
+            class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+            placeholder="At least 12 characters"
+            [value]="passphrase()"
+            (input)="updatePassphrase($event)"
+          />
+        </label>
+        } @if (localError()) {
+        <p
+          role="alert"
+          class="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-xs text-danger"
+        >
+          {{ localError() }}
+        </p>
+        }
+
+        <button
+          type="button"
+          class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+          [disabled]="busy()"
+          (click)="generate()"
+        >
+          @if (busy()) {
+          <svg lucideLoaderCircle [size]="15" class="animate-spin"></svg>
+          Building encrypted snapshot… } @else {
+          <svg lucideShare2 [size]="15"></svg>
+          Generate snapshot link }
+        </button>
+
+        @if (shareUrl(); as url) {
+        <div class="flex flex-col gap-3 rounded-xl border border-border bg-surface-muted/60 p-3">
+          <label class="flex flex-col gap-1.5 text-xs">
+            <span class="font-medium text-foreground">Snapshot link</span>
+            <textarea
+              readonly
+              rows="3"
+              class="w-full resize-none break-all rounded-lg border border-border bg-background p-2 font-mono text-[11px] text-foreground"
+              [value]="url"
+              (focus)="$any($event.target).select()"
+            ></textarea>
+          </label>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-medium text-primary-foreground hover:opacity-90"
+              (click)="copyLink()"
+            >
+              <svg lucideCopy [size]="13"></svg>
+              {{ copied() ? 'Copied!' : 'Copy Link' }}
+            </button>
+            @if (qrDataUrl(); as qr) {
+            <a
+              class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium hover:bg-surface-muted"
+              [href]="qr"
+              [download]="qrDownloadName()"
+            >
+              <svg lucideDownload [size]="13"></svg>
+              Download QR PNG
+            </a>
+            }
+            <span class="ml-auto text-[11px] text-muted-foreground">{{ urlLength() }} chars</span>
+          </div>
+          @if (urlTooLong()) {
+          <p
+            class="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] leading-5 text-amber-700 dark:text-amber-300"
+            role="status"
+          >
+            This link is over 1,800 characters. Long links may exceed QR-code capacity or fail in
+            some messaging apps; use Copy Link or download the QR PNG if it is available.
+          </p>
+          } @if (qrUnavailable()) {
+          <p
+            class="rounded-lg border border-border bg-surface px-3 py-2 text-[11px] leading-5 text-muted-foreground"
+            role="status"
+          >
+            The link is too large for a compact QR code, but Copy Link still works. Try reducing the
+            snapshot size or password protecting a smaller file.
+          </p>
+          } @if (qrDataUrl(); as qr) {
+          <div class="flex flex-col items-center gap-2 border-t border-border pt-3">
+            <img
+              [src]="qr"
+              alt="QR code for the offline snapshot link"
+              width="220"
+              height="220"
+              class="rounded-lg border border-border bg-white p-2"
+            />
+            <span class="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+              <svg lucideQrCode [size]="12"></svg>
+              Scan to open the offline snapshot reader
+            </span>
+          </div>
+          }
+        </div>
+        }
+      </div>
+    </div>
+    }
   </section>
 </div>
