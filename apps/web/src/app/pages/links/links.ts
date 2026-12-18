@@ -1,10 +1,14 @@
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
+  LucideClock,
   LucideCloudOff,
   LucideDownload,
   LucideExternalLink,
+  LucideFolder,
   LucideInfo,
+  LucideLayers,
   LucideLink,
   LucideLoaderCircle,
   LucideLock,
@@ -41,6 +45,9 @@ import {
 import { VaultSessionService } from '../../core/vault-session.service';
 
 type LinkItem = VaultItem<'link'>;
+type LinkViewFilter = 'all' | 'favorites' | 'read-later';
+
+const MAX_COLLECTION_LENGTH = 120;
 
 function fieldValue(event: Event): string {
   const target = event.target;
@@ -54,10 +61,13 @@ function fieldValue(event: Event): string {
   selector: 'app-links-page',
   imports: [
     RouterLink,
+    LucideClock,
     LucideCloudOff,
     LucideDownload,
     LucideExternalLink,
+    LucideFolder,
     LucideInfo,
+    LucideLayers,
     LucideLink,
     LucideLoaderCircle,
     LucideLock,
@@ -81,17 +91,22 @@ export class LinksPage {
   protected readonly vaultSession = inject(VaultSessionService);
   protected readonly items = inject(VaultItemsService);
   protected readonly syncEngine = inject(SyncEngineService);
+  private readonly route = inject(ActivatedRoute);
   private readonly importFileInput = viewChild<ElementRef<HTMLInputElement>>('linkImportFile');
 
   protected readonly query = signal('');
   protected readonly selectedTag = signal<string | null>(null);
-  protected readonly favoritesOnly = signal(false);
+  protected readonly viewFilter = signal<LinkViewFilter>('all');
+  protected readonly selectedCollection = signal<string | null>(null);
+  protected readonly highlightedId = signal<string | null>(null);
   protected readonly editingId = signal<string | null>(null);
   protected readonly draftTitle = signal('');
   protected readonly draftUrl = signal('');
   protected readonly draftDescription = signal('');
   protected readonly draftTags = signal('');
+  protected readonly draftCollection = signal('');
   protected readonly draftFavorite = signal(false);
+  protected readonly draftReadLater = signal(false);
   protected readonly confirmDeleteId = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly transferBusy = signal(false);
@@ -101,6 +116,7 @@ export class LinksPage {
 
   protected readonly syncing = this.syncEngine.syncing;
   protected readonly pendingCount = this.items.pendingCount;
+  protected readonly maxCollectionLength = MAX_COLLECTION_LENGTH;
 
   protected readonly allTags = computed(() => {
     const tags = new Set<string>();
@@ -108,19 +124,33 @@ export class LinksPage {
     return [...tags].sort((left, right) => left.localeCompare(right));
   });
 
+  protected readonly allCollections = computed(() => {
+    const collections = new Set<string>();
+    for (const link of this.items.links()) {
+      const collection = (link.payload.collection ?? '').trim();
+      if (collection.length > 0) collections.add(collection);
+    }
+    return [...collections].sort((left, right) => left.localeCompare(right));
+  });
+
   protected readonly filteredLinks = computed(() => {
     const query = this.query().trim().toLowerCase();
     const tag = this.selectedTag();
-    const favoritesOnly = this.favoritesOnly();
+    const viewFilter = this.viewFilter();
+    const collection = this.selectedCollection();
     return [...this.items.links()]
       .filter((link) => {
-        if (favoritesOnly && !link.payload.favorite) return false;
+        if (viewFilter === 'favorites' && !link.payload.favorite) return false;
+        if (viewFilter === 'read-later' && link.payload.readLater !== true) return false;
         if (tag !== null && !link.payload.tags.includes(tag)) return false;
+        const linkCollection = (link.payload.collection ?? '').trim();
+        if (collection !== null && linkCollection !== collection) return false;
         if (query.length === 0) return true;
         return (
           link.payload.title.toLowerCase().includes(query) ||
           link.payload.url.toLowerCase().includes(query) ||
           link.payload.description.toLowerCase().includes(query) ||
+          linkCollection.toLowerCase().includes(query) ||
           link.payload.tags.some((candidate) => candidate.includes(query))
         );
       })
@@ -136,8 +166,25 @@ export class LinksPage {
     return this.items.links().find((link) => link.id === id) ?? null;
   });
 
+  private pendingItemId: string | null = null;
+  private appliedItemId: string | null = null;
+
   constructor() {
-    void this.auth.initialize().then(() => this.reload());
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const itemId = params.get('item')?.trim() ?? '';
+      if (itemId.length === 0) {
+        this.pendingItemId = null;
+        this.appliedItemId = null;
+        return;
+      }
+      if (itemId === this.appliedItemId) return;
+      this.pendingItemId = itemId;
+      this.applyPendingItem();
+    });
+    void this.auth
+      .initialize()
+      .then(() => this.reload())
+      .then(() => this.applyPendingItem());
   }
 
   protected reload(): Promise<void> {
@@ -148,6 +195,20 @@ export class LinksPage {
     return this.items.refresh();
   }
 
+  private applyPendingItem(): void {
+    const itemId = this.pendingItemId;
+    if (itemId === null || itemId === this.appliedItemId) return;
+    const link = this.items.links().find((candidate) => candidate.id === itemId);
+    if (link === undefined) return;
+    this.query.set('');
+    this.selectedTag.set(null);
+    this.selectedCollection.set(null);
+    this.viewFilter.set('all');
+    this.editLink(link);
+    this.appliedItemId = itemId;
+    this.pendingItemId = null;
+  }
+
   protected onQueryInput(event: Event): void {
     this.query.set(fieldValue(event));
   }
@@ -156,8 +217,12 @@ export class LinksPage {
     this.selectedTag.update((current) => (current === tag ? null : tag));
   }
 
-  protected toggleFavoritesOnly(): void {
-    this.favoritesOnly.update((value) => !value);
+  protected setViewFilter(filter: LinkViewFilter): void {
+    this.viewFilter.update((current) => (current === filter && filter !== 'all' ? 'all' : filter));
+  }
+
+  protected selectCollection(collection: string | null): void {
+    this.selectedCollection.set(collection);
   }
 
   protected onTitleInput(event: Event): void {
@@ -182,13 +247,25 @@ export class LinksPage {
     this.draftFavorite.set(target instanceof HTMLInputElement ? target.checked : false);
   }
 
+  protected onCollectionInput(event: Event): void {
+    this.draftCollection.set(fieldValue(event));
+  }
+
+  protected onReadLaterChange(event: Event): void {
+    const target = event.target;
+    this.draftReadLater.set(target instanceof HTMLInputElement ? target.checked : false);
+  }
+
   protected startNew(): void {
     this.editingId.set(null);
+    this.highlightedId.set(null);
     this.draftTitle.set('');
     this.draftUrl.set('');
     this.draftDescription.set('');
     this.draftTags.set('');
     this.draftFavorite.set(false);
+    this.draftCollection.set('');
+    this.draftReadLater.set(false);
     this.urlError.set(null);
     this.localError.set(null);
     this.notice.set(null);
@@ -196,11 +273,14 @@ export class LinksPage {
 
   protected editLink(link: LinkItem): void {
     this.editingId.set(link.id);
+    this.highlightedId.set(link.id);
     this.draftTitle.set(link.payload.title);
     this.draftUrl.set(link.payload.url);
     this.draftDescription.set(link.payload.description);
     this.draftTags.set(link.payload.tags.join(', '));
     this.draftFavorite.set(link.payload.favorite);
+    this.draftCollection.set(link.payload.collection ?? '');
+    this.draftReadLater.set(link.payload.readLater === true);
     this.urlError.set(null);
     this.localError.set(null);
     this.notice.set(null);
@@ -234,6 +314,8 @@ export class LinksPage {
         description: this.draftDescription().trim(),
         tags: parseTagsInput(this.draftTags()),
         favorite: this.draftFavorite(),
+        collection: this.draftCollection().trim().slice(0, MAX_COLLECTION_LENGTH).trim(),
+        readLater: this.draftReadLater(),
       };
       const editingId = this.editingId();
       if (editingId === null) {
@@ -259,10 +341,34 @@ export class LinksPage {
     this.busy.set(true);
     this.localError.set(null);
     try {
+      const favorite = !link.payload.favorite;
       await this.items.updateLink(link.id, {
         ...link.payload,
-        favorite: !link.payload.favorite,
+        collection: link.payload.collection ?? '',
+        readLater: link.payload.readLater === true,
+        favorite,
       });
+      if (this.editingId() === link.id) this.draftFavorite.set(favorite);
+    } catch {
+      this.localError.set('Unable to update the bookmark.');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async toggleReadLater(link: LinkItem): Promise<void> {
+    if (this.busy() || !this.items.canRead()) return;
+    this.busy.set(true);
+    this.localError.set(null);
+    try {
+      const readLater = link.payload.readLater !== true;
+      await this.items.updateLink(link.id, {
+        ...link.payload,
+        collection: link.payload.collection ?? '',
+        readLater,
+        favorite: link.payload.favorite,
+      });
+      if (this.editingId() === link.id) this.draftReadLater.set(readLater);
     } catch {
       this.localError.set('Unable to update the bookmark.');
     } finally {
@@ -338,6 +444,8 @@ export class LinksPage {
           description: link.description,
           tags: link.tags,
           favorite: link.favorite,
+          collection: link.collection,
+          readLater: link.readLater,
         });
         created += 1;
       }
@@ -361,5 +469,6 @@ export class LinksPage {
     if (!this.items.canRead() || this.syncing()) return;
     await this.syncEngine.syncNow();
     await this.items.refresh();
+    this.applyPendingItem();
   }
 }

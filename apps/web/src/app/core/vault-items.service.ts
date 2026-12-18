@@ -8,6 +8,60 @@ export type TaskStatus = 'todo' | 'doing' | 'done';
 export type TaskPriority = 'low' | 'medium' | 'high';
 export type TaskRecurrence = 'none' | 'daily' | 'weekly' | 'monthly';
 
+export const ALLOWED_IMAGE_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
+export type AllowedImageMimeType = (typeof ALLOWED_IMAGE_MIME_TYPES)[number];
+export const MAX_NOTE_ATTACHMENTS = 4;
+export const MAX_NOTE_ATTACHMENT_BYTES = 256 * 1024;
+
+export interface NoteAttachment {
+  readonly id: string;
+  readonly name: string;
+  readonly mimeType: AllowedImageMimeType;
+  readonly dataUrl: string;
+}
+
+const DATA_URL_PATTERN = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/u;
+const BASE64_PATTERN = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/u;
+const MAX_DATA_URL_LENGTH = MAX_NOTE_ATTACHMENT_BYTES;
+const MAX_ATTACHMENT_NAME_LENGTH = 120;
+const MAX_ATTACHMENT_ID_LENGTH = 100;
+
+function hasControlCharacters(value: string): boolean {
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code < 32 || code === 127) return true;
+  }
+  return false;
+}
+
+export function validateNoteAttachment(input: NoteAttachment): NoteAttachment | null {
+  const id = input.id.trim();
+  const name = input.name.trim();
+  if (
+    id.length === 0 ||
+    id.length > MAX_ATTACHMENT_ID_LENGTH ||
+    hasControlCharacters(id) ||
+    name.length === 0 ||
+    name.length > MAX_ATTACHMENT_NAME_LENGTH ||
+    hasControlCharacters(name) ||
+    !ALLOWED_IMAGE_MIME_TYPES.includes(input.mimeType)
+  ) {
+    return null;
+  }
+  if (input.dataUrl.length > MAX_DATA_URL_LENGTH) return null;
+  const match = DATA_URL_PATTERN.exec(input.dataUrl);
+  if (match === null) return null;
+  const mimeType = match[1] as AllowedImageMimeType;
+  const payload = match[2] ?? '';
+  if (mimeType !== input.mimeType || payload.length === 0 || !BASE64_PATTERN.test(payload)) {
+    return null;
+  }
+  const padding = payload.endsWith('==') ? 2 : payload.endsWith('=') ? 1 : 0;
+  const decodedBytes = (payload.length / 4) * 3 - padding;
+  if (decodedBytes <= 0 || decodedBytes > MAX_NOTE_ATTACHMENT_BYTES) return null;
+  return { id, name, mimeType, dataUrl: input.dataUrl };
+}
+
 export interface TaskSubtask {
   readonly id: string;
   readonly title: string;
@@ -19,6 +73,7 @@ export interface NotePayload {
   readonly markdown: string;
   readonly tags: string[];
   readonly pinned: boolean;
+  readonly attachments?: readonly NoteAttachment[];
   readonly updatedAt: string;
 }
 
@@ -28,6 +83,8 @@ export interface LinkPayload {
   readonly description: string;
   readonly tags: string[];
   readonly favorite: boolean;
+  readonly collection?: string;
+  readonly readLater?: boolean;
   readonly updatedAt: string;
 }
 
@@ -67,8 +124,15 @@ export interface UnreadableItem {
   readonly envelopeJson: string;
 }
 
-export type NoteInput = Omit<NotePayload, 'updatedAt'> & { readonly updatedAt?: string };
-export type LinkInput = Omit<LinkPayload, 'updatedAt'> & { readonly updatedAt?: string };
+export type NoteInput = Omit<NotePayload, 'updatedAt'> & {
+  readonly attachments?: readonly NoteAttachment[];
+  readonly updatedAt?: string;
+};
+export type LinkInput = Omit<LinkPayload, 'updatedAt'> & {
+  readonly collection?: string;
+  readonly readLater?: boolean;
+  readonly updatedAt?: string;
+};
 export type TaskInput = Omit<TaskPayload, 'updatedAt' | 'subtasks' | 'recurrence' | 'project'> & {
   readonly subtasks?: readonly TaskSubtask[];
   readonly recurrence?: TaskRecurrence;
@@ -136,6 +200,26 @@ function normalizeDate(value: unknown): string | null {
   return Number.isNaN(Date.parse(trimmed)) ? null : trimmed;
 }
 
+function normalizeAttachments(value: unknown): NoteAttachment[] {
+  if (!Array.isArray(value)) return [];
+  const attachments: NoteAttachment[] = [];
+  for (const entry of value) {
+    if (attachments.length >= MAX_NOTE_ATTACHMENTS) break;
+    if (!isRecord(entry)) continue;
+    const candidate: NoteAttachment = {
+      id: stringValue(entry['id']),
+      name: stringValue(entry['name']),
+      mimeType: stringValue(entry['mimeType']) as AllowedImageMimeType,
+      dataUrl: stringValue(entry['dataUrl']),
+    };
+    const validated = validateNoteAttachment(candidate);
+    if (validated !== null && !attachments.some((attachment) => attachment.id === validated.id)) {
+      attachments.push(validated);
+    }
+  }
+  return attachments;
+}
+
 function validateNotePayload(raw: unknown, fallbackUpdatedAt: string): NotePayload {
   if (!isRecord(raw)) throw new Error('Invalid note payload.');
   return {
@@ -143,6 +227,7 @@ function validateNotePayload(raw: unknown, fallbackUpdatedAt: string): NotePaylo
     markdown: stringValue(raw['markdown']),
     tags: normalizeTags(stringArray(raw['tags'])),
     pinned: booleanValue(raw['pinned']),
+    attachments: normalizeAttachments(raw['attachments']),
     updatedAt: stringValue(raw['updatedAt'], fallbackUpdatedAt),
   };
 }
@@ -157,6 +242,8 @@ function validateLinkPayload(raw: unknown, fallbackUpdatedAt: string): LinkPaylo
     description: stringValue(raw['description']),
     tags: normalizeTags(stringArray(raw['tags'])),
     favorite: booleanValue(raw['favorite']),
+    collection: stringValue(raw['collection']),
+    readLater: booleanValue(raw['readLater']),
     updatedAt: stringValue(raw['updatedAt'], fallbackUpdatedAt),
   };
 }
@@ -333,6 +420,12 @@ export class VaultItemsService {
   );
   readonly pendingCount = this.syncEngine.pendingCount;
 
+  constructor() {
+    if (typeof this.vaultSession.onLock === 'function') {
+      this.vaultSession.onLock(() => this.clear());
+    }
+  }
+
   clear(): void {
     this.itemsState.set([]);
     this.unreadableState.set([]);
@@ -394,6 +487,7 @@ export class VaultItemsService {
       markdown: input.markdown,
       tags: normalizeTags(input.tags),
       pinned: input.pinned,
+      attachments: normalizeAttachments(input.attachments ?? []),
       updatedAt: new Date().toISOString(),
     };
     return this.saveItem('note', globalThis.crypto.randomUUID(), payload);
@@ -405,6 +499,7 @@ export class VaultItemsService {
       markdown: input.markdown,
       tags: normalizeTags(input.tags),
       pinned: input.pinned,
+      attachments: normalizeAttachments(input.attachments ?? []),
       updatedAt: new Date().toISOString(),
     };
     return this.saveItem('note', id, payload);
@@ -418,6 +513,8 @@ export class VaultItemsService {
       description: input.description.trim(),
       tags: normalizeTags(input.tags),
       favorite: input.favorite,
+      collection: (input.collection ?? '').trim(),
+      readLater: input.readLater === true,
       updatedAt: new Date().toISOString(),
     };
     return this.saveItem('link', globalThis.crypto.randomUUID(), payload);
@@ -431,6 +528,8 @@ export class VaultItemsService {
       description: input.description.trim(),
       tags: normalizeTags(input.tags),
       favorite: input.favorite,
+      collection: (input.collection ?? '').trim(),
+      readLater: input.readLater === true,
       updatedAt: new Date().toISOString(),
     };
     return this.saveItem('link', id, payload);

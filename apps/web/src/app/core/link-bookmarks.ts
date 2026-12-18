@@ -1,11 +1,15 @@
 import { normalizeTags, validateHttpUrl, type LinkPayload } from './vault-items.service';
 
+const MAX_COLLECTION_LENGTH = 120;
+
 export interface ImportedLink {
   readonly title: string;
   readonly url: string;
   readonly description: string;
   readonly tags: string[];
   readonly favorite: boolean;
+  readonly collection: string;
+  readonly readLater: boolean;
 }
 
 export interface LinkImportResult {
@@ -25,6 +29,12 @@ interface LinkExportEntry {
   readonly description: string;
   readonly tags: string[];
   readonly favorite: boolean;
+  readonly collection: string;
+  readonly readLater: boolean;
+}
+
+function normalizeCollection(value: unknown): string {
+  return typeof value === 'string' ? value.trim().slice(0, MAX_COLLECTION_LENGTH).trim() : '';
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -79,6 +89,8 @@ function toExportEntries(links: readonly LinkPayload[]): LinkExportEntry[] {
     description: link.description,
     tags: [...link.tags],
     favorite: link.favorite,
+    collection: normalizeCollection(link.collection),
+    readLater: link.readLater === true,
   }));
 }
 
@@ -106,7 +118,11 @@ export function exportLinksHtml(links: readonly LinkPayload[]): string {
     const title = escapeHtml(link.title.length > 0 ? link.title : link.url);
     const url = escapeHtml(link.url);
     const tags = escapeHtml(link.tags.join(','));
-    lines.push(`    <DT><A HREF="${url}" TAGS="${tags}">${title}</A>`);
+    const collection = normalizeCollection(link.collection);
+    const attributes = [`HREF="${url}"`, `TAGS="${tags}"`];
+    if (collection.length > 0) attributes.push(`COLLECTION="${escapeHtml(collection)}"`);
+    if (link.readLater === true) attributes.push('READLATER="true"');
+    lines.push(`    <DT><A ${attributes.join(' ')}>${title}</A>`);
     if (link.description.length > 0) {
       lines.push(`    <DD>${escapeHtml(link.description)}`);
     }
@@ -121,6 +137,8 @@ function normalizeImportedLink(raw: {
   readonly description: unknown;
   readonly tags: unknown;
   readonly favorite: unknown;
+  readonly collection: unknown;
+  readonly readLater: unknown;
 }): ImportedLink | null {
   if (typeof raw.url !== 'string') return null;
   const parsed = validateHttpUrl(raw.url);
@@ -143,6 +161,8 @@ function normalizeImportedLink(raw: {
     description,
     tags,
     favorite: raw.favorite === true,
+    collection: normalizeCollection(raw.collection),
+    readLater: raw.readLater === true,
   };
 }
 
@@ -174,6 +194,8 @@ export function parseLinksJson(text: string): LinkImportResult {
       description: entry['description'],
       tags: entry['tags'],
       favorite: entry['favorite'],
+      collection: entry['collection'],
+      readLater: entry['readLater'],
     });
     if (normalized === null) rejected += 1;
     else links.push(normalized);
@@ -182,7 +204,7 @@ export function parseLinksJson(text: string): LinkImportResult {
 }
 
 function readAttribute(attributes: string, name: string): string {
-  const pattern = new RegExp(`${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'iu');
+  const pattern = new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'iu');
   const match = pattern.exec(attributes);
   const value = match?.[1] ?? match?.[2] ?? match?.[3] ?? '';
   return decodeHtmlEntities(value);
@@ -202,6 +224,8 @@ export function parseLinksHtml(html: string): LinkImportResult {
       description: '',
       tags: readAttribute(attributes, 'tags').split(','),
       favorite: false,
+      collection: readAttribute(attributes, 'collection'),
+      readLater: readAttribute(attributes, 'readlater').trim().toLowerCase() === 'true',
     });
     if (normalized === null) {
       rejected += 1;
@@ -250,6 +274,8 @@ export function planLinkImport(
       description: link.description.trim(),
       tags: normalizeTags(link.tags),
       favorite: link.favorite,
+      collection: normalizeCollection(link.collection),
+      readLater: link.readLater === true,
     });
   }
   return { toCreate, duplicates, rejected };

@@ -13,114 +13,110 @@
       </p>
     </div>
     @if (items.canRead()) {
-      <div class="flex flex-wrap items-center gap-2">
-        <span
-          class="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-muted px-2.5 py-1 text-xs font-medium text-muted-foreground"
-          data-testid="tasks-pending"
-        >
-          <svg lucideCloudOff [size]="13"></svg>
-          Pending: {{ pendingCount() }}
-        </span>
-        <button
-          type="button"
-          class="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium transition-colors hover:bg-surface-muted"
-          data-testid="task-reminders-toggle"
-          (click)="requestReminders()"
-        >
-          @if (remindersEnabled()) {
-            <svg lucideBellRing [size]="15"></svg>
-            Notify due today
-          } @else {
-            <svg lucideBell [size]="15"></svg>
-            Enable reminders
-          }
-        </button>
-        <button
-          type="button"
-          class="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
-          [disabled]="syncing()"
-          data-testid="tasks-sync"
-          (click)="syncNow()"
-        >
-          @if (syncing()) {
-            <svg lucideLoaderCircle [size]="15" class="animate-spin"></svg>
-          } @else {
-            <svg lucideRefreshCw [size]="15"></svg>
-          }
-          Sync now
-        </button>
-      </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <span
+        class="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-muted px-2.5 py-1 text-xs font-medium text-muted-foreground"
+        data-testid="tasks-pending"
+      >
+        <svg lucideCloudOff [size]="13"></svg>
+        Pending: {{ pendingCount() }}
+      </span>
+      <button
+        type="button"
+        class="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium transition-colors hover:bg-surface-muted"
+        data-testid="task-reminders-toggle"
+        (click)="requestReminders()"
+      >
+        @if (remindersEnabled()) {
+        <svg lucideBellRing [size]="15"></svg>
+        Notify due today } @else {
+        <svg lucideBell [size]="15"></svg>
+        Enable reminders }
+      </button>
+      <button
+        type="button"
+        class="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+        [disabled]="syncing()"
+        data-testid="tasks-sync"
+        (click)="syncNow()"
+      >
+        @if (syncing()) {
+        <svg lucideLoaderCircle [size]="15" class="animate-spin"></svg>
+        } @else {
+        <svg lucideRefreshCw [size]="15"></svg>
+        } Sync now
+      </button>
+    </div>
     }
   </header>
 
   @if (localError()) {
-    <div
-      role="alert"
-      class="flex items-start gap-2 rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger"
-    >
-      <svg lucideInfo [size]="16" class="mt-0.5 shrink-0"></svg>
-      <span>{{ localError() }}</span>
-    </div>
-  }
-  @if (notice()) {
-    <div
-      role="status"
-      class="flex items-start gap-2 rounded-xl border border-success/40 bg-success/10 px-4 py-3 text-sm text-success"
-    >
-      <svg lucideInfo [size]="16" class="mt-0.5 shrink-0"></svg>
-      <span>{{ notice() }}</span>
-    </div>
-  }
-
-  @if (auth.status() === 'loading') {
-    <div
-      class="flex items-center gap-3 rounded-2xl border border-border bg-surface p-6 text-sm text-muted-foreground"
-    >
-      <svg lucideLoaderCircle [size]="18" class="animate-spin"></svg>
-      Checking your session…
-    </div>
+  <div
+    role="alert"
+    class="flex items-start gap-2 rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger"
+  >
+    <svg lucideInfo [size]="16" class="mt-0.5 shrink-0"></svg>
+    <span>{{ localError() }}</span>
+  </div>
+  } @if (notice()) {
+  <div
+    role="status"
+    class="flex items-start gap-2 rounded-xl border border-success/40 bg-success/10 px-4 py-3 text-sm text-success"
+  >
+    <svg lucideInfo [size]="16" class="mt-0.5 shrink-0"></svg>
+    <span>{{ notice() }}</span>
+  </div>
+  } @if (auth.status() === 'loading') {
+  <div
+    class="flex items-center gap-3 rounded-2xl border border-border bg-surface p-6 text-sm text-muted-foreground"
+  >
+    <svg lucideLoaderCircle [size]="18" class="animate-spin"></svg>
+    Checking your session…
+  </div>
   } @else if (auth.status() !== 'authenticated') {
-    <div
-      class="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-border bg-surface/60 px-8 py-14 text-center"
+  <div
+    class="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-border bg-surface/60 px-8 py-14 text-center"
+  >
+    <span
+      class="flex size-12 items-center justify-center rounded-xl bg-accent text-accent-foreground"
     >
-      <span class="flex size-12 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-        <svg lucideLock [size]="24"></svg>
-      </span>
-      <h2 class="text-xl font-semibold">Sign in to use Tasks</h2>
-      <p class="max-w-md text-sm leading-6 text-muted-foreground">
-        Tasks are stored as encrypted envelopes in your synced vault. Sign in and unlock your vault
-        to plan work.
-      </p>
-      <a
-        routerLink="/auth"
-        class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
-      >
-        Sign in
-      </a>
-    </div>
+      <svg lucideLock [size]="24"></svg>
+    </span>
+    <h2 class="text-xl font-semibold">Sign in to use Tasks</h2>
+    <p class="max-w-md text-sm leading-6 text-muted-foreground">
+      Tasks are stored as encrypted envelopes in your synced vault. Sign in and unlock your vault to
+      plan work.
+    </p>
+    <a
+      routerLink="/auth"
+      class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+    >
+      Sign in
+    </a>
+  </div>
   } @else if (!vaultSession.unlocked()) {
-    <div
-      class="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-border bg-surface/60 px-8 py-14 text-center"
+  <div
+    class="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-border bg-surface/60 px-8 py-14 text-center"
+  >
+    <span
+      class="flex size-12 items-center justify-center rounded-xl bg-surface-muted text-muted-foreground"
     >
-      <span class="flex size-12 items-center justify-center rounded-xl bg-surface-muted text-muted-foreground">
-        <svg lucideLockOpen [size]="24"></svg>
-      </span>
-      <h2 class="text-xl font-semibold">Unlock your vault to view tasks</h2>
-      <p class="max-w-md text-sm leading-6 text-muted-foreground">
-        Your vault master key is only available while unlocked. Open the vault to decrypt your tasks.
-      </p>
-      <a
-        routerLink="/vault"
-        class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
-      >
-        Open vault
-      </a>
-    </div>
+      <svg lucideLockOpen [size]="24"></svg>
+    </span>
+    <h2 class="text-xl font-semibold">Unlock your vault to view tasks</h2>
+    <p class="max-w-md text-sm leading-6 text-muted-foreground">
+      Your vault master key is only available while unlocked. Open the vault to decrypt your tasks.
+    </p>
+    <a
+      routerLink="/vault"
+      class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+    >
+      Open vault
+    </a>
+  </div>
   } @else {
-    <form
-      class="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4 sm:flex-row"
-      (submit)="$event.preventDefault(); quickAdd()"
-    >
+  <div class="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4">
+    <form class="flex flex-col gap-2 sm:flex-row" (submit)="$event.preventDefault(); quickAdd()">
       <label class="sr-only" for="quick-task-title">Quick add task</label>
       <input
         id="quick-task-title"
@@ -141,475 +137,773 @@
         Add task
       </button>
     </form>
-
-    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
-      <div class="flex min-w-0 flex-col gap-4">
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="inline-flex rounded-lg border border-border bg-surface p-1 text-xs font-medium">
-            <button
-              type="button"
-              class="rounded-md px-2.5 py-1.5 transition-colors"
-              [class.bg-accent]="filter() === 'all'"
-              [class.text-muted-foreground]="filter() !== 'all'"
-              data-testid="tasks-filter-all"
-              (click)="setFilter('all')"
-            >
-              All ({{ counts().all }})
-            </button>
-            <button
-              type="button"
-              class="rounded-md px-2.5 py-1.5 transition-colors"
-              [class.bg-accent]="filter() === 'active'"
-              [class.text-muted-foreground]="filter() !== 'active'"
-              data-testid="tasks-filter-active"
-              (click)="setFilter('active')"
-            >
-              Active ({{ counts().active }})
-            </button>
-            <button
-              type="button"
-              class="rounded-md px-2.5 py-1.5 transition-colors"
-              [class.bg-accent]="filter() === 'overdue'"
-              [class.text-muted-foreground]="filter() !== 'overdue'"
-              data-testid="tasks-filter-overdue"
-              (click)="setFilter('overdue')"
-            >
-              Overdue ({{ counts().overdue }})
-            </button>
-            <button
-              type="button"
-              class="rounded-md px-2.5 py-1.5 transition-colors"
-              [class.bg-accent]="filter() === 'completed'"
-              [class.text-muted-foreground]="filter() !== 'completed'"
-              data-testid="tasks-filter-completed"
-              (click)="setFilter('completed')"
-            >
-              Completed ({{ counts().completed }})
-            </button>
-          </div>
-          <label class="relative flex min-w-[12rem] flex-1 items-center">
-            <span class="sr-only">Search tasks</span>
-            <svg
-              lucideSearch
-              [size]="15"
-              class="pointer-events-none absolute left-3 text-muted-foreground"
-            ></svg>
-            <input
-              type="search"
-              class="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm text-foreground"
-              placeholder="Search tasks…"
-              data-testid="tasks-search"
-              [value]="query()"
-              (input)="onQueryInput($event)"
-            />
-          </label>
-          <label class="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-            Project
-            <select
-              class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
-              data-testid="tasks-project-filter"
-              (change)="onProjectFilterChange($event)"
-            >
-              <option value="" [selected]="projectFilter() === null">All projects</option>
-              @for (project of allProjects(); track project) {
-                <option [value]="project" [selected]="projectFilter() === project">
-                  {{ project }}
-                </option>
-              }
-            </select>
-          </label>
-        </div>
-
-        @if (items.loading()) {
-          <div class="flex items-center gap-2 py-6 text-sm text-muted-foreground">
-            <svg lucideLoaderCircle [size]="16" class="animate-spin"></svg>
-            Decrypting tasks…
-          </div>
-        } @else if (filteredTasks().length === 0) {
-          <div
-            class="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-surface/60 px-6 py-12 text-center"
-          >
-            <span
-              class="flex size-11 items-center justify-center rounded-xl bg-surface-muted text-muted-foreground"
-            >
-              <svg lucideListTodo [size]="21"></svg>
-            </span>
-            <p class="text-sm font-medium">No tasks in this view</p>
-            <p class="max-w-sm text-sm text-muted-foreground">
-              Use the quick-add field above to create your first encrypted task.
-            </p>
-          </div>
-        } @else {
-          <ul class="flex flex-col gap-2" data-testid="task-list">
-            @for (task of filteredTasks(); track task.id) {
-              <li
-                class="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4"
-                data-testid="task-item"
-              >
-                <div class="flex flex-wrap items-start gap-3">
-                  <button
-                    type="button"
-                    class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors"
-                    [class.border-success]="task.payload.status === 'done'"
-                    [class.bg-success]="task.payload.status === 'done'"
-                    [class.border-border]="task.payload.status !== 'done'"
-                    [attr.aria-label]="'Toggle task status, currently ' + task.payload.status"
-                    [title]="'Status: ' + task.payload.status + ' — click to cycle'"
-                    data-testid="task-toggle"
-                    (click)="cycleStatus(task)"
-                  >
-                    @if (task.payload.status === 'done') {
-                      <svg lucideCheck [size]="12" class="text-white"></svg>
-                    } @else if (task.payload.status === 'doing') {
-                      <span class="size-2 rounded-full bg-primary"></span>
-                    }
-                  </button>
-
-                  <div class="min-w-0 flex-1">
-                    <p
-                      class="text-sm font-semibold"
-                      [class.line-through]="task.payload.status === 'done'"
-                      [class.text-muted-foreground]="task.payload.status === 'done'"
-                    >
-                      {{ task.payload.title }}
-                    </p>
-                    @if (task.payload.notes.length > 0) {
-                      <p class="mt-0.5 whitespace-pre-wrap text-xs text-muted-foreground">
-                        {{ task.payload.notes }}
-                      </p>
-                    }
-                  </div>
-
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <span
-                      class="rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
-                      [class.bg-danger/10]="task.payload.priority === 'high'"
-                      [class.text-danger]="task.payload.priority === 'high'"
-                      [class.bg-accent]="task.payload.priority === 'medium'"
-                      [class.text-accent-foreground]="task.payload.priority === 'medium'"
-                      [class.bg-surface-muted]="task.payload.priority === 'low'"
-                      [class.text-muted-foreground]="task.payload.priority === 'low'"
-                    >
-                      {{ task.payload.priority }}
-                    </span>
-                    <span
-                      class="rounded-full border border-border px-2 py-0.5 font-mono text-[10px] text-muted-foreground"
-                    >
-                      {{ task.payload.status }}
-                    </span>
-                  </div>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-2 pl-8">
-                  @if (task.payload.project.length > 0) {
-                    <span
-                      class="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground"
-                      data-testid="task-project"
-                    >
-                      <svg lucideFolder [size]="12"></svg>
-                      {{ task.payload.project }}
-                    </span>
-                  }
-                  @if (task.payload.recurrence !== 'none') {
-                    <span
-                      class="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground"
-                      data-testid="task-recurrence"
-                    >
-                      <svg lucideRepeat [size]="12"></svg>
-                      {{ task.payload.recurrence }}
-                    </span>
-                  }
-                  @if (task.payload.dueDate !== null) {
-                    <span
-                      class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px]"
-                      [class.bg-danger/10]="doneOverdue(task.payload)"
-                      [class.text-danger]="doneOverdue(task.payload)"
-                      [class.text-muted-foreground]="!doneOverdue(task.payload)"
-                      data-testid="task-due"
-                    >
-                      <svg lucideCalendarClock [size]="12"></svg>
-                      {{ task.payload.dueDate }}
-                      @if (doneOverdue(task.payload)) {
-                        · Overdue
-                      }
-                    </span>
-                  }
-                  @for (tag of task.payload.tags; track tag) {
-                    <span
-                      class="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
-                    >
-                      #{{ tag }}
-                    </span>
-                  }
-                  <span class="ml-auto flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      class="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-[11px] font-medium transition-colors hover:bg-surface-muted"
-                      data-testid="task-edit"
-                      (click)="editTask(task)"
-                    >
-                      <svg lucidePencil [size]="12"></svg>
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      class="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-[11px] font-medium transition-colors hover:bg-surface-muted"
-                      data-testid="task-delete"
-                      (click)="askDelete(task.id)"
-                    >
-                      <svg lucideTrash [size]="12"></svg>
-                      Delete
-                    </button>
-                  </span>
-                </div>
-
-                <div class="flex flex-col gap-2 pl-8" data-testid="task-subtasks">
-                  @if (task.payload.subtasks.length > 0) {
-                    <div class="flex items-center gap-2 text-[11px] text-muted-foreground">
-                      <span class="inline-flex items-center gap-1" data-testid="task-subtask-progress">
-                        <svg lucideListTree [size]="13"></svg>
-                        Subtasks {{ subtasksDone(task.payload) }}/{{ task.payload.subtasks.length }}
-                      </span>
-                    </div>
-                    <ul class="flex flex-col gap-1">
-                      @for (subtask of task.payload.subtasks; track subtask.id) {
-                        <li
-                          class="flex items-center gap-2 rounded-lg border border-border bg-background px-2 py-1 text-xs"
-                          data-testid="task-subtask"
-                        >
-                          <input
-                            type="checkbox"
-                            class="size-3.5 accent-[var(--primary)]"
-                            [checked]="subtask.done"
-                            [attr.aria-label]="'Toggle subtask ' + subtask.title"
-                            (change)="toggleSubtask(task, subtask.id)"
-                          />
-                          <span
-                            class="min-w-0 flex-1 truncate"
-                            [class.line-through]="subtask.done"
-                            [class.text-muted-foreground]="subtask.done"
-                          >
-                            {{ subtask.title }}
-                          </span>
-                          <button
-                            type="button"
-                            class="shrink-0 text-muted-foreground hover:text-danger"
-                            aria-label="Delete subtask"
-                            (click)="deleteSubtask(task, subtask.id)"
-                          >
-                            <svg lucideX [size]="12"></svg>
-                          </button>
-                        </li>
-                      }
-                    </ul>
-                  }
-                  <div class="flex items-center gap-1.5">
-                    <input
-                      type="text"
-                      class="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs"
-                      placeholder="Add subtask…"
-                      [attr.data-testid]="'task-subtask-input-' + task.id"
-                      [value]="subtaskValue(task.id)"
-                      (input)="onSubtaskDraftInput(task.id, $event)"
-                      (keydown.enter)="$event.preventDefault(); addSubtask(task)"
-                    />
-                    <button
-                      type="button"
-                      class="inline-flex h-8 items-center gap-1 rounded-md border border-border px-2 text-[11px] font-medium transition-colors hover:bg-surface-muted"
-                      [attr.data-testid]="'task-subtask-add-' + task.id"
-                      (click)="addSubtask(task)"
-                    >
-                      <svg lucidePlus [size]="12"></svg>
-                      Add
-                    </button>
-                  </div>
-                </div>
-              </li>
-            }
-          </ul>
-        }
-      </div>
-
-      <form
-        class="flex h-fit flex-col gap-4 rounded-2xl border border-border bg-surface p-5"
-        (submit)="$event.preventDefault(); saveEditedTask()"
+    @if (quickDueDate()) {
+    <div
+      class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"
+      data-testid="task-quick-due"
+    >
+      <svg lucideCalendarClock [size]="13"></svg>
+      Due: <span class="font-medium text-foreground">{{ quickDueDate() }}</span>
+      <button
+        type="button"
+        class="inline-flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
+        data-testid="task-quick-due-clear"
+        (click)="clearQuickDueDate()"
       >
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="text-base font-semibold">
-            {{ editingId() === null ? 'Task details' : 'Edit task' }}
-          </h2>
-          @if (editingId() !== null) {
-            <button
-              type="button"
-              class="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
-              (click)="cancelEdit()"
-            >
-              <svg lucideX [size]="13"></svg>
-              Cancel
-            </button>
-          }
-        </div>
-        <p class="text-xs leading-5 text-muted-foreground">
-          @if (editingId() === null) {
-            Select Edit on a task to set notes, priority, a due date and tags.
-          } @else {
-            All fields are encrypted together into a single task envelope.
-          }
-        </p>
+        <svg lucideX [size]="11"></svg>
+        Clear
+      </button>
+    </div>
+    }
+  </div>
 
-        <label class="flex flex-col gap-1.5 text-sm font-medium">
-          Title
-          <input
-            type="text"
-            class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground disabled:opacity-60"
-            placeholder="Task title"
-            [disabled]="editingId() === null"
-            [value]="draftTitle()"
-            (input)="onTitleInput($event)"
-          />
-        </label>
-
-        <label class="flex flex-col gap-1.5 text-sm font-medium">
-          Notes
-          <textarea
-            rows="3"
-            class="resize-y rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground disabled:opacity-60"
-            [disabled]="editingId() === null"
-            [value]="draftNotes()"
-            (input)="onNotesInput($event)"
-          ></textarea>
-        </label>
-
-        <div class="grid grid-cols-2 gap-3">
-          <label class="flex flex-col gap-1.5 text-sm font-medium">
-            Status
-            <select
-              class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground disabled:opacity-60"
-              [disabled]="editingId() === null"
-              (change)="onStatusChange($event)"
-            >
-              <option value="todo" [selected]="draftStatus() === 'todo'">Todo</option>
-              <option value="doing" [selected]="draftStatus() === 'doing'">Doing</option>
-              <option value="done" [selected]="draftStatus() === 'done'">Done</option>
-            </select>
-          </label>
-          <label class="flex flex-col gap-1.5 text-sm font-medium">
-            Priority
-            <select
-              class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground disabled:opacity-60"
-              [disabled]="editingId() === null"
-              (change)="onPriorityChange($event)"
-            >
-              <option value="low" [selected]="draftPriority() === 'low'">Low</option>
-              <option value="medium" [selected]="draftPriority() === 'medium'">Medium</option>
-              <option value="high" [selected]="draftPriority() === 'high'">High</option>
-            </select>
-          </label>
-        </div>
-
-        <label class="flex flex-col gap-1.5 text-sm font-medium">
-          Due date
-          <input
-            type="date"
-            class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground disabled:opacity-60"
-            [disabled]="editingId() === null"
-            [value]="draftDueDate()"
-            (input)="onDueDateChange($event)"
-          />
-        </label>
-
-        <label class="flex flex-col gap-1.5 text-sm font-medium">
-          Project
-          <input
-            type="text"
-            class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground disabled:opacity-60"
-            placeholder="Optional project label"
-            data-testid="task-project-input"
-            [disabled]="editingId() === null"
-            [value]="draftProject()"
-            (input)="onProjectInput($event)"
-          />
-        </label>
-
-        <label class="flex flex-col gap-1.5 text-sm font-medium">
-          Recurrence
-          <select
-            class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground disabled:opacity-60"
-            data-testid="task-recurrence-input"
-            [disabled]="editingId() === null"
-            (change)="onRecurrenceChange($event)"
+  <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
+    <div class="flex min-w-0 flex-col gap-4">
+      <div class="flex flex-wrap items-center gap-2">
+        <div
+          class="inline-flex rounded-lg border border-border bg-surface p-1 text-xs font-medium"
+          role="tablist"
+          aria-label="Task view"
+        >
+          <button
+            type="button"
+            role="tab"
+            class="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 transition-colors"
+            [class.bg-accent]="viewMode() === 'list'"
+            [class.text-muted-foreground]="viewMode() !== 'list'"
+            [attr.aria-selected]="viewMode() === 'list'"
+            data-testid="tasks-view-list"
+            (click)="setViewMode('list')"
           >
-            <option value="none" [selected]="draftRecurrence() === 'none'">None</option>
-            <option value="daily" [selected]="draftRecurrence() === 'daily'">Daily</option>
-            <option value="weekly" [selected]="draftRecurrence() === 'weekly'">Weekly</option>
-            <option value="monthly" [selected]="draftRecurrence() === 'monthly'">Monthly</option>
+            <svg lucideListTodo [size]="13"></svg>
+            List
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 transition-colors"
+            [class.bg-accent]="viewMode() === 'calendar'"
+            [class.text-muted-foreground]="viewMode() !== 'calendar'"
+            [attr.aria-selected]="viewMode() === 'calendar'"
+            data-testid="tasks-view-calendar"
+            (click)="setViewMode('calendar')"
+          >
+            <svg lucideCalendarClock [size]="13"></svg>
+            Calendar
+          </button>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex rounded-lg border border-border bg-surface p-1 text-xs font-medium">
+          <button
+            type="button"
+            class="rounded-md px-2.5 py-1.5 transition-colors"
+            [class.bg-accent]="filter() === 'all'"
+            [class.text-muted-foreground]="filter() !== 'all'"
+            data-testid="tasks-filter-all"
+            (click)="setFilter('all')"
+          >
+            All ({{ counts().all }})
+          </button>
+          <button
+            type="button"
+            class="rounded-md px-2.5 py-1.5 transition-colors"
+            [class.bg-accent]="filter() === 'active'"
+            [class.text-muted-foreground]="filter() !== 'active'"
+            data-testid="tasks-filter-active"
+            (click)="setFilter('active')"
+          >
+            Active ({{ counts().active }})
+          </button>
+          <button
+            type="button"
+            class="rounded-md px-2.5 py-1.5 transition-colors"
+            [class.bg-accent]="filter() === 'overdue'"
+            [class.text-muted-foreground]="filter() !== 'overdue'"
+            data-testid="tasks-filter-overdue"
+            (click)="setFilter('overdue')"
+          >
+            Overdue ({{ counts().overdue }})
+          </button>
+          <button
+            type="button"
+            class="rounded-md px-2.5 py-1.5 transition-colors"
+            [class.bg-accent]="filter() === 'completed'"
+            [class.text-muted-foreground]="filter() !== 'completed'"
+            data-testid="tasks-filter-completed"
+            (click)="setFilter('completed')"
+          >
+            Completed ({{ counts().completed }})
+          </button>
+        </div>
+        <label class="relative flex min-w-[12rem] flex-1 items-center">
+          <span class="sr-only">Search tasks</span>
+          <svg
+            lucideSearch
+            [size]="15"
+            class="pointer-events-none absolute left-3 text-muted-foreground"
+          ></svg>
+          <input
+            type="search"
+            class="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm text-foreground"
+            placeholder="Search tasks…"
+            data-testid="tasks-search"
+            [value]="query()"
+            (input)="onQueryInput($event)"
+          />
+        </label>
+        <label class="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+          Project
+          <select
+            class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+            data-testid="tasks-project-filter"
+            (change)="onProjectFilterChange($event)"
+          >
+            <option value="" [selected]="projectFilter() === null">All projects</option>
+            @for (project of allProjects(); track project) {
+            <option [value]="project" [selected]="projectFilter() === project">
+              {{ project }}
+            </option>
+            }
           </select>
         </label>
+      </div>
 
-        <label class="flex flex-col gap-1.5 text-sm font-medium">
-          Tags
-          <input
-            type="text"
-            class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground disabled:opacity-60"
-            placeholder="work, urgent"
-            [disabled]="editingId() === null"
-            [value]="draftTags()"
-            (input)="onTagsInput($event)"
-          />
-        </label>
-
-        <button
-          type="submit"
-          class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
-          [disabled]="busy() || editingId() === null"
-          data-testid="task-save"
-        >
-          <svg lucideSave [size]="15"></svg>
-          Save encrypted changes
-        </button>
-      </form>
-    </div>
-
-    @if (confirmDeleteId()) {
-      <div
-        class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
-        role="presentation"
-        (click)="cancelDelete()"
-      >
+      @if (items.loading()) {
+      <div class="flex items-center gap-2 py-6 text-sm text-muted-foreground">
+        <svg lucideLoaderCircle [size]="16" class="animate-spin"></svg>
+        Decrypting tasks…
+      </div>
+      } @else if (viewMode() === 'calendar') {
+      <div class="flex flex-col gap-4" data-testid="task-calendar">
         <div
-          class="w-full max-w-sm rounded-2xl border border-border bg-surface p-5 shadow-2xl"
-          role="alertdialog"
-          aria-modal="true"
-          aria-label="Delete task"
-          (click)="$event.stopPropagation()"
+          class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-surface p-3"
         >
-          <h2 class="text-base font-semibold">Delete this task?</h2>
-          <p class="mt-1 text-sm text-muted-foreground">
-            A tombstone is queued for sync. The ciphertext is removed from this device on the next
-            sync.
-          </p>
-          <div class="mt-4 flex flex-wrap gap-2">
-            @if (pendingDeleteTask(); as pendingTask) {
-              <button
-                type="button"
-                class="inline-flex items-center gap-2 rounded-lg bg-danger px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90"
-                data-testid="task-delete-confirm"
-                (click)="deleteTask(pendingTask)"
-              >
-                <svg lucideTrash [size]="14"></svg>
-                Delete task
-              </button>
-            }
+          <h2 class="text-sm font-semibold sm:text-base" data-testid="task-calendar-label">
+            {{ calendarLabel() }}
+          </h2>
+          <div class="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
-              class="rounded-lg border border-border px-4 py-2 text-sm font-medium transition-colors hover:bg-surface-muted"
-              (click)="cancelDelete()"
+              class="inline-flex h-8 items-center justify-center rounded-lg border border-border bg-background px-3 text-xs font-medium transition-colors hover:bg-surface-muted"
+              data-testid="task-calendar-prev"
+              (click)="previousMonth()"
             >
-              Cancel
+              Prev
+            </button>
+            <button
+              type="button"
+              class="inline-flex h-8 items-center justify-center rounded-lg border border-border bg-background px-3 text-xs font-medium transition-colors hover:bg-surface-muted"
+              data-testid="task-calendar-today"
+              (click)="goToToday()"
+            >
+              Today
+            </button>
+            <button
+              type="button"
+              class="inline-flex h-8 items-center justify-center rounded-lg border border-border bg-background px-3 text-xs font-medium transition-colors hover:bg-surface-muted"
+              data-testid="task-calendar-next"
+              (click)="nextMonth()"
+            >
+              Next
             </button>
           </div>
         </div>
+
+        <div class="overflow-x-auto rounded-2xl border border-border bg-surface p-2">
+          <div class="grid min-w-[44rem] grid-cols-7 gap-1">
+            @for (weekday of weekdayLabels; track weekday) {
+            <div
+              class="px-2 py-1 text-center text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"
+            >
+              {{ weekday }}
+            </div>
+            } @for (week of calendar().weeks; track $index) { @for (day of week.days; track
+            day.date) {
+            <button
+              type="button"
+              class="flex min-h-24 flex-col gap-1.5 rounded-lg border p-1.5 text-left transition-colors"
+              [class.border-primary]="selectedDate() === day.date"
+              [class.border-border]="selectedDate() !== day.date"
+              [class.bg-accent]="selectedDate() === day.date"
+              [class.bg-background]="selectedDate() !== day.date && day.inCurrentMonth"
+              [class.bg-surface-muted]="selectedDate() !== day.date && !day.inCurrentMonth"
+              [class.opacity-60]="!day.inCurrentMonth"
+              [attr.aria-pressed]="selectedDate() === day.date"
+              [attr.aria-label]="
+                        day.date +
+                        (day.isToday ? ', today' : '') +
+                        ', ' +
+                        day.tasks.length +
+                        ' task(s)'
+                      "
+              [attr.data-testid]="'task-calendar-day-' + day.date"
+              [attr.data-today]="day.isToday ? 'true' : null"
+              [attr.data-in-month]="day.inCurrentMonth ? 'true' : 'false'"
+              (click)="selectCalendarDay(day.date)"
+            >
+              <span class="flex items-center justify-between gap-1">
+                <span
+                  class="inline-flex size-5 items-center justify-center rounded-full text-[11px] font-medium"
+                  [class.bg-primary]="day.isToday"
+                  [class.text-primary-foreground]="day.isToday"
+                >
+                  {{ day.dayOfMonth }}
+                </span>
+                @if (day.tasks.length > 0) {
+                <span class="text-[10px] font-medium text-muted-foreground">
+                  {{ day.tasks.length }}
+                </span>
+                }
+              </span>
+              <span class="flex min-w-0 flex-col gap-0.5">
+                @for (task of day.tasks; track task.id) {
+                <span
+                  class="flex min-w-0 items-center gap-1 rounded bg-surface px-1 py-0.5 text-[10px]"
+                  [title]="
+                              task.payload.title +
+                              ' · ' +
+                              task.payload.status +
+                              ' · ' +
+                              task.payload.priority
+                            "
+                  [attr.data-testid]="'task-calendar-chip-' + task.id"
+                >
+                  <span
+                    class="size-1.5 shrink-0 rounded-full"
+                    [class.bg-danger]="task.payload.priority === 'high'"
+                    [class.bg-primary]="task.payload.priority === 'medium'"
+                    [class.bg-muted-foreground]="task.payload.priority === 'low'"
+                  ></span>
+                  <span
+                    class="truncate"
+                    [class.line-through]="task.payload.status === 'done'"
+                    [class.text-muted-foreground]="task.payload.status === 'done'"
+                  >
+                    {{ task.payload.title }}
+                  </span>
+                </span>
+                }
+              </span>
+            </button>
+            } }
+          </div>
+        </div>
+
+        <div
+          class="rounded-2xl border border-border bg-surface p-4"
+          data-testid="task-calendar-selected"
+        >
+          @if (selectedDate(); as selected) {
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold">{{ selected }}</h3>
+            <span class="text-xs text-muted-foreground">
+              {{ selectedDateTasks().length }} task(s)
+            </span>
+          </div>
+          @if (selectedDateTasks().length === 0) {
+          <p class="mt-2 text-xs text-muted-foreground">
+            No tasks due on this day. Clicking a day pre-fills the quick-add due date.
+          </p>
+          } @else {
+          <ul class="mt-3 flex flex-col gap-2">
+            @for (task of selectedDateTasks(); track task.id) {
+            <li
+              class="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-background px-3 py-2"
+              data-testid="task-calendar-selected-task"
+            >
+              <span
+                class="min-w-0 flex-1 truncate text-sm font-medium"
+                [class.line-through]="task.payload.status === 'done'"
+                [class.text-muted-foreground]="task.payload.status === 'done'"
+                [title]="task.payload.title"
+              >
+                {{ task.payload.title }}
+              </span>
+              <span
+                class="rounded-full border border-border px-2 py-0.5 font-mono text-[10px] text-muted-foreground"
+              >
+                {{ task.payload.status }}
+              </span>
+              <span
+                class="rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+                [class.bg-danger/10]="task.payload.priority === 'high'"
+                [class.text-danger]="task.payload.priority === 'high'"
+                [class.bg-accent]="task.payload.priority === 'medium'"
+                [class.text-accent-foreground]="task.payload.priority === 'medium'"
+                [class.bg-surface-muted]="task.payload.priority === 'low'"
+                [class.text-muted-foreground]="task.payload.priority === 'low'"
+              >
+                {{ task.payload.priority }}
+              </span>
+              <button
+                type="button"
+                class="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-[11px] font-medium transition-colors hover:bg-surface-muted"
+                (click)="editTask(task)"
+              >
+                <svg lucidePencil [size]="12"></svg>
+                Edit
+              </button>
+            </li>
+            }
+          </ul>
+          } } @else {
+          <p class="text-xs text-muted-foreground">
+            Select a day to see its tasks and pre-fill the quick-add due date.
+          </p>
+          }
+        </div>
       </div>
-    }
-  }
+      } @else if (filteredTasks().length === 0) {
+      <div
+        class="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-surface/60 px-6 py-12 text-center"
+      >
+        <span
+          class="flex size-11 items-center justify-center rounded-xl bg-surface-muted text-muted-foreground"
+        >
+          <svg lucideListTodo [size]="21"></svg>
+        </span>
+        <p class="text-sm font-medium">No tasks in this view</p>
+        <p class="max-w-sm text-sm text-muted-foreground">
+          Use the quick-add field above to create your first encrypted task.
+        </p>
+      </div>
+      } @else {
+      <ul class="flex flex-col gap-2" data-testid="task-list">
+        @for (task of filteredTasks(); track task.id) {
+        <li
+          class="flex flex-col gap-2 rounded-2xl border bg-surface p-4"
+          [class.border-primary]="highlightedTaskId() === task.id"
+          [class.border-border]="highlightedTaskId() !== task.id"
+          [class.ring-1]="highlightedTaskId() === task.id"
+          [class.ring-primary]="highlightedTaskId() === task.id"
+          [attr.data-highlighted]="highlightedTaskId() === task.id ? 'true' : null"
+          data-testid="task-item"
+        >
+          <div class="flex flex-wrap items-start gap-3">
+            <button
+              type="button"
+              class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors"
+              [class.border-success]="task.payload.status === 'done'"
+              [class.bg-success]="task.payload.status === 'done'"
+              [class.border-border]="task.payload.status !== 'done'"
+              [attr.aria-label]="'Toggle task status, currently ' + task.payload.status"
+              [title]="'Status: ' + task.payload.status + ' — click to cycle'"
+              data-testid="task-toggle"
+              (click)="cycleStatus(task)"
+            >
+              @if (task.payload.status === 'done') {
+              <svg lucideCheck [size]="12" class="text-white"></svg>
+              } @else if (task.payload.status === 'doing') {
+              <span class="size-2 rounded-full bg-primary"></span>
+              }
+            </button>
+
+            <div class="min-w-0 flex-1">
+              <p
+                class="text-sm font-semibold"
+                [class.line-through]="task.payload.status === 'done'"
+                [class.text-muted-foreground]="task.payload.status === 'done'"
+              >
+                {{ task.payload.title }}
+              </p>
+              @if (task.payload.notes.length > 0) {
+              <p class="mt-0.5 whitespace-pre-wrap text-xs text-muted-foreground">
+                {{ task.payload.notes }}
+              </p>
+              }
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span
+                class="rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+                [class.bg-danger/10]="task.payload.priority === 'high'"
+                [class.text-danger]="task.payload.priority === 'high'"
+                [class.bg-accent]="task.payload.priority === 'medium'"
+                [class.text-accent-foreground]="task.payload.priority === 'medium'"
+                [class.bg-surface-muted]="task.payload.priority === 'low'"
+                [class.text-muted-foreground]="task.payload.priority === 'low'"
+              >
+                {{ task.payload.priority }}
+              </span>
+              <span
+                class="rounded-full border border-border px-2 py-0.5 font-mono text-[10px] text-muted-foreground"
+              >
+                {{ task.payload.status }}
+              </span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 pl-8">
+            @if (task.payload.project.length > 0) {
+            <span
+              class="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground"
+              data-testid="task-project"
+            >
+              <svg lucideFolder [size]="12"></svg>
+              {{ task.payload.project }}
+            </span>
+            } @if (task.payload.recurrence !== 'none') {
+            <span
+              class="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground"
+              data-testid="task-recurrence"
+            >
+              <svg lucideRepeat [size]="12"></svg>
+              {{ task.payload.recurrence }}
+            </span>
+            } @if (task.payload.dueDate !== null) {
+            <span
+              class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px]"
+              [class.bg-danger/10]="doneOverdue(task.payload)"
+              [class.text-danger]="doneOverdue(task.payload)"
+              [class.text-muted-foreground]="!doneOverdue(task.payload)"
+              data-testid="task-due"
+            >
+              <svg lucideCalendarClock [size]="12"></svg>
+              {{ task.payload.dueDate }} @if (doneOverdue(task.payload)) { · Overdue }
+            </span>
+            } @for (tag of task.payload.tags; track tag) {
+            <span
+              class="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
+            >
+              #{{ tag }}
+            </span>
+            }
+            <span class="ml-auto flex items-center gap-1.5">
+              <button
+                type="button"
+                class="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-[11px] font-medium transition-colors hover:bg-surface-muted"
+                data-testid="task-edit"
+                (click)="editTask(task)"
+              >
+                <svg lucidePencil [size]="12"></svg>
+                Edit
+              </button>
+              <button
+                type="button"
+                class="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-[11px] font-medium transition-colors hover:bg-surface-muted"
+                data-testid="task-delete"
+                (click)="askDelete(task.id)"
+              >
+                <svg lucideTrash [size]="12"></svg>
+                Delete
+              </button>
+            </span>
+          </div>
+
+          <div class="flex flex-col gap-2 pl-8" data-testid="task-subtasks">
+            @if (task.payload.subtasks.length > 0) {
+            <div class="flex items-center gap-2 text-[11px] text-muted-foreground">
+              <span class="inline-flex items-center gap-1" data-testid="task-subtask-progress">
+                <svg lucideListTree [size]="13"></svg>
+                Subtasks {{ subtasksDone(task.payload) }}/{{ task.payload.subtasks.length }}
+              </span>
+            </div>
+            <ul class="flex flex-col gap-1">
+              @for (subtask of task.payload.subtasks; track subtask.id) {
+              <li
+                class="flex items-center gap-2 rounded-lg border border-border bg-background px-2 py-1 text-xs"
+                data-testid="task-subtask"
+              >
+                <input
+                  type="checkbox"
+                  class="size-3.5 accent-[var(--primary)]"
+                  [checked]="subtask.done"
+                  [attr.aria-label]="'Toggle subtask ' + subtask.title"
+                  (change)="toggleSubtask(task, subtask.id)"
+                />
+                <span
+                  class="min-w-0 flex-1 truncate"
+                  [class.line-through]="subtask.done"
+                  [class.text-muted-foreground]="subtask.done"
+                >
+                  {{ subtask.title }}
+                </span>
+                <button
+                  type="button"
+                  class="shrink-0 text-muted-foreground hover:text-danger"
+                  aria-label="Delete subtask"
+                  (click)="deleteSubtask(task, subtask.id)"
+                >
+                  <svg lucideX [size]="12"></svg>
+                </button>
+              </li>
+              }
+            </ul>
+            }
+            <div class="flex items-center gap-1.5">
+              <input
+                type="text"
+                class="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs"
+                placeholder="Add subtask…"
+                [attr.data-testid]="'task-subtask-input-' + task.id"
+                [value]="subtaskValue(task.id)"
+                (input)="onSubtaskDraftInput(task.id, $event)"
+                (keydown.enter)="$event.preventDefault(); addSubtask(task)"
+              />
+              <button
+                type="button"
+                class="inline-flex h-8 items-center gap-1 rounded-md border border-border px-2 text-[11px] font-medium transition-colors hover:bg-surface-muted"
+                [attr.data-testid]="'task-subtask-add-' + task.id"
+                (click)="addSubtask(task)"
+              >
+                <svg lucidePlus [size]="12"></svg>
+                Add
+              </button>
+            </div>
+          </div>
+        </li>
+        }
+      </ul>
+      }
+    </div>
+
+    <form
+      class="flex h-fit flex-col gap-4 rounded-2xl border border-border bg-surface p-5"
+      (submit)="$event.preventDefault(); saveEditedTask()"
+    >
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-base font-semibold">
+          {{ editingId() === null ? 'New task' : 'Edit task' }}
+        </h2>
+        @if (editingId() !== null) {
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+          (click)="cancelEdit()"
+        >
+          <svg lucideX [size]="13"></svg>
+          Cancel
+        </button>
+        }
+      </div>
+      <p class="text-xs leading-5 text-muted-foreground">
+        @if (editingId() === null) { Create a new task or select a developer template to pre-fill a
+        draft. } @else { All fields are encrypted together into a single task envelope. }
+      </p>
+
+      <div class="flex flex-col gap-1.5" data-testid="task-template-picker">
+        <span class="text-sm font-medium">Developer templates</span>
+        <div class="flex flex-wrap gap-1.5">
+          @for (template of developerTemplates; track template.id) {
+          <button
+            type="button"
+            class="rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors hover:bg-surface-muted"
+            [class.border-primary]="selectedTemplateId() === template.id"
+            [class.bg-accent]="selectedTemplateId() === template.id"
+            [class.border-border]="selectedTemplateId() !== template.id"
+            [class.bg-background]="selectedTemplateId() !== template.id"
+            [attr.data-testid]="'task-template-' + template.id"
+            (click)="applyTemplate(template.id)"
+          >
+            {{ template.name }}
+          </button>
+          }
+        </div>
+        <p class="text-[11px] leading-4 text-muted-foreground">
+          Selecting a template starts a new task draft with starter subtasks and tags. You can edit
+          everything before saving.
+        </p>
+      </div>
+
+      <label class="flex flex-col gap-1.5 text-sm font-medium">
+        Title
+        <input
+          type="text"
+          class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground disabled:opacity-60"
+          placeholder="Task title"
+          [value]="draftTitle()"
+          (input)="onTitleInput($event)"
+        />
+      </label>
+
+      <label class="flex flex-col gap-1.5 text-sm font-medium">
+        Notes
+        <textarea
+          rows="3"
+          class="resize-y rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground disabled:opacity-60"
+          [value]="draftNotes()"
+          (input)="onNotesInput($event)"
+        ></textarea>
+      </label>
+
+      <div class="grid grid-cols-2 gap-3">
+        <label class="flex flex-col gap-1.5 text-sm font-medium">
+          Status
+          <select
+            class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground disabled:opacity-60"
+            (change)="onStatusChange($event)"
+          >
+            <option value="todo" [selected]="draftStatus() === 'todo'">Todo</option>
+            <option value="doing" [selected]="draftStatus() === 'doing'">Doing</option>
+            <option value="done" [selected]="draftStatus() === 'done'">Done</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-1.5 text-sm font-medium">
+          Priority
+          <select
+            class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground disabled:opacity-60"
+            (change)="onPriorityChange($event)"
+          >
+            <option value="low" [selected]="draftPriority() === 'low'">Low</option>
+            <option value="medium" [selected]="draftPriority() === 'medium'">Medium</option>
+            <option value="high" [selected]="draftPriority() === 'high'">High</option>
+          </select>
+        </label>
+      </div>
+
+      <label class="flex flex-col gap-1.5 text-sm font-medium">
+        Due date
+        <input
+          type="date"
+          class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground disabled:opacity-60"
+          [value]="draftDueDate()"
+          (input)="onDueDateChange($event)"
+        />
+      </label>
+
+      <label class="flex flex-col gap-1.5 text-sm font-medium">
+        Project
+        <input
+          type="text"
+          class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground disabled:opacity-60"
+          placeholder="Optional project label"
+          data-testid="task-project-input"
+          [value]="draftProject()"
+          (input)="onProjectInput($event)"
+        />
+      </label>
+
+      <label class="flex flex-col gap-1.5 text-sm font-medium">
+        Recurrence
+        <select
+          class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground disabled:opacity-60"
+          data-testid="task-recurrence-input"
+          (change)="onRecurrenceChange($event)"
+        >
+          <option value="none" [selected]="draftRecurrence() === 'none'">None</option>
+          <option value="daily" [selected]="draftRecurrence() === 'daily'">Daily</option>
+          <option value="weekly" [selected]="draftRecurrence() === 'weekly'">Weekly</option>
+          <option value="monthly" [selected]="draftRecurrence() === 'monthly'">Monthly</option>
+        </select>
+      </label>
+
+      <label class="flex flex-col gap-1.5 text-sm font-medium">
+        Tags
+        <input
+          type="text"
+          class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground disabled:opacity-60"
+          placeholder="work, urgent"
+          [value]="draftTags()"
+          (input)="onTagsInput($event)"
+        />
+      </label>
+
+      @if (editingId() === null) {
+      <div class="flex flex-col gap-2" data-testid="task-draft-subtasks">
+        <span class="text-sm font-medium">Starter subtasks</span>
+        @if (draftSubtasks().length > 0) {
+        <ul class="flex flex-col gap-1">
+          @for (subtaskTitle of draftSubtasks(); track $index) {
+          <li
+            class="flex items-center gap-2 rounded-lg border border-border bg-background px-2 py-1 text-xs"
+            data-testid="task-draft-subtask"
+          >
+            <svg lucideListTree [size]="12" class="shrink-0 text-muted-foreground"></svg>
+            <span class="min-w-0 flex-1 truncate">{{ subtaskTitle }}</span>
+            <button
+              type="button"
+              class="shrink-0 text-muted-foreground hover:text-danger"
+              aria-label="Remove draft subtask"
+              (click)="removeDraftSubtask($index)"
+            >
+              <svg lucideX [size]="12"></svg>
+            </button>
+          </li>
+          }
+        </ul>
+        } @else {
+        <p class="text-[11px] text-muted-foreground">
+          No starter subtasks yet. Add one below or pick a template.
+        </p>
+        }
+        <div class="flex items-center gap-1.5">
+          <input
+            type="text"
+            class="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs"
+            placeholder="Add subtask…"
+            data-testid="task-draft-subtask-input"
+            [value]="draftSubtaskInput()"
+            (input)="onDraftSubtaskInput($event)"
+            (keydown.enter)="$event.preventDefault(); addDraftSubtask()"
+          />
+          <button
+            type="button"
+            class="inline-flex h-8 items-center gap-1 rounded-md border border-border px-2 text-[11px] font-medium transition-colors hover:bg-surface-muted"
+            data-testid="task-draft-subtask-add"
+            (click)="addDraftSubtask()"
+          >
+            <svg lucidePlus [size]="12"></svg>
+            Add
+          </button>
+        </div>
+      </div>
+      } @else {
+      <p class="text-[11px] leading-4 text-muted-foreground">
+        Existing subtasks are preserved here; manage them from the task card.
+      </p>
+      }
+
+      <button
+        type="submit"
+        class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+        [disabled]="busy()"
+        data-testid="task-save"
+      >
+        <svg lucideSave [size]="15"></svg>
+        {{ editingId() === null ? 'Create encrypted task' : 'Save encrypted changes' }}
+      </button>
+    </form>
+  </div>
+
+  @if (confirmDeleteId()) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+    role="presentation"
+    (click)="cancelDelete()"
+  >
+    <div
+      class="w-full max-w-sm rounded-2xl border border-border bg-surface p-5 shadow-2xl"
+      role="alertdialog"
+      aria-modal="true"
+      aria-label="Delete task"
+      (click)="$event.stopPropagation()"
+    >
+      <h2 class="text-base font-semibold">Delete this task?</h2>
+      <p class="mt-1 text-sm text-muted-foreground">
+        A tombstone is queued for sync. The ciphertext is removed from this device on the next sync.
+      </p>
+      <div class="mt-4 flex flex-wrap gap-2">
+        @if (pendingDeleteTask(); as pendingTask) {
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg bg-danger px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90"
+          data-testid="task-delete-confirm"
+          (click)="deleteTask(pendingTask)"
+        >
+          <svg lucideTrash [size]="14"></svg>
+          Delete task
+        </button>
+        }
+        <button
+          type="button"
+          class="rounded-lg border border-border px-4 py-2 text-sm font-medium transition-colors hover:bg-surface-muted"
+          (click)="cancelDelete()"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+  } }
 </section>

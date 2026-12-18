@@ -1,5 +1,5 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { ApiError } from '@workdesk/api-client';
 import {
   LucideCheck,
@@ -131,8 +131,10 @@ export class SyncedVault {
   private readonly vaultSession = inject(VaultSessionService);
   private readonly syncEngine = inject(SyncEngineService);
   private readonly vaultSecrets = inject(VaultSecretsService);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private recoveryVersion = 0;
+  private requestedItemId: string | null = null;
 
   protected readonly secretKinds = SECRET_KINDS;
   protected readonly filterOptions = FILTER_OPTIONS;
@@ -256,15 +258,35 @@ export class SyncedVault {
       this.clearRecoverySecrets();
       this.recoveryOpen.set(false);
     });
+    const routerSubscription = this.router.events.subscribe((event) => {
+      if (event instanceof NavigationEnd) this.applyRequestedItemFromUrl();
+    });
     this.destroyRef.onDestroy(() => {
       unsubscribe();
+      routerSubscription.unsubscribe();
       this.recoveryVersion += 1;
       this.passphrase.set('');
       this.clearRecoverySecrets();
     });
+    this.applyRequestedItemFromUrl();
     if (this.vaultSession.unlocked() && this.auth.user() !== null) {
-      void this.vaultSecrets.refresh();
+      void this.vaultSecrets.refresh().then(() => this.applyRequestedItem());
     }
+  }
+
+  private applyRequestedItemFromUrl(): void {
+    this.requestedItemId = this.router.parseUrl(this.router.url).queryParamMap.get('item');
+    this.applyRequestedItem();
+  }
+
+  private applyRequestedItem(): void {
+    const id = this.requestedItemId;
+    if (id === null || !this.vaultSession.unlocked()) return;
+    const secret = this.secrets().find((entry) => entry.id === id);
+    if (secret === undefined || this.editingId() === secret.id) return;
+    this.filter.set('all');
+    this.query.set('');
+    this.editSecret(secret);
   }
 
   protected field(name: string): string {
@@ -517,6 +539,7 @@ export class SyncedVault {
     this.recoveryOpen.set(false);
     this.notice.set(message);
     await this.vaultSecrets.refresh();
+    this.applyRequestedItem();
   }
 
   protected lockVault(): void {
@@ -534,6 +557,7 @@ export class SyncedVault {
     try {
       await this.syncEngine.syncNow();
       await this.vaultSecrets.refresh();
+      this.applyRequestedItem();
       if (this.syncError() === null) this.notice.set('Sync complete.');
     } catch (error) {
       this.localError.set(this.describeError(error));

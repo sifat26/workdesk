@@ -9,10 +9,13 @@ import {
   calculateNextDueDate,
   InvalidUrlError,
   isSafeHttpUrl,
+  MAX_NOTE_ATTACHMENTS,
   normalizeTags,
   parseTagsInput,
   validateHttpUrl,
+  validateNoteAttachment,
   VaultItemsService,
+  type NoteAttachment,
   type TaskPayload,
 } from './vault-items.service';
 import { VaultSessionService } from './vault-session.service';
@@ -308,6 +311,152 @@ describe('VaultItemsService', () => {
     expect(task?.payload.subtasks).toEqual([]);
     expect(task?.payload.recurrence).toBe('none');
     expect(task?.payload.project).toBe('');
+  });
+
+  it('validates and encrypts strict image attachments and defaults legacy notes to none', async () => {
+    const { vaultItems, store, vaultSession } = setup();
+    const valid: NoteAttachment = {
+      id: 'attachment-1',
+      name: ' diagram.png ',
+      mimeType: 'image/png',
+      dataUrl: 'data:image/png;base64,AAAA',
+    };
+    expect(validateNoteAttachment(valid)).toEqual({ ...valid, name: 'diagram.png' });
+    expect(
+      validateNoteAttachment({
+        ...valid,
+        mimeType: 'image/jpeg',
+        dataUrl: 'data:image/jpeg;base64,AAAA',
+      }),
+    ).not.toBeNull();
+    expect(
+      validateNoteAttachment({
+        ...valid,
+        mimeType: 'image/webp',
+        dataUrl: 'data:image/webp;base64,AAAA',
+      }),
+    ).not.toBeNull();
+
+    for (const invalid of [
+      { ...valid, dataUrl: 'data:text/html;base64,AAAA' },
+      { ...valid, dataUrl: 'javascript:alert(1)' },
+      { ...valid, dataUrl: 'data:image/svg+xml;base64,AAAA' },
+      { ...valid, dataUrl: 'data:image/jpeg;base64,AAAA' },
+      { ...valid, dataUrl: 'data:image/png;base64,AAA' },
+      { ...valid, dataUrl: 'data:image/png;base64,AAAA=' },
+      { ...valid, dataUrl: `data:image/png;base64,${'A'.repeat(262144)}` },
+      { ...valid, name: 'bad\nname' },
+      { ...valid, id: '  ' },
+    ]) {
+      expect(validateNoteAttachment(invalid)).toBeNull();
+    }
+
+    const five: NoteAttachment[] = Array.from({ length: MAX_NOTE_ATTACHMENTS + 1 }, (_, index) => ({
+      id: `attachment-${index}`,
+      name: `image-${index}.png`,
+      mimeType: 'image/png',
+      dataUrl: 'data:image/png;base64,AAAA',
+    }));
+    const note = await vaultItems.createNote({
+      title: 'Diagram note',
+      markdown: 'Embedded image',
+      tags: ['design'],
+      pinned: false,
+      attachments: [
+        valid,
+        { ...valid, id: 'invalid', dataUrl: 'data:text/html;base64,AAAA' },
+        { ...valid, id: valid.id },
+        ...five,
+      ],
+    });
+    expect(note.payload.attachments).toHaveLength(MAX_NOTE_ATTACHMENTS);
+    expect(note.payload.attachments?.[0]?.name).toBe('diagram.png');
+    expect(note.payload.attachments?.map((attachment) => attachment.id)).not.toContain('invalid');
+    await vaultItems.refresh();
+    expect(vaultItems.notes()[0]?.payload.attachments?.[0]).toEqual({
+      ...valid,
+      name: 'diagram.png',
+    });
+    for (const row of await store.listItems()) {
+      expect(row.envelopeJson).not.toContain('data:image/png;base64');
+      expect(row.envelopeJson).not.toContain('diagram.png');
+    }
+
+    const legacyEnvelope = await vaultSession.encryptRecord(
+      new TextEncoder().encode(
+        JSON.stringify({
+          title: 'Legacy note',
+          markdown: 'No attachments field',
+          tags: [],
+          pinned: false,
+          updatedAt: '2026-12-17T00:00:00Z',
+        }),
+      ),
+      'legacy-note',
+    );
+    await store.putItem('user-1', {
+      id: 'legacy-note',
+      itemType: 'note',
+      revision: 1,
+      syncSeq: 1,
+      envelopeJson: legacyEnvelope,
+      deletedAt: null,
+      updatedAt: '2026-12-17T00:00:00Z',
+      dirty: false,
+    });
+    await vaultItems.refresh();
+    expect(
+      vaultItems.notes().find((entry) => entry.id === 'legacy-note')?.payload.attachments,
+    ).toEqual([]);
+  });
+
+  it('round-trips link collection/readLater and defaults missing legacy fields', async () => {
+    const { vaultItems, store, vaultSession } = setup();
+    const link = await vaultItems.createLink({
+      title: 'Read later item',
+      url: 'https://example.com/read',
+      description: '',
+      tags: [],
+      favorite: false,
+      collection: 'Research',
+      readLater: true,
+    });
+    expect(link.payload.collection).toBe('Research');
+    expect(link.payload.readLater).toBe(true);
+    const updated = await vaultItems.updateLink(link.id, {
+      ...link.payload,
+      favorite: true,
+    });
+    expect(updated.payload.collection).toBe('Research');
+    expect(updated.payload.readLater).toBe(true);
+
+    const legacyEnvelope = await vaultSession.encryptRecord(
+      new TextEncoder().encode(
+        JSON.stringify({
+          title: 'Legacy link',
+          url: 'https://legacy.example/',
+          description: 'Old format',
+          tags: ['old'],
+          favorite: false,
+          updatedAt: '2026-12-17T00:00:00Z',
+        }),
+      ),
+      'legacy-link',
+    );
+    await store.putItem('user-1', {
+      id: 'legacy-link',
+      itemType: 'link',
+      revision: 1,
+      syncSeq: 1,
+      envelopeJson: legacyEnvelope,
+      deletedAt: null,
+      updatedAt: '2026-12-17T00:00:00Z',
+      dirty: false,
+    });
+    await vaultItems.refresh();
+    const legacy = vaultItems.links().find((entry) => entry.id === 'legacy-link');
+    expect(legacy?.payload.collection).toBe('');
+    expect(legacy?.payload.readLater).toBe(false);
   });
 
   it('calculates recurring next due dates and builds reset next occurrences', () => {

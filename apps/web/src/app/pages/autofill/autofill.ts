@@ -1,5 +1,5 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import {
   LucideCheck,
   LucideCloudOff,
@@ -89,6 +89,9 @@ export class AutofillPage {
   protected readonly vaultSession = inject(VaultSessionService);
   protected readonly syncEngine = inject(SyncEngineService);
   protected readonly profilesService = inject(AutofillProfilesService);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private requestedItemId: string | null = null;
 
   protected readonly fakeDataLabel = FAKE_TEST_DATA_LABEL;
   protected readonly categories = AUTOFILL_CATEGORIES;
@@ -131,7 +134,27 @@ export class AutofillPage {
   });
 
   constructor() {
+    const routerSubscription = this.router.events.subscribe((event) => {
+      if (event instanceof NavigationEnd) this.applyRequestedItemFromUrl();
+    });
+    this.destroyRef.onDestroy(() => routerSubscription.unsubscribe());
+    this.applyRequestedItemFromUrl();
     void this.auth.initialize().then(() => this.reload());
+  }
+
+  private applyRequestedItemFromUrl(): void {
+    this.requestedItemId = this.router.parseUrl(this.router.url).queryParamMap.get('item');
+    this.applyRequestedItem();
+  }
+
+  private applyRequestedItem(): void {
+    const id = this.requestedItemId;
+    if (id === null || !this.profilesService.canRead()) return;
+    const profile = this.profiles().find((entry) => entry.id === id);
+    if (profile === undefined || this.editingId() === profile.id) return;
+    this.categoryFilter.set('all');
+    this.query.set('');
+    this.editProfile(profile);
   }
 
   protected reload(): Promise<void> {
@@ -139,7 +162,7 @@ export class AutofillPage {
       this.profilesService.clear();
       return Promise.resolve();
     }
-    return this.profilesService.refresh();
+    return this.profilesService.refresh().then(() => this.applyRequestedItem());
   }
 
   protected categoryLabel(category: AutofillCategory | 'all'): string {

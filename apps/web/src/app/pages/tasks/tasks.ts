@@ -1,5 +1,6 @@
-﻿import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+﻿import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   LucideBell,
   LucideBellRing,
@@ -34,9 +35,40 @@ import {
   type VaultItem,
 } from '../../core/vault-items.service';
 import { VaultSessionService } from '../../core/vault-session.service';
+import {
+  applyDeveloperTaskTemplate,
+  buildMonthCalendar,
+  DEVELOPER_TASK_TEMPLATES,
+  formatLocalDateKey,
+  isDateInMonth,
+  keyTasksByDueDate,
+} from '../../core/task-planning';
 
 type TaskItem = VaultItem<'task'>;
 type TaskFilter = 'all' | 'active' | 'overdue' | 'completed';
+type TaskViewMode = 'list' | 'calendar';
+
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+] as const;
+
+const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+
+function currentMonthAnchor(): { year: number; month: number } {
+  const now = new Date();
+  return { year: now.getFullYear(), month: now.getMonth() + 1 };
+}
 
 function fieldValue(event: Event): string {
   const target = event.target;
@@ -106,6 +138,9 @@ function initialReminderPermission(): boolean {
   templateUrl: './tasks.html',
 })
 export class TasksPage {
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly initialAnchor = currentMonthAnchor();
   protected readonly auth = inject(AuthService);
   protected readonly vaultSession = inject(VaultSessionService);
   protected readonly items = inject(VaultItemsService);
@@ -114,6 +149,18 @@ export class TasksPage {
   protected readonly query = signal('');
   protected readonly filter = signal<TaskFilter>('all');
   protected readonly projectFilter = signal<string | null>(null);
+  protected readonly viewMode = signal<TaskViewMode>('list');
+  protected readonly calendarYear = signal(this.initialAnchor.year);
+  protected readonly calendarMonth = signal(this.initialAnchor.month);
+  protected readonly selectedDate = signal<string | null>(null);
+  protected readonly quickDueDate = signal<string | null>(null);
+  protected readonly highlightedTaskId = signal<string | null>(null);
+  protected readonly selectedTemplateId = signal<string | null>(null);
+  protected readonly draftSubtasks = signal<readonly string[]>([]);
+  protected readonly draftSubtaskInput = signal('');
+  private readonly requestedItemId = signal<string | null>(null);
+  protected readonly developerTemplates = DEVELOPER_TASK_TEMPLATES;
+  protected readonly weekdayLabels = WEEKDAY_LABELS;
   protected readonly quickTitle = signal('');
   protected readonly editingId = signal<string | null>(null);
   protected readonly draftTitle = signal('');
@@ -182,6 +229,24 @@ export class TasksPage {
       });
   });
 
+  protected readonly tasksByDueDate = computed(() => keyTasksByDueDate(this.filteredTasks()));
+
+  protected readonly calendar = computed(() =>
+    buildMonthCalendar(this.calendarYear(), this.calendarMonth(), this.filteredTasks()),
+  );
+
+  protected readonly calendarLabel = computed(() => {
+    const year = this.calendarYear();
+    const month = this.calendarMonth();
+    return `${MONTH_NAMES[month - 1] ?? ''} ${year}`;
+  });
+
+  protected readonly selectedDateTasks = computed(() => {
+    const date = this.selectedDate();
+    if (date === null) return [];
+    return this.tasksByDueDate().get(date) ?? [];
+  });
+
   protected readonly pendingDeleteTask = computed<TaskItem | null>(() => {
     const id = this.confirmDeleteId();
     if (id === null) return null;
@@ -201,7 +266,19 @@ export class TasksPage {
   }
 
   constructor() {
-    void this.auth.initialize().then(() => this.reload());
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const itemId = params.get('item');
+      this.requestedItemId.set(itemId);
+      if (itemId === null || itemId.trim().length === 0) {
+        this.highlightedTaskId.set(null);
+        return;
+      }
+      this.applyItemQuery();
+    });
+    void this.auth
+      .initialize()
+      .then(() => this.reload())
+      .then(() => this.applyItemQuery());
   }
 
   protected reload(): Promise<void> {
@@ -222,6 +299,86 @@ export class TasksPage {
 
   protected setFilter(filter: TaskFilter): void {
     this.filter.set(filter);
+  }
+
+  protected setViewMode(mode: TaskViewMode): void {
+    this.viewMode.set(mode);
+  }
+
+  protected previousMonth(): void {
+    this.shiftCalendarMonth(-1);
+  }
+
+  protected nextMonth(): void {
+    this.shiftCalendarMonth(1);
+  }
+
+  protected goToToday(): void {
+    const now = new Date();
+    const today = formatLocalDateKey(now);
+    this.calendarYear.set(now.getFullYear());
+    this.calendarMonth.set(now.getMonth() + 1);
+    this.selectedDate.set(today);
+    this.quickDueDate.set(today);
+  }
+
+  protected selectCalendarDay(date: string): void {
+    this.selectedDate.set(date);
+    this.quickDueDate.set(date);
+  }
+
+  protected clearQuickDueDate(): void {
+    this.quickDueDate.set(null);
+  }
+
+  private shiftCalendarMonth(delta: number): void {
+    const shifted = new Date(Date.UTC(this.calendarYear(), this.calendarMonth() - 1 + delta, 1));
+    const year = shifted.getUTCFullYear();
+    const month = shifted.getUTCMonth() + 1;
+    this.calendarYear.set(year);
+    this.calendarMonth.set(month);
+    const selected = this.selectedDate();
+    if (selected !== null && !isDateInMonth(selected, year, month)) {
+      this.selectedDate.set(null);
+      if (this.quickDueDate() === selected) this.quickDueDate.set(null);
+    }
+  }
+
+  protected applyTemplate(templateId: string): void {
+    const draft = applyDeveloperTaskTemplate(templateId);
+    if (draft === null) return;
+    this.editingId.set(null);
+    this.selectedTemplateId.set(draft.templateId);
+    this.draftTitle.set(draft.title);
+    this.draftNotes.set(draft.notes);
+    this.draftStatus.set('todo');
+    this.draftPriority.set(draft.priority);
+    this.draftDueDate.set(this.quickDueDate() ?? '');
+    this.draftTags.set(draft.tags.join(', '));
+    this.draftProject.set('');
+    this.draftRecurrence.set('none');
+    this.draftSubtasks.set(draft.subtasks.map((subtask) => subtask.title));
+    this.draftSubtaskInput.set('');
+    this.highlightedTaskId.set(null);
+    this.localError.set(null);
+    this.notice.set(null);
+  }
+
+  protected onDraftSubtaskInput(event: Event): void {
+    this.draftSubtaskInput.set(fieldValue(event));
+  }
+
+  protected addDraftSubtask(): void {
+    const title = this.draftSubtaskInput().trim();
+    if (title.length === 0) return;
+    this.draftSubtasks.update((current) => [...current, title]);
+    this.draftSubtaskInput.set('');
+  }
+
+  protected removeDraftSubtask(index: number): void {
+    this.draftSubtasks.update((current) =>
+      current.filter((_, currentIndex) => currentIndex !== index),
+    );
   }
 
   protected onProjectFilterChange(event: Event): void {
@@ -279,7 +436,7 @@ export class TasksPage {
         notes: '',
         status: 'todo',
         priority: 'medium',
-        dueDate: null,
+        dueDate: this.quickDueDate(),
         tags: [],
         subtasks: [],
         recurrence: 'none',
@@ -388,6 +545,7 @@ export class TasksPage {
 
   protected startNewEditor(): void {
     this.editingId.set(null);
+    this.selectedTemplateId.set(null);
     this.draftTitle.set('');
     this.draftNotes.set('');
     this.draftStatus.set('todo');
@@ -396,12 +554,16 @@ export class TasksPage {
     this.draftTags.set('');
     this.draftProject.set('');
     this.draftRecurrence.set('none');
+    this.draftSubtasks.set([]);
+    this.draftSubtaskInput.set('');
+    this.highlightedTaskId.set(null);
     this.localError.set(null);
     this.notice.set(null);
   }
 
   protected editTask(task: TaskItem): void {
     this.editingId.set(task.id);
+    this.selectedTemplateId.set(null);
     this.draftTitle.set(task.payload.title);
     this.draftNotes.set(task.payload.notes);
     this.draftStatus.set(task.payload.status);
@@ -410,6 +572,9 @@ export class TasksPage {
     this.draftTags.set(task.payload.tags.join(', '));
     this.draftProject.set(task.payload.project);
     this.draftRecurrence.set(task.payload.recurrence);
+    this.draftSubtasks.set([]);
+    this.draftSubtaskInput.set('');
+    this.highlightedTaskId.set(null);
     this.localError.set(null);
     this.notice.set(null);
   }
@@ -419,7 +584,7 @@ export class TasksPage {
   }
 
   protected async saveEditedTask(): Promise<void> {
-    if (this.busy() || this.editingId() === null) return;
+    if (this.busy()) return;
     if (!this.items.canRead()) {
       this.localError.set('Unlock your synced vault to save tasks.');
       return;
@@ -430,24 +595,39 @@ export class TasksPage {
       return;
     }
     const editingId = this.editingId();
-    if (editingId === null) return;
-    const existing = this.items.tasks().find((task) => task.id === editingId);
     this.busy.set(true);
     this.localError.set(null);
     this.notice.set(null);
     try {
       const dueDate = this.draftDueDate().trim();
-      const previousStatus = existing?.payload.status ?? 'todo';
-      const updated = await this.items.updateTask(editingId, {
+      const payload = {
         title,
         notes: this.draftNotes().trim(),
         status: this.draftStatus(),
         priority: this.draftPriority(),
         dueDate: dueDate.length === 0 ? null : dueDate,
         tags: parseTagsInput(this.draftTags()),
-        subtasks: existing?.payload.subtasks ?? [],
         recurrence: this.draftRecurrence(),
         project: this.draftProject().trim(),
+      };
+      if (editingId === null) {
+        await this.items.createTask({
+          ...payload,
+          subtasks: this.draftSubtasks().map((subtaskTitle) => ({
+            id: globalThis.crypto.randomUUID(),
+            title: subtaskTitle,
+            done: false,
+          })),
+        });
+        this.startNewEditor();
+        this.notice.set('Task encrypted locally and queued for sync.');
+        return;
+      }
+      const existing = this.items.tasks().find((task) => task.id === editingId);
+      const previousStatus = existing?.payload.status ?? 'todo';
+      const updated = await this.items.updateTask(editingId, {
+        ...payload,
+        subtasks: existing?.payload.subtasks ?? [],
       });
       this.startNewEditor();
       if (previousStatus !== 'done' && updated.payload.status === 'done') {
@@ -466,6 +646,19 @@ export class TasksPage {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  private applyItemQuery(): void {
+    const itemId = this.requestedItemId()?.trim() ?? '';
+    if (itemId.length === 0) return;
+    const task = this.items.tasks().find((entry) => entry.id === itemId);
+    if (task === undefined) return;
+    this.query.set('');
+    this.filter.set('all');
+    this.projectFilter.set(null);
+    this.viewMode.set('list');
+    this.editTask(task);
+    this.highlightedTaskId.set(task.id);
   }
 
   protected async setStatus(task: TaskItem, status: TaskPayload['status']): Promise<void> {

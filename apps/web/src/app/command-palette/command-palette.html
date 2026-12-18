@@ -18,8 +18,8 @@
         #paletteInput
         type="text"
         class="h-12 w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
-        placeholder="Jump to a workspace section…"
-        aria-label="Search workspace sections"
+        placeholder="Search pages, notes, links, tasks, vault and autofill…"
+        aria-label="Search workspace pages and content"
         role="combobox"
         aria-expanded="true"
         aria-controls="command-palette-list"
@@ -36,28 +36,54 @@
       </kbd>
     </div>
 
-    <ul id="command-palette-list" role="listbox" class="max-h-80 overflow-y-auto p-2">
-      @for (item of filteredItems(); track item.path; let index = $index) {
+    <ul id="command-palette-list" role="listbox" class="max-h-96 overflow-y-auto p-2">
+      @for (group of groups(); track group.group) {
         <li
-          [id]="'command-option-' + index"
-          role="option"
-          [attr.aria-selected]="index === selectedIndex()"
-          [class]="
-            'flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors ' +
-            (index === selectedIndex()
-              ? 'bg-accent text-accent-foreground'
-              : 'text-foreground hover:bg-surface-muted')
-          "
-          (mouseenter)="selectedIndex.set(index)"
-          (click)="select(item)"
+          role="presentation"
+          class="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"
         >
-          <app-nav-icon [name]="item.icon" [size]="16" />
-          <span class="min-w-0 flex-1">
-            <span class="block font-medium">{{ item.label }}</span>
-            <span class="block truncate text-xs text-muted-foreground">{{ item.description }}</span>
-          </span>
-          <span class="font-mono text-[11px] text-muted-foreground">{{ item.path }}</span>
+          {{ group.group }}
         </li>
+        @for (entry of group.items; track entry.result.key) {
+          <li
+            [id]="'command-option-' + entry.index"
+            role="option"
+            [attr.aria-selected]="entry.index === selectedIndex()"
+            [class]="
+              'flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors ' +
+              (entry.index === selectedIndex()
+                ? 'bg-accent text-accent-foreground'
+                : 'text-foreground hover:bg-surface-muted')
+            "
+            (mouseenter)="selectedIndex.set(entry.index)"
+            (click)="select(entry.result)"
+          >
+            @if (entry.result.icon) {
+              <app-nav-icon [name]="entry.result.icon" [size]="16" />
+            } @else if (entry.result.group === 'Notes') {
+              <svg lucideFileText class="shrink-0" [size]="16"></svg>
+            } @else if (entry.result.group === 'Links') {
+              <svg lucideLink class="shrink-0" [size]="16"></svg>
+            } @else if (entry.result.group === 'Tasks') {
+              <svg lucideListTodo class="shrink-0" [size]="16"></svg>
+            } @else if (entry.result.group === 'Vault') {
+              <svg lucideKeyRound class="shrink-0" [size]="16"></svg>
+            } @else {
+              <svg lucideUserCheck class="shrink-0" [size]="16"></svg>
+            }
+            <span class="min-w-0 flex-1">
+              <span class="block truncate font-medium">{{ entry.result.title }}</span>
+              <span class="block truncate text-xs text-muted-foreground">
+                {{ entry.result.subtitle }}
+              </span>
+            </span>
+            @if (entry.result.group === 'Pages') {
+              <span class="font-mono text-[11px] text-muted-foreground">
+                {{ entry.result.path }}
+              </span>
+            }
+          </li>
+        }
       } @empty {
         <li class="px-3 py-8 text-center text-sm text-muted-foreground">
           No matching workspace section.

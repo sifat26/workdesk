@@ -95,6 +95,111 @@ describe('link bookmarks import/export', () => {
       description: "Line's description",
       tags: ['docs', 'reading'],
       favorite: false,
+      collection: '',
+      readLater: false,
+    });
+  });
+
+  it('defaults missing collection/readLater in legacy JSON and normalizes imports', () => {
+    const legacy = JSON.stringify({
+      version: 1,
+      links: [
+        {
+          title: 'Legacy',
+          url: 'https://example.com/legacy',
+          description: 'Old export',
+          tags: ['old'],
+          favorite: true,
+        },
+        {
+          title: 'Invalid extras',
+          url: 'https://example.com/extras',
+          collection: 42,
+          readLater: 'true',
+        },
+        {
+          title: 'Trimmed',
+          url: 'https://example.com/trimmed',
+          collection: '  Research  ',
+          readLater: true,
+        },
+        {
+          title: 'Too long',
+          url: 'https://example.com/long',
+          collection: `  ${'x'.repeat(150)}  `,
+        },
+      ],
+    });
+
+    const result = parseLinksJson(legacy);
+
+    expect(result.rejected).toBe(0);
+    expect(result.links).toHaveLength(4);
+    expect(result.links[0]).toMatchObject({
+      title: 'Legacy',
+      collection: '',
+      readLater: false,
+    });
+    expect(result.links[1]).toMatchObject({
+      title: 'Invalid extras',
+      collection: '',
+      readLater: false,
+    });
+    expect(result.links[2]).toMatchObject({
+      title: 'Trimmed',
+      collection: 'Research',
+      readLater: true,
+    });
+    expect(result.links[3]?.collection).toHaveLength(120);
+    expect(result.links[3]?.readLater).toBe(false);
+  });
+
+  it('round-trips collection and readLater through JSON export/import', () => {
+    const json = exportLinksJson(
+      [
+        link({ collection: '  Research  ', readLater: true }),
+        link({ url: 'https://example.com/plain' }),
+      ],
+      '2026-12-18T00:00:00Z',
+    );
+    const raw = JSON.parse(json) as { links: Record<string, unknown>[] };
+    expect(raw.links[0]).toMatchObject({ collection: 'Research', readLater: true });
+    expect(raw.links[1]).toMatchObject({ collection: '', readLater: false });
+
+    const imported = parseLinksJson(json);
+    expect(imported.rejected).toBe(0);
+    expect(imported.links[0]).toMatchObject({ collection: 'Research', readLater: true });
+    expect(imported.links[1]).toMatchObject({ collection: '', readLater: false });
+  });
+
+  it('round-trips collection and readLater through HTML and escapes malicious values', () => {
+    const maliciousCollection = '"><script>alert(1)</script>';
+    const html = exportLinksHtml([
+      link({
+        collection: maliciousCollection,
+        readLater: true,
+        title: 'Read me',
+      }),
+      link({ url: 'https://example.com/plain' }),
+    ]);
+
+    expect(html).not.toContain('<script>');
+    expect(html).toContain('COLLECTION="&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"');
+    expect(html).toContain('READLATER="true"');
+    expect(html).toContain('HREF="https://example.com/plain" TAGS="docs,reading">Example</A>');
+
+    const imported = parseLinksHtml(html);
+    expect(imported.rejected).toBe(0);
+    expect(imported.links).toHaveLength(2);
+    expect(imported.links[0]).toMatchObject({
+      url: 'https://example.com/page',
+      collection: maliciousCollection,
+      readLater: true,
+    });
+    expect(imported.links[1]).toMatchObject({
+      url: 'https://example.com/plain',
+      collection: '',
+      readLater: false,
     });
   });
 
@@ -107,6 +212,8 @@ describe('link bookmarks import/export', () => {
         description: '',
         tags: [],
         favorite: false,
+        collection: '',
+        readLater: false,
       },
       {
         title: 'New',
@@ -114,6 +221,8 @@ describe('link bookmarks import/export', () => {
         description: 'New site',
         tags: ['New'],
         favorite: true,
+        collection: '  Reading  ',
+        readLater: true,
       },
       {
         title: 'Duplicate in batch',
@@ -121,6 +230,8 @@ describe('link bookmarks import/export', () => {
         description: '',
         tags: [],
         favorite: false,
+        collection: '',
+        readLater: false,
       },
       {
         title: 'Unsafe',
@@ -128,6 +239,8 @@ describe('link bookmarks import/export', () => {
         description: '',
         tags: [],
         favorite: false,
+        collection: '',
+        readLater: false,
       },
     ];
 
@@ -142,6 +255,25 @@ describe('link bookmarks import/export', () => {
       description: 'New site',
       tags: ['new'],
       favorite: true,
+      collection: 'Reading',
+      readLater: true,
     });
+  });
+
+  it('planLinkImport preserves legacy defaults when collection/readLater are missing', () => {
+    const legacyIncoming = [
+      {
+        title: 'Legacy',
+        url: 'https://legacy.example/',
+        description: '',
+        tags: [],
+        favorite: false,
+      },
+    ] as unknown as Parameters<typeof planLinkImport>[1];
+
+    const plan = planLinkImport([], legacyIncoming);
+
+    expect(plan.toCreate).toHaveLength(1);
+    expect(plan.toCreate[0]).toMatchObject({ collection: '', readLater: false });
   });
 });

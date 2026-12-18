@@ -4,17 +4,17 @@ export const routes: Routes = [
   {
     path: '',
     loadComponent: () => import('./pages/overview/overview').then((module) => module.OverviewPage),
-    title: 'Overview Â· WorkDesk',
+    title: 'Overview · WorkDesk',
   },
   {
     path: 'auth',
     loadComponent: () => import('./pages/auth/auth').then((module) => module.AuthPage),
-    title: 'Account access Â· WorkDesk',
+    title: 'Account access · WorkDesk',
   },
   {
     path: 'vault',
     loadComponent: () => import('./pages/vault/vault').then((module) => module.VaultPage),
-    title: 'Vault Â· WorkDesk',
+    title: 'Vault · WorkDesk',
   },
   {
     path: 'autofill',
@@ -31,22 +31,22 @@ export const routes: Routes = [
     path: 'knowledge',
     loadComponent: () =>
       import('./pages/knowledge/knowledge').then((module) => module.KnowledgePage),
-    title: 'Knowledge Hub Â· WorkDesk',
+    title: 'Knowledge Hub · WorkDesk',
   },
   {
     path: 'links',
     loadComponent: () => import('./pages/links/links').then((module) => module.LinksPage),
-    title: 'Links Â· WorkDesk',
+    title: 'Links · WorkDesk',
   },
   {
     path: 'tasks',
     loadComponent: () => import('./pages/tasks/tasks').then((module) => module.TasksPage),
-    title: 'Tasks Â· WorkDesk',
+    title: 'Tasks · WorkDesk',
   },
   {
     path: 'toolbox',
     loadComponent: () => import('./pages/toolbox/toolbox').then((module) => module.ToolboxPage),
-    title: 'Dev Toolbox Â· WorkDesk',
+    title: 'Dev Toolbox · WorkDesk',
   },
   {
     path: 'capture',
@@ -67,12 +67,12 @@ export const routes: Routes = [
   {
     path: 'settings',
     loadComponent: () => import('./pages/settings/settings').then((module) => module.SettingsPage),
-    title: 'Settings Â· WorkDesk',
+    title: 'Settings · WorkDesk',
   },
   {
     path: '**',
     loadComponent: () =>
       import('./pages/not-found/not-found').then((module) => module.NotFoundPage),
-    title: 'Not Found Â· WorkDesk',
+    title: 'Not Found · WorkDesk',
   },
 ];

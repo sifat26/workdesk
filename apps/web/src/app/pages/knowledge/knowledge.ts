@@ -1,10 +1,14 @@
-﻿import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+﻿import { Component, computed, DestroyRef, HostListener, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DomSanitizer, type SafeHtml, type SafeResourceUrl } from '@angular/platform-browser';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   LucideCloudOff,
   LucideCopy,
   LucideDownload,
   LucideFileText,
+  LucideImage,
+  LucideFileUp,
   LucideInfo,
   LucideLoaderCircle,
   LucideLock,
@@ -24,7 +28,15 @@ import { AuthService } from '../../core/auth.service';
 import { downloadTextFile, sanitizeFilename } from '../../core/download';
 import { renderMarkdownPreview } from '../../core/markdown';
 import { SyncEngineService } from '../../core/sync-engine.service';
-import { isSafeHttpUrl, VaultItemsService, type VaultItem } from '../../core/vault-items.service';
+import {
+  ALLOWED_IMAGE_MIME_TYPES,
+  isSafeHttpUrl,
+  VaultItemsService,
+  validateNoteAttachment,
+  type AllowedImageMimeType,
+  type NoteAttachment,
+  type VaultItem,
+} from '../../core/vault-items.service';
 import { VaultSessionService } from '../../core/vault-session.service';
 
 type EditorView = 'write' | 'split' | 'preview';
@@ -45,6 +57,40 @@ function parseTagInput(value: string): string[] {
     .filter((tag) => tag.length > 0);
 }
 
+const MAX_NOTE_ATTACHMENTS = 4;
+
+function allowedImageMimeType(value: string): AllowedImageMimeType | null {
+  const normalized = value.trim().toLowerCase();
+  return (ALLOWED_IMAGE_MIME_TYPES as readonly string[]).includes(normalized)
+    ? (normalized as AllowedImageMimeType)
+    : null;
+}
+
+function imageExtension(type: AllowedImageMimeType): string {
+  if (type === 'image/png') return 'png';
+  if (type === 'image/jpeg') return 'jpg';
+  return 'webp';
+}
+
+function validatedAttachments(
+  attachments: readonly NoteAttachment[] | undefined,
+): NoteAttachment[] {
+  if (attachments === undefined) return [];
+  const validated: NoteAttachment[] = [];
+  for (const attachment of attachments) {
+    if (validated.length >= MAX_NOTE_ATTACHMENTS) break;
+    const result = validateNoteAttachment(attachment);
+    if (result !== null) validated.push(result);
+  }
+  return validated;
+}
+
+function isAllowedPdfFile(file: File): boolean {
+  const type = file.type.trim().toLowerCase();
+  if (type === 'application/pdf') return true;
+  return type.length === 0 && file.name.toLowerCase().endsWith('.pdf');
+}
+
 @Component({
   selector: 'app-knowledge-page',
   imports: [
@@ -53,6 +99,8 @@ function parseTagInput(value: string): string[] {
     LucideCopy,
     LucideDownload,
     LucideFileText,
+    LucideFileUp,
+    LucideImage,
     LucideInfo,
     LucideLoaderCircle,
     LucideLock,
@@ -75,6 +123,9 @@ export class KnowledgePage {
   protected readonly vaultSession = inject(VaultSessionService);
   protected readonly items = inject(VaultItemsService);
   protected readonly syncEngine = inject(SyncEngineService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly sanitizer = inject(DomSanitizer);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly query = signal('');
   protected readonly selectedTag = signal<string | null>(null);
@@ -85,10 +136,18 @@ export class KnowledgePage {
   protected readonly draftTags = signal('');
   protected readonly draftPinned = signal(false);
   protected readonly draftPreview = signal('');
+  protected readonly draftPreviewHtml = computed<SafeHtml>(() =>
+    this.sanitizer.bypassSecurityTrustHtml(this.draftPreview()),
+  );
   protected readonly confirmDeleteId = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly localError = signal<string | null>(null);
   protected readonly notice = signal<string | null>(null);
+  protected readonly draftAttachments = signal<NoteAttachment[]>([]);
+  protected readonly lightboxSrc = signal<string | null>(null);
+  protected readonly pdfUrl = signal<SafeResourceUrl | null>(null);
+  private pdfObjectUrl: string | null = null;
+  private requestedItemId: string | null = null;
 
   protected readonly notes = this.items.notes;
   protected readonly pendingCount = this.items.pendingCount;
@@ -149,7 +208,35 @@ export class KnowledgePage {
   protected readonly safeUrl = (url: string): string => (isSafeHttpUrl(url) ? url : '#');
 
   constructor() {
-    void this.auth.initialize().then(() => this.reload());
+    this.destroyRef.onDestroy(() => this.revokePdf());
+    this.requestedItemId = this.normalizeRequestedItemId(
+      this.route.snapshot.queryParamMap.get('item'),
+    );
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      this.requestedItemId = this.normalizeRequestedItemId(params.get('item'));
+      this.applyRequestedItem();
+    });
+    void this.auth.initialize().then(async () => {
+      await this.reload();
+      this.applyRequestedItem();
+    });
+  }
+
+  private normalizeRequestedItemId(value: string | null): string | null {
+    const trimmed = value?.trim() ?? '';
+    return trimmed.length > 0 ? trimmed : null;
+  }
+
+  private applyRequestedItem(): void {
+    const id = this.requestedItemId;
+    if (id === null) return;
+    const note = this.notes().find((entry) => entry.id === id);
+    if (note === undefined) return;
+    if (!this.filteredNotes().some((entry) => entry.id === note.id)) {
+      this.query.set('');
+      this.selectedTag.set(null);
+    }
+    if (this.editingId() !== note.id) this.editNote(note);
   }
 
   protected reload(): Promise<void> {
@@ -212,12 +299,14 @@ export class KnowledgePage {
         markdown: baseMarkdown,
         tags: parseTagInput(this.draftTags()),
         pinned: false,
+        attachments: validatedAttachments(this.draftAttachments()),
       });
       this.editingId.set(created.id);
       this.draftTitle.set(created.payload.title);
       this.draftMarkdown.set(created.payload.markdown);
       this.draftTags.set(created.payload.tags.join(', '));
       this.draftPinned.set(false);
+      this.draftAttachments.set(validatedAttachments(created.payload.attachments));
       this.draftPreview.set(renderMarkdownPreview(created.payload.markdown));
       this.notice.set('Note duplicated as a new encrypted note.');
     } catch {
@@ -229,6 +318,7 @@ export class KnowledgePage {
 
   protected setView(view: EditorView): void {
     this.view.set(view);
+    if (view !== 'write') this.draftPreview.set(renderMarkdownPreview(this.draftMarkdown()));
   }
 
   protected onTitleInput(event: Event): void {
@@ -250,6 +340,188 @@ export class KnowledgePage {
     this.draftPinned.set(target instanceof HTMLInputElement ? target.checked : false);
   }
 
+  protected onPaste(event: ClipboardEvent): void {
+    const items = event.clipboardData?.items;
+    if (items === undefined) return;
+    for (const item of items) {
+      if (item.kind !== 'file') continue;
+      const file = item.getAsFile();
+      if (file === null) continue;
+      const type = allowedImageMimeType(item.type.length > 0 ? item.type : file.type);
+      if (type === null) continue;
+      event.preventDefault();
+      void this.readAttachmentFile(file, type);
+    }
+  }
+
+  protected onAttachmentFileSelected(event: Event): void {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement)) return;
+    const files = [...(target.files ?? [])];
+    target.value = '';
+    let rejected = false;
+    for (const file of files) {
+      const type = allowedImageMimeType(file.type);
+      if (type === null) {
+        rejected = true;
+        continue;
+      }
+      void this.readAttachmentFile(file, type);
+    }
+    if (rejected) {
+      this.localError.set('Only PNG, JPEG or WebP images can be attached.');
+    }
+  }
+
+  private readAttachmentFile(file: File, type: AllowedImageMimeType): Promise<void> {
+    if (this.draftAttachments().length >= MAX_NOTE_ATTACHMENTS) {
+      this.localError.set('Up to 4 image attachments per note.');
+      return Promise.resolve();
+    }
+    return new Promise<void>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = typeof reader.result === 'string' ? reader.result : '';
+        if (result.length === 0) {
+          this.localError.set('Unable to read the image file.');
+          return;
+        }
+        const candidate: NoteAttachment = {
+          id: globalThis.crypto.randomUUID(),
+          name: file.name || `pasted-image.${imageExtension(type)}`,
+          mimeType: type,
+          dataUrl: result,
+        };
+        const validated = validateNoteAttachment(candidate);
+        if (validated === null) {
+          this.localError.set('Image rejected: use PNG, JPEG or WebP under 256 KiB.');
+          return;
+        }
+        const current = this.draftAttachments();
+        if (current.length >= MAX_NOTE_ATTACHMENTS) {
+          this.localError.set('Up to 4 image attachments per note.');
+          return;
+        }
+        this.localError.set(null);
+        this.draftAttachments.set([...current, validated]);
+      };
+      reader.onerror = () => {
+        this.localError.set('Unable to read the image file.');
+      };
+      reader.onloadend = () => resolve();
+      reader.readAsDataURL(file);
+    });
+  }
+
+  protected removeAttachment(id: string): void {
+    this.draftAttachments.update((current) => current.filter((entry) => entry.id !== id));
+  }
+
+  protected openLightbox(src: string): void {
+    this.lightboxSrc.set(src);
+  }
+
+  protected closeLightbox(): void {
+    this.lightboxSrc.set(null);
+  }
+
+  @HostListener('document:keydown.escape')
+  protected onEscapePressed(): void {
+    if (this.lightboxSrc() !== null) this.closeLightbox();
+  }
+
+  protected onPreviewContainerClick(event: MouseEvent): void {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const button = target.closest('button.code-copy-btn');
+    if (!(button instanceof HTMLButtonElement)) return;
+    const container = event.currentTarget;
+    if (!(container instanceof HTMLElement) || !container.contains(button)) return;
+    const code = button.closest('.code-block')?.querySelector('pre code');
+    if (!(code instanceof HTMLElement)) return;
+    void this.copyCodeBlock(code.textContent ?? '', button);
+  }
+
+  private async copyCodeBlock(text: string, button: HTMLButtonElement): Promise<void> {
+    if (text.length === 0) {
+      this.flashCopyStatus(button, 'Nothing to copy');
+      return;
+    }
+    let copied = false;
+    try {
+      const clipboard = navigator.clipboard;
+      if (clipboard !== undefined && typeof clipboard.writeText === 'function') {
+        await clipboard.writeText(text);
+        copied = true;
+      }
+    } catch {
+      copied = false;
+    }
+    if (!copied) copied = this.fallbackCopyText(text);
+    this.flashCopyStatus(button, copied ? 'Copied' : 'Copy failed');
+  }
+
+  private fallbackCopyText(text: string): boolean {
+    if (typeof document.execCommand !== 'function') return false;
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    try {
+      return document.execCommand('copy');
+    } catch {
+      return false;
+    } finally {
+      area.remove();
+    }
+  }
+
+  private flashCopyStatus(button: HTMLButtonElement, label: string): void {
+    button.textContent = label;
+    window.setTimeout(() => {
+      if (button.isConnected) button.textContent = 'Copy';
+    }, 1400);
+  }
+
+  protected onPdfFileSelected(event: Event): void {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement)) return;
+    const file = target.files?.[0];
+    target.value = '';
+    if (file === undefined) return;
+    if (!isAllowedPdfFile(file)) {
+      this.localError.set('Only local PDF files can be opened.');
+      return;
+    }
+    this.revokePdf();
+    try {
+      const pdfBlob = new Blob([file], { type: 'application/pdf' });
+      const objectUrl = URL.createObjectURL(pdfBlob);
+      this.pdfObjectUrl = objectUrl;
+      this.pdfUrl.set(this.sanitizer.bypassSecurityTrustResourceUrl(objectUrl));
+      this.localError.set(null);
+    } catch {
+      this.revokePdf();
+      this.pdfUrl.set(null);
+      this.localError.set('Unable to open the local PDF.');
+    }
+  }
+
+  protected closePdf(): void {
+    this.revokePdf();
+    this.pdfUrl.set(null);
+  }
+
+  private revokePdf(): void {
+    if (this.pdfObjectUrl !== null) {
+      URL.revokeObjectURL(this.pdfObjectUrl);
+      this.pdfObjectUrl = null;
+    }
+  }
+
   protected startNew(): void {
     this.editingId.set(null);
     this.draftTitle.set('');
@@ -257,8 +529,10 @@ export class KnowledgePage {
     this.draftTags.set('');
     this.draftPinned.set(false);
     this.draftPreview.set('');
+    this.draftAttachments.set([]);
     this.localError.set(null);
     this.notice.set(null);
+    this.closePdf();
   }
 
   protected editNote(note: NoteItem): void {
@@ -267,6 +541,7 @@ export class KnowledgePage {
     this.draftMarkdown.set(note.payload.markdown);
     this.draftTags.set(note.payload.tags.join(', '));
     this.draftPinned.set(note.payload.pinned);
+    this.draftAttachments.set(validatedAttachments(note.payload.attachments));
     this.draftPreview.set(renderMarkdownPreview(note.payload.markdown));
     this.localError.set(null);
     this.notice.set(null);
@@ -309,6 +584,7 @@ export class KnowledgePage {
         markdown: this.draftMarkdown(),
         tags: parseTagInput(this.draftTags()),
         pinned: this.draftPinned(),
+        attachments: validatedAttachments(this.draftAttachments()),
       };
       const editingId = this.editingId();
       if (editingId === null) {
