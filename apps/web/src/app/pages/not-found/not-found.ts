@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideArrowRight, LucideCompass } from '@lucide/angular';
 
@@ -37,5 +37,6 @@ import { LucideArrowRight, LucideCompass } from '@lucide/angular';
       </div>
     </section>
   `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NotFoundPage {}

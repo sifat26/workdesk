@@ -1,4 +1,11 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import {
   LucideCheck,
@@ -84,6 +91,7 @@ function isAutofillCategory(value: string): value is AutofillCategory {
     LucideX,
   ],
   templateUrl: './autofill.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AutofillPage {
   protected readonly auth = inject(AuthService);

@@ -1,4 +1,5 @@
 import {
+  ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ElementRef,
@@ -86,6 +87,7 @@ async function loadLanguageExtension(language: string, filename: string): Promis
       [attr.data-language]="language()"
     ></div>
   `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CodeEditor {
   private readonly themeService = inject(ThemeService);
