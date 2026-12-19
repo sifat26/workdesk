@@ -1,4 +1,11 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiError, type PublicShare } from '@workdesk/api-client';
@@ -52,6 +59,7 @@ function languageLabel(language: string): string {
     LucideShieldCheck,
   ],
   templateUrl: './managed-share.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ManagedSharePage {
   protected readonly auth = inject(AuthService);

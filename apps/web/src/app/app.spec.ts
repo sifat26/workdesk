@@ -104,6 +104,25 @@ describe('App shell', () => {
     expect(localStorage.getItem('workdesk.theme')).toBe('light');
   });
 
+  it('switches the accent from the topbar swatches and shows a frosted toast', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const swatch = fixture.nativeElement.querySelector(
+      '[data-testid="accent-swatch-sage"]',
+    ) as HTMLButtonElement;
+
+    swatch.click();
+    fixture.detectChanges();
+
+    expect(document.documentElement.getAttribute('data-accent')).toBe('sage');
+    expect(localStorage.getItem('workdesk.accent')).toBe('sage');
+    const toast = fixture.nativeElement.querySelector(
+      '[data-testid="toast-stack"] [data-tone="info"]',
+    ) as HTMLElement | null;
+    expect(toast).not.toBeNull();
+    expect(toast?.textContent).toContain('Muted Sage Teal accent');
+  });
+
   it('opens the command palette with Ctrl+K and closes it with Escape', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();

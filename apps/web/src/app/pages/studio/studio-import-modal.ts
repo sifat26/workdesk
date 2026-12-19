@@ -1,4 +1,12 @@
-import { Component, DestroyRef, computed, inject, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  output,
+  signal,
+} from '@angular/core';
 import {
   LucideFileArchive,
   LucideFileText,
@@ -55,6 +63,7 @@ interface ImportSummary {
     LucideX,
   ],
   templateUrl: './studio-import-modal.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StudioImportModal {
   private readonly items = inject(VaultItemsService);

@@ -1,4 +1,11 @@
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   LucideChartNoAxesColumn,
@@ -32,6 +39,7 @@ import { downloadTextFile } from '../../core/download';
     LucideUpload,
   ],
   templateUrl: './activity.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ActivityPage {
   protected readonly insights = inject(ActivityInsightsService);

@@ -1,4 +1,12 @@
-import { Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  HostListener,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   LucideArrowLeft,
@@ -46,6 +54,7 @@ function languageLabel(language: string): string {
     LucideShieldCheck,
   ],
   templateUrl: './share.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SharePage {
   protected readonly auth = inject(AuthService);

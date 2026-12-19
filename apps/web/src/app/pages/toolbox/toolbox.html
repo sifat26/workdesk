@@ -1,12 +1,10 @@
-<section class="mx-auto flex max-w-5xl flex-col gap-6" data-testid="toolbox-page">
+<section class="animate-view mx-auto flex max-w-5xl flex-col gap-5" data-testid="toolbox-page">
   <header class="flex flex-col gap-2">
-    <span
-      class="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted-foreground"
-    >
-      <svg lucideWrench [size]="13" class="text-primary"></svg>
-      100% local Â· in-memory Â· zero network
+    <span class="pill pill-accent w-fit">
+      <svg lucideWrench [size]="13"></svg>
+      100% local · in-memory · zero network
     </span>
-    <h1 class="text-3xl font-semibold tracking-tight">Dev Toolbox</h1>
+    <h1 class="text-[22px] font-bold tracking-tight sm:text-[26px]">Dev Toolbox</h1>
     <p class="max-w-2xl text-sm leading-6 text-muted-foreground">
       Offline developer utilities that work immediately even when signed out. Nothing entered here
       is stored or sent anywhere.
@@ -172,11 +170,11 @@
           <dl class="grid gap-2 text-xs sm:grid-cols-3">
             <div class="rounded-lg bg-surface-muted/60 px-3 py-2">
               <dt class="text-muted-foreground">iat</dt>
-              <dd class="mt-0.5 font-mono" data-testid="jwt-iat">{{ jwtResult().issuedAt ?? 'â€”' }}</dd>
+              <dd class="mt-0.5 font-mono" data-testid="jwt-iat">{{ jwtResult().issuedAt ?? '—' }}</dd>
             </div>
             <div class="rounded-lg bg-surface-muted/60 px-3 py-2">
               <dt class="text-muted-foreground">exp</dt>
-              <dd class="mt-0.5 font-mono" data-testid="jwt-exp">{{ jwtResult().expiresAt ?? 'â€”' }}</dd>
+              <dd class="mt-0.5 font-mono" data-testid="jwt-exp">{{ jwtResult().expiresAt ?? '—' }}</dd>
             </div>
             <div class="rounded-lg bg-surface-muted/60 px-3 py-2">
               <dt class="text-muted-foreground">Status</dt>
@@ -194,7 +192,7 @@
         </div>
         <div class="flex flex-wrap items-end gap-3">
           <label class="flex flex-col gap-1.5 text-sm font-medium">
-            Count (1â€“20)
+            Count (1–20)
             <input
               type="number"
               min="1"
@@ -238,7 +236,7 @@
             rows="4"
             spellcheck="false"
             class="resize-y rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5"
-            placeholder="Type text hereâ€¦"
+            placeholder="Type text here…"
             data-testid="hash-input"
             [value]="hashInput()"
             (input)="onHashInput($event)"

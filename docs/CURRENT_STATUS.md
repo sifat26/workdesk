@@ -1,6 +1,6 @@
 # WorkDesk — Current Status
 
-**Last updated:** 2026-12-18
+**Last updated:** 2026-12-19
 
 ## Summary
 
@@ -9,6 +9,8 @@
 - **Phase 15:** Universal File Studio, Pro Prettier formatter, Notion/Obsidian importer and offline snapshot sharing committed at `d50459d`.
 - **Phase 16:** Mail Studio, MailKit SMTP API and encrypted managed short sharing implemented; all six required automated checks PASS, review/live QA pending.
 - **Phase 17:** Rich Markdown (KaTeX math, strict Mermaid diagrams), browser-side `.docx`/Print-to-PDF exports, and bounded browser `.docx` import implemented; all six required automated checks PASS, review/live QA pending.
+- **Post-Phase-17 QA polish:** mobile off-canvas navigation removes 390x844 horizontal overflow across `/`, `/studio`, `/mail`, `/vault`, and `/tasks`; managed-share fragment keys now survive Share dialog close/reopen in memory (never persisted) and clear on lock, sign-out, or account switch. All six required checks PASS.
+- **UI/UX redesign (2026-12-19):** Ocean Blue default design system, viewport-locked shell, colorful squircle module icons, liquid toggles, frosted toasts, modal polish, full-width Mail Studio with drawers/templates, two-column `Ctrl+K`, Settings accent switcher and extension popup alignment; all six required checks plus headless Chromium smoke PASS. Details below and in `reports/milestones/2026-12-19-ui-ux-redesign.md`.
 
 ## Phase 16 - Mail Studio and Managed Shares
 
@@ -25,6 +27,23 @@
 - **Exports:** `core/document-export.ts` and `shared/document-export-menu.ts` add the Export dropdown (`.md`, `.html`, `.docx`, Print-to-PDF) on all four pages. `.docx` is generated client-side with lazy `docx`, preserving headings, paragraphs, inline formatting, links, task/nested lists, quotes, tables and code; Mermaid SVGs are rasterized locally to PNG with a friendly fallback when conversion fails. Print/PDF uses a sanitized isolated iframe with KaTeX/Mermaid output, print CSS and `break-inside: avoid` for code, tables and diagrams; no server conversion.
 - **DOCX import:** `core/bulk-importer.ts` and the Studio import modal lazily load browser Mammoth, convert `.docx` to sanitized Markdown, and save through encrypted `VaultItemsService`. Limits: 10 MiB per DOCX, 20 MiB inflated ZIP data, 2,000 entries, 512 KiB output; external access/embedded styles disabled, images/objects omitted, lossy Word formatting disclosed. Existing folder/ZIP/drop and text flows remain compatible.
 - Dependencies added to `apps/web` only: `mermaid`, `katex`, `@types/katex`, `docx`, `mammoth`; all four runtime libraries are dynamically imported. Initial web build remains ~1.32 MB raw (under budget); lazy chunks include mammoth/katex/mermaid/docx. No API, extension, shared package or infrastructure source changes.
+
+## Phase 17 QA Polish - Mobile Shell & Managed-Share Session Keys
+
+- **Responsive shell:** below 768px the sidebar is now a fixed off-canvas drawer with backdrop, Escape/backdrop/nav-click close, and an accessible Open/Close navigation toggle; desktop keeps the 64px/256px collapse behavior. The shell, header, and main content use `min-w-0` and `overflow-x-hidden`; Overview cards, Vault forms/secret cards/compact stats/search inputs, code fields, and long key/email strings now wrap or shrink safely.
+- **Managed-share session keys:** added root-provided `ManagedShareSessionStore` holding an in-memory map keyed by share slug (fragment key, encrypted envelope, note filename/title, passcode flag). It never writes localStorage/sessionStorage and clears on vault lock, sign-out/session clear, or authenticated account/device change. Share dialog remembers on create/sync, forgets on revoke/remote removal, and restores the active share from the session map after close/reopen so Sync Latest works without keeping the modal open. Protected shares still require their original passcode to sync.
+- **Share dialog scroll polish:** dialog uses an inner `min-h-full` flex wrapper so the close header stays reachable when active-share content is taller than the viewport.
+- No changes to `apps/api/`, `apps/extension/`, `packages/`, `infrastructure/`, or dependencies. Focused Vitest coverage added for session-store memory/cleanup behavior and dialog reopen/passcode/reopen-after-lock-or-logout flows.
+
+## UI/UX Redesign - Ocean Blue Design System, Mail Studio & Ctrl+K (2026-12-19)
+
+- **Design system:** `apps/web/src/styles.css` defines Warm Editorial Paper light and Soft Charcoal Dark tokens with Ocean Blue default (`#0284c7` light / `#38bdf8` dark), curated Slate Indigo/Sage/Amber presets, glossy `app-ico` squircle icons, liquid toggles, tactile cards/buttons/pills/segmented controls, thin scrollbars and shared modal/toast styling. `ThemeService` persists non-sensitive theme/accent (`workdesk.theme`, `workdesk.accent`); Settings has theme + accent cards and the wide-screen topbar has accent swatches.
+- **Shell & navigation:** viewport-locked `h-screen w-screen overflow-hidden` shell with independently scrolling sidebar/main, grouped 14-module nav with colorful icons, 48px topbar with dynamic title/badge, `Ctrl+K` trigger, vault-lock liquid toggle, preserved mobile off-canvas drawer, root frosted-glass `ToastStack` and `ChangeDetectionStrategy.OnPush` on shell/pages/shared components.
+- **Mail Studio:** permanent sidebars removed; full-width toolbar (Drafts, Templates, Snippets, HTML/Split/Full Preview, Desktop 600px/Mobile 375px/Dark, Format, Copy, Save, Test, Send), collapsible Cc/Bcc/Preheader/SMTP panel, on-demand slide-over drawer (rendered only while open) for drafts/SMTP/history and Templates modal. Sandboxed CSP/no-referrer preview, encrypted draft/profile flows and existing contracts are unchanged.
+- **Ctrl+K:** two-column palette with category pills (All, Files, Vault, Autofill, Mail, Tasks, Links, Actions), live preview, keyboard navigation and metadata-only Vault results; plaintext vault secrets remain excluded.
+- **Other modules & extension:** Overview/Settings rebuilt with cards and colorful icons; File Studio sticky scrollable tree and liquid Format-on-Save toggle; existing pages restyled via semantic token remap + OnPush; modals use `wd-modal` with Escape/backdrop close and short-viewport scroll handling; extension popup aligned to Ocean Blue soft charcoal with brand mark and switch-style activity toggle.
+- **Tooling/tests:** added `toast.service.spec.ts`, expanded `theme.service.spec.ts`/`app.spec.ts`/`command-palette.spec.ts`/`snapshot-share-dialog.spec.ts`; shared ESLint config ignores `.kilo/**` Agent Manager worktrees. No API, crypto, `ManagedShareSessionStore` storage semantics or dependency changes.
+- **Review fixes:** managed-share session restore now keyed by stable document ID (prevents same-title/filename documents from reusing another document's share key); dark primary buttons follow accent presets; indigo/amber preview values match CSS; shell lock toast no longer overclaims clipboard clearing; route-specific topbar titles; Studio restore/format feedback matches actual persistence/formatter result; Knowledge/Studio confirm dialogs close on Escape; Mail drawer, toast animation and unused shell state optimized.
 
 ## Phase 15 - Universal File Studio, Formatter, Importer & Snapshot Share
 
@@ -46,17 +65,19 @@
 
 ## Verification
 
-- `pnpm format:check`, `pnpm lint`, `pnpm typecheck` (8/8) and `pnpm build` (6/6) PASS. `pnpm exec turbo run test --force` PASS 12/12, zero cached, 3m0.808s. `.NET` commands require `C:\Program Files\dotnet` on PATH.
-- `dotnet test apps/api/WorkDesk.sln` PASS 138 unit + 17 integration. Final totals: web 403 across 42 files, api-client 11, crypto 27, extension 117, config 4, API 155 = **717 passing tests**. Phase 17 added 45 web tests (rich Markdown, viewer, exports, menu, DOCX import).
+- `pnpm format:check`, `pnpm lint`, `pnpm typecheck` (8/8) and `pnpm build` (6/6) PASS on 2026-12-19 after review fixes. `pnpm exec turbo run test --force` PASS 12/12, zero cached, 2m5.912s. `.NET` commands require `C:\Program Files\dotnet` on PATH.
+- `dotnet test apps/api/WorkDesk.sln` PASS 138 unit + 17 integration. Final totals: web 422 across 44 files, api-client 11, crypto 27, extension 117, config 4, API 155 = **736 passing tests**.
+- Headless Chromium CDP smoke at 1440x900 and 390x844 PASS: Ocean Blue default dark `#191a1e` / light `#f6f2eb`, accent swatch + Settings persistence, dark primary gradient follows Sage, `Ctrl+K` two-column with 8 category pills and All actions/search, Mail lazy drawer/templates + 600/375 preview, route titles (`Sign in`, `Shared Snapshot`, `WorkDesk`), frosted toast stack; `scrollWidth=390` on `/`, `/studio`, `/mail`, `/vault`, `/tasks`; 0 console errors. Temp QA files removed.
 
 ## Known limitations / follow-ups
 
 - Local encrypted file history/folders and note envelopes remain plaintext only in unlocked browser memory; saved notes, versions and imports are encrypted before local sync queue. Empty folders are memory-only until a file is saved in them. Deletions queue tombstones and do not delete downloaded exports/shares.
 - Formatter is client-side Prettier: `.jsonc` comments/trailing commas are stripped by the safe fallback; XML/SQL fallbacks are lightweight and not full parsers; Markdown embedded code blocks are formatted by the markdown plugin only. Settings are non-sensitive localStorage prefs. No format service or network call is used.
-- HTML preview depends on iframe `sandbox` + injected CSP; browsers differ in PDF/local file and CodeMirror behavior. Markdown preview uses DOMPurify-sanitized output; clipboard copies require browser permission/fallback. Snapshot share is immutable and URL-embedded: unprotected links are readable by anyone with the URL, protected links are only as strong as the passphrase, and URLs may remain in history/clipboard; no server recovery.
+- Snapshot share is immutable and URL-embedded: unprotected links are readable by anyone with the URL, protected links are only as strong as the passphrase, and URLs may remain in history/clipboard; no server recovery.
+- Managed-share fragment keys and encrypted envelopes retained for Sync Latest across dialog close/reopen are memory-only for the current browser session. They are never written to localStorage/sessionStorage and are lost on reload, vault lock, sign-out, or account/device change; protected links still require their original passcode to sync.
 - Imports are UTF-8 decoded with replacement; Obsidian frontmatter parser supports simple `title`/`tags` forms only; Notion UUID stripping is name-based; nested zip/archive extraction is bounded (depth 3, 2,000 files, 50 MiB) and per-file cap 512 KiB; `node_modules`/junk skipped by default when unchecked/checked. Import preview/candidates stay in browser memory until modal closes.
-- Live browser E2E (CodeMirror typing/shortcuts, clipboard, iframe rendering, folder drag/drop, file pickers, QR scan/rendering, `/share` hash navigation): **NOT RUN**. Tests use Vitest/TestBed/DOM doubles and real crypto/fflate/Prettier. No independent security audit or commit/push performed.
-- Phase 17 live browser/Word/PDF validation, real Mermaid layout rendering and external email-client rendering: **NOT RUN**. KaTeX/Mermaid are rendered client-side; Mermaid source is bounded/rejects unsafe directives, complex diagrams/CSS selectors may be skipped, and DOCX/PDF layout fidelity depends on browser fonts, print settings and Word rendering. HappyDOM emits disabled iframe/CSS diagnostics in tests; Angular reports a Mammoth CommonJS optimization warning. No custom harnesses/receipts/SHA inventories; no commit/push/deployment.
+- Live browser QA Parts 1-4 completed against local Chromium headless (auth/vault, CodeMirror/rich Markdown, clipboard, sandboxed HTML iframe, imports/exports, offline/managed sharing, Mail Studio, Autofill, Toolbox, route smoke checks and responsive checks); targeted post-polish mobile/share re-verification passed. Tests use Vitest/TestBed/DOM doubles plus real crypto/fflate/Prettier. No independent security audit or commit/push performed.
+- Real Word/PDF layout fidelity, physical QR scanning, real SMTP delivery, external email-client rendering and live PostgreSQL migration application: **NOT RUN**.
 - Existing extension capture queue draft and Activity local plaintext disclosures remain unchanged. Live SMTP, PostgreSQL migration application, browser layout/clipboard/QR/email-client rendering and independent security audit: NOT RUN. Rate limiter is process-local and resets on restart; active-share count is an application guard and concurrent requests can exceed the cap. Revocation/expiry cannot recall copied plaintext/ciphertext; JS strings, URL history and clipboard cannot guarantee erasure. Shared server metadata includes owner, slug, timestamps, sizes, expiry and protection flag; optional labels are server-visible, so the UI sends a generic label.
 
 ## Roadmap state
@@ -72,4 +93,6 @@
 
 - [x] Phase 17 — Rich Markdown (Mermaid/KaTeX), Browser `.docx`/Print-to-PDF Exports & `.docx` Import (automated verification complete; review/live QA pending)
 
-Next recommended task: Phase 17 review and live desktop/mobile browser QA (Mermaid/KaTeX rendering, Word/PDF output and DOCX import fidelity), followed by separately approved live SMTP/migration validation. No commit, push, deployment or next phase started.
+- [x] UI/UX redesign (2026-12-19) — Ocean Blue design system, viewport-locked shell, Mail Studio, Ctrl+K palette, toasts/modals, extension alignment (automated + headless smoke PASS; review/commit pending)
+
+Next recommended task: review the uncommitted UI/UX redesign and earlier managed-share polish locally, then commit/push when approved. Live SMTP delivery, PostgreSQL migration application, real Word/PDF fidelity, physical QR scanning and independent security audit remain NOT RUN. No commit, push or deployment performed.

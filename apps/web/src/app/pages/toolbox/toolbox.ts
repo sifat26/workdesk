@@ -1,4 +1,4 @@
-import { Component, computed, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 import {
   LucideBinary,
   LucideBraces,
@@ -72,6 +72,7 @@ function fieldValue(event: Event): string {
     LucideWrench,
   ],
   templateUrl: './toolbox.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ToolboxPage {
   protected readonly tab = signal<ToolTab>('json');

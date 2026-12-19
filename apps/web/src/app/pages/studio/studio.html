@@ -1,13 +1,11 @@
-<section class="mx-auto flex max-w-[1440px] flex-col gap-4" data-testid="studio-page">
+<section class="animate-view mx-auto flex max-w-[1440px] flex-col gap-4" data-testid="studio-page">
   <header class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-    <div class="flex flex-col gap-2">
-      <span
-        class="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted-foreground"
-      >
-        <svg lucideFolderTree [size]="13" class="text-primary"></svg>
+    <div class="flex min-w-0 flex-col gap-2">
+      <span class="pill pill-accent w-fit">
+        <svg lucideFolderTree [size]="13"></svg>
         Encrypted universal files · folders · versions · previews
       </span>
-      <h1 class="text-3xl font-semibold tracking-tight">File Studio</h1>
+      <h1 class="text-[22px] font-bold tracking-tight sm:text-[26px]">File Studio</h1>
       <p class="max-w-2xl text-sm leading-6 text-muted-foreground">
         Edit Markdown, HTML and code/config files in one encrypted workspace. Every file and version
         snapshot is encrypted locally before it enters the sync queue.
@@ -140,7 +138,9 @@
   </div>
 
   <div class="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
-    <aside class="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-surface p-3">
+    <aside
+      class="wd-card flex min-h-0 min-w-0 flex-col gap-3 self-start p-3 lg:sticky lg:top-0 lg:max-h-[calc(100vh-8.5rem)]"
+    >
       <div class="flex items-center justify-between gap-2">
         <h2 class="inline-flex items-center gap-1.5 text-sm font-semibold">
           <svg lucideFolderTree [size]="15" class="text-primary"></svg>
@@ -182,7 +182,7 @@
       </form>
 
       <ul
-        class="flex min-h-[220px] flex-1 flex-col gap-0.5 overflow-y-auto"
+        class="wd-scroll flex min-h-[220px] flex-1 flex-col gap-0.5 overflow-y-auto"
         data-testid="studio-tree"
       >
         @for (row of treeRows(); track row.key) { @if (row.type === 'folder') {
@@ -269,7 +269,7 @@
 
     <div class="flex min-w-0 flex-col gap-3">
       <div
-        class="flex flex-col gap-2.5 rounded-2xl border border-border bg-surface p-3"
+        class="wd-card flex flex-col gap-2.5 p-3"
         data-testid="studio-details"
       >
         <div class="grid gap-2 md:grid-cols-2 xl:grid-cols-4">
@@ -551,14 +551,22 @@
                 />
                 Semicolons (JavaScript / TypeScript)
               </label>
-              <label class="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  [checked]="formatterSettings().formatOnSave"
-                  (change)="updateFormatterSetting('formatOnSave', $event)"
-                />
-                Format on save (Ctrl/Cmd+S)
-              </label>
+              <div class="flex items-center justify-between gap-2 rounded-lg border border-border bg-background px-2 py-1.5">
+                <span class="text-[11px] text-muted-foreground">
+                  Format on save (Ctrl/Cmd+S) · auto-formats before encrypting
+                </span>
+                <button
+                  type="button"
+                  class="liquid-toggle"
+                  [class.on]="formatterSettings().formatOnSave"
+                  [attr.aria-pressed]="formatterSettings().formatOnSave"
+                  aria-label="Format on save"
+                  data-testid="studio-format-on-save"
+                  (click)="toggleFormatOnSave()"
+                >
+                  <span class="knob"></span>
+                </button>
+              </div>
             </div>
             <p class="mt-2 text-[10px] leading-4 text-muted-foreground">
               Shortcuts: Ctrl/Cmd+S save · Shift+Alt+F format. Settings are UI-only localStorage
@@ -644,7 +652,7 @@
 
       <div
         #splitContainer
-        class="flex h-[72vh] min-h-[520px] overflow-hidden rounded-2xl border border-border bg-surface"
+        class="wd-card flex h-[72vh] min-h-[520px] overflow-hidden"
         [class.studio-split]="effectiveMode() === 'split'"
         [style.--studio-split]="splitPercent() + '%'"
         data-testid="studio-workbench"
@@ -826,12 +834,12 @@
   </aside>
   } @if (confirmState(); as confirm) {
   <div
-    class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+    class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/55 p-4 backdrop-blur-[3px]"
     role="presentation"
     (click)="closeConfirm()"
   >
     <section
-      class="w-full max-w-md rounded-2xl border border-border bg-surface p-5 shadow-2xl"
+      class="wd-modal my-4 w-full max-w-md rounded-2xl p-5"
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="studio-confirm-title"
@@ -877,6 +885,7 @@
   [filename]="draftFilename()"
   [markdown]="draftMarkdown()"
   [language]="draftLanguage()"
+  [documentId]="activeId()"
   (closed)="closeShare()"
 />
 } @if (importOpen()) {

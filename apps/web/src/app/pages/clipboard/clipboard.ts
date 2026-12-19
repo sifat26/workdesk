@@ -1,4 +1,11 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import {
   LucideCheck,
   LucideClipboard,
@@ -46,6 +53,7 @@ function fieldValue(event: Event): string {
 
 @Component({
   selector: 'app-clipboard-page',
+  host: { '(document:keydown.escape)': 'cancelClearAll()' },
   imports: [
     LucideCheck,
     LucideClipboard,
@@ -66,6 +74,7 @@ function fieldValue(event: Event): string {
     LucideX,
   ],
   templateUrl: './clipboard.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClipboardPage {
   private readonly manager = inject(ClipboardManagerService);

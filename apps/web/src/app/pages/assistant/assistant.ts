@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   LucideBot,
@@ -79,6 +79,7 @@ function fieldValue(event: Event): string {
     LucideX,
   ],
   templateUrl: './assistant.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AssistantPage {
   private readonly auth = inject(AuthService);

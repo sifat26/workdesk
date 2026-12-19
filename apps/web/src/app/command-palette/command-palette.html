@@ -1,10 +1,10 @@
 <div
-  class="fixed inset-0 z-50 flex items-start justify-center bg-black/60 p-4 pt-[12vh] backdrop-blur-sm"
+  class="fixed inset-0 z-50 flex items-start justify-center bg-black/55 p-3 pt-[8vh] backdrop-blur-[4px] sm:p-4"
   role="presentation"
   (click)="closed.emit(undefined)"
 >
   <section
-    class="w-full max-w-xl overflow-hidden rounded-xl border border-border bg-surface shadow-2xl shadow-black/30"
+    class="wd-modal flex max-h-[78vh] w-full max-w-[780px] flex-col overflow-hidden rounded-2xl"
     role="dialog"
     aria-modal="true"
     aria-label="Command palette"
@@ -12,13 +12,15 @@
     [cdkTrapFocusAutoCapture]="true"
     (click)="$event.stopPropagation()"
   >
-    <div class="flex items-center gap-3 border-b border-border px-4">
-      <svg lucideSearch class="text-muted-foreground" [size]="18"></svg>
+    <div class="flex shrink-0 items-center gap-3 border-b border-border px-4 py-3">
+      <span class="app-ico ico-brand">
+        <svg lucideSparkles [size]="14"></svg>
+      </span>
       <input
         #paletteInput
         type="text"
-        class="h-12 w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
-        placeholder="Search pages, notes, links, tasks, vault and autofill…"
+        class="flex-1 border-0 bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+        placeholder="Jump to files, vault, autofill, mail, tasks, links, or quick actions..."
         aria-label="Search workspace pages and content"
         role="combobox"
         aria-expanded="true"
@@ -29,76 +31,137 @@
         [value]="query()"
         (input)="onQueryInput($event)"
       />
-      <kbd
-        class="hidden rounded border border-border bg-surface-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:inline"
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm text-[11px] text-muted-foreground"
+        aria-label="Close command palette"
+        (click)="closed.emit(undefined)"
       >
-        Esc
-      </kbd>
+        ESC
+      </button>
     </div>
 
-    <ul id="command-palette-list" role="listbox" class="max-h-96 overflow-y-auto p-2">
-      @for (group of groups(); track group.group) {
-        <li
-          role="presentation"
-          class="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"
+    <div
+      class="wd-scroll flex shrink-0 items-center gap-1.5 overflow-x-auto border-b border-border bg-surface-muted px-4 py-2"
+      role="group"
+      aria-label="Result categories"
+    >
+      @for (categoryOption of categories; track categoryOption.id) {
+        <button
+          type="button"
+          class="pill cursor-pointer whitespace-nowrap"
+          [class.pill-accent]="category() === categoryOption.id"
+          [attr.aria-pressed]="category() === categoryOption.id"
+          [attr.data-testid]="'palette-category-' + categoryOption.id"
+          (click)="setCategory(categoryOption.id)"
         >
-          {{ group.group }}
-        </li>
-        @for (entry of group.items; track entry.result.key) {
+          {{ categoryOption.label }}
+        </button>
+      }
+    </div>
+
+    <div class="grid min-h-0 flex-1 grid-cols-1 overflow-hidden md:grid-cols-12">
+      <ul
+        id="command-palette-list"
+        role="listbox"
+        aria-label="Command palette results"
+        class="wd-scroll min-h-0 space-y-1 border-b border-border p-2 md:col-span-7 md:max-h-[52vh] md:border-b-0 md:border-r"
+      >
+        @for (group of groups(); track group.group) {
           <li
-            [id]="'command-option-' + entry.index"
-            role="option"
-            [attr.aria-selected]="entry.index === selectedIndex()"
-            [class]="
-              'flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors ' +
-              (entry.index === selectedIndex()
-                ? 'bg-accent text-accent-foreground'
-                : 'text-foreground hover:bg-surface-muted')
-            "
-            (mouseenter)="selectedIndex.set(entry.index)"
-            (click)="select(entry.result)"
+            role="presentation"
+            class="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"
           >
-            @if (entry.result.icon) {
-              <app-nav-icon [name]="entry.result.icon" [size]="16" />
-            } @else if (entry.result.group === 'Notes') {
-              <svg lucideFileText class="shrink-0" [size]="16"></svg>
-            } @else if (entry.result.group === 'Links') {
-              <svg lucideLink class="shrink-0" [size]="16"></svg>
-            } @else if (entry.result.group === 'Tasks') {
-              <svg lucideListTodo class="shrink-0" [size]="16"></svg>
-            } @else if (entry.result.group === 'Vault') {
-              <svg lucideKeyRound class="shrink-0" [size]="16"></svg>
-            } @else {
-              <svg lucideUserCheck class="shrink-0" [size]="16"></svg>
-            }
-            <span class="min-w-0 flex-1">
-              <span class="block truncate font-medium">{{ entry.result.title }}</span>
-              <span class="block truncate text-xs text-muted-foreground">
-                {{ entry.result.subtitle }}
+            {{ group.group }}
+          </li>
+          @for (entry of group.items; track entry.item.key) {
+            <li
+              [id]="'command-option-' + entry.index"
+              role="option"
+              [attr.aria-selected]="entry.index === selectedIndex()"
+              data-testid="palette-option"
+              [class]="
+                'flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors ' +
+                (entry.index === selectedIndex()
+                  ? 'bg-accent text-accent-foreground'
+                  : 'text-foreground hover:bg-surface-muted')
+              "
+              (mouseenter)="selectedIndex.set(entry.index)"
+              (click)="entry.item.run()"
+            >
+              <app-nav-icon [name]="entry.item.icon" [size]="17" [color]="entry.item.iconClass" />
+              <span class="min-w-0 flex-1">
+                <span class="block truncate text-[12.5px] font-medium">{{
+                  entry.item.title
+                }}</span>
+                <span class="block truncate text-[11px] text-muted-foreground">{{
+                  entry.item.subtitle
+                }}</span>
               </span>
-            </span>
-            @if (entry.result.group === 'Pages') {
-              <span class="font-mono text-[11px] text-muted-foreground">
-                {{ entry.result.path }}
-              </span>
-            }
+              @if (entry.item.path !== null) {
+                <span class="pill shrink-0 text-[9.5px] uppercase">{{ entry.item.group }}</span>
+              }
+            </li>
+          }
+        } @empty {
+          <li class="px-3 py-8 text-center text-sm text-muted-foreground">
+            No matching workspace section.
           </li>
         }
-      } @empty {
-        <li class="px-3 py-8 text-center text-sm text-muted-foreground">
-          No matching workspace section.
-        </li>
-      }
-    </ul>
+      </ul>
+
+      <div
+        class="wd-scroll hidden min-h-0 flex-col bg-surface-muted p-4 md:col-span-5 md:flex"
+        data-testid="palette-preview"
+      >
+        @if (activeItem(); as selected) {
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center gap-2">
+              <span class="pill pill-accent uppercase">{{ selected.group }}</span>
+              <span class="truncate text-[11px] text-muted-foreground">{{
+                selected.previewMeta
+              }}</span>
+            </div>
+            <div class="text-[14px] font-bold tracking-tight">{{ selected.title }}</div>
+            <pre
+              class="whitespace-pre-wrap rounded-xl border border-border bg-surface p-3 font-mono text-[11.5px] leading-relaxed text-muted-foreground"
+              >{{ selected.previewBody }}</pre
+            >
+            <button
+              type="button"
+              class="btn btn-primary btn-sm w-full"
+              data-testid="palette-run-button"
+              (click)="openActive()"
+            >
+              Open Selected ↵
+            </button>
+          </div>
+        } @else {
+          <div class="m-auto text-center text-xs text-muted-foreground">
+            Instant preview appears here
+          </div>
+        }
+      </div>
+    </div>
 
     <div
-      class="flex items-center justify-between border-t border-border bg-surface-muted/50 px-4 py-2 text-[11px] text-muted-foreground"
+      class="flex shrink-0 items-center justify-between gap-3 border-t border-border bg-surface-muted px-4 py-2 text-[11px] text-muted-foreground"
     >
-      <span class="inline-flex items-center gap-1.5">
-        <svg lucideCommand [size]="12"></svg>
-        Navigate with ↑ ↓ · Enter to open · Esc to close
+      <span class="inline-flex flex-wrap items-center gap-3">
+        <span class="inline-flex items-center gap-1">
+          <kbd class="rounded border border-border bg-surface px-1 font-mono">↑↓</kbd> Move
+        </span>
+        <span class="inline-flex items-center gap-1">
+          <kbd class="rounded border border-border bg-surface px-1 font-mono">↵</kbd> Open
+        </span>
+        <span class="inline-flex items-center gap-1">
+          <kbd class="rounded border border-border bg-surface px-1 font-mono">Esc</kbd> Close
+        </span>
       </span>
-      <span>WorkDesk</span>
+      <span class="inline-flex items-center gap-1.5">
+        <svg lucideShieldCheck [size]="13" class="text-[var(--accent-text)]"></svg>
+        Zero-Knowledge Masked Search
+      </span>
     </div>
   </section>
 </div>

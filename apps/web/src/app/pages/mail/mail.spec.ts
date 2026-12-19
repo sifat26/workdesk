@@ -388,6 +388,20 @@ function click(fixture: ComponentFixture<MailPage>, selector: string): void {
   fixture.detectChanges();
 }
 
+function openMailDrawer(
+  fixture: ComponentFixture<MailPage>,
+  tab: 'drafts' | 'settings' = 'drafts',
+): void {
+  if (fixture.nativeElement.querySelector('[data-testid="mail-drawer"]') === null) {
+    click(fixture, '[data-testid="mail-drafts-button"]');
+  }
+  if (tab === 'settings') {
+    click(fixture, '[data-testid="mail-drawer-tab-settings"]');
+  } else if (fixture.nativeElement.querySelector('[data-testid="mail-drafts-panel"]') === null) {
+    click(fixture, '[data-testid="mail-drawer-tab-drafts"]');
+  }
+}
+
 describe('MailPage', () => {
   afterEach(() => {
     TestBed.resetTestingModule();
@@ -599,6 +613,7 @@ describe('MailPage', () => {
     setInput(fixture, '[data-testid="mail-profile-select"]', PROFILE_SUMMARY.id);
     setInput(fixture, '[data-testid="mail-to"]', 'alice@example.test');
     setInput(fixture, '[data-testid="mail-subject"]', 'Profile send');
+    openMailDrawer(fixture, 'settings');
     click(fixture, '[data-testid="mail-profile-edit"]');
     expect(
       (
@@ -633,6 +648,7 @@ describe('MailPage', () => {
 
   it('saves, loads and deletes encrypted drafts through MailVaultService', async () => {
     const { fixture, editor, saveDraft, deleteDraft } = await setup({ drafts: [DRAFT] });
+    openMailDrawer(fixture);
     click(fixture, '[data-testid="mail-draft-load"]');
     expect(editor.value()).toBe(DRAFT.html);
     expect(
@@ -671,6 +687,7 @@ describe('MailPage', () => {
 
   it('saves an encrypted SMTP profile and clears the password input after saving', async () => {
     const { fixture, saveProfile } = await setup();
+    openMailDrawer(fixture, 'settings');
     setInput(fixture, '[data-testid="mail-profile-name"]', 'Work SMTP');
     setInput(fixture, '[data-testid="mail-profile-host"]', 'smtp.work.test');
     setInput(fixture, '[data-testid="mail-profile-port"]', '465');
@@ -719,6 +736,7 @@ describe('MailPage', () => {
       signedOut.fixture.nativeElement.querySelector('[data-testid="mail-preview-iframe"]'),
     ).not.toBeNull();
     expect(signedOut.fixture.nativeElement.querySelector('textarea.editor-stub')).not.toBeNull();
+    openMailDrawer(signedOut.fixture, 'drafts');
     expect(
       signedOut.fixture.nativeElement.querySelector('[data-testid="mail-drafts-locked"]'),
     ).not.toBeNull();
@@ -730,6 +748,7 @@ describe('MailPage', () => {
     );
     expect(unlockNotice).not.toBeNull();
     expect(unlockNotice.querySelector('a')?.getAttribute('href')).toBe('/vault');
+    openMailDrawer(locked.fixture, 'settings');
     expect(
       locked.fixture.nativeElement.querySelector('[data-testid="mail-profiles-locked"]'),
     ).not.toBeNull();
@@ -822,7 +841,9 @@ describe('MailPage', () => {
     async (boundary) => {
       const state = await setup({ drafts: [DRAFT], profiles: [PROFILE_SUMMARY] });
       const { fixture, lock, signOut, authUser } = state;
+      openMailDrawer(fixture);
       click(fixture, '[data-testid="mail-draft-load"]');
+      openMailDrawer(fixture, 'settings');
       click(fixture, '[data-testid="mail-profile-edit"]');
       setInput(fixture, '[data-testid="mail-profile-password"]', 'unsaved-password');
       const page = fixture.componentInstance;
@@ -942,6 +963,7 @@ describe('MailPage', () => {
     const { fixture, formatterStub, editor, lock } = await setup({ drafts: [DRAFT] });
     const gate = deferred<FormatterResult>();
     formatterStub.format.mockReturnValueOnce(gate.promise);
+    openMailDrawer(fixture);
     click(fixture, '[data-testid="mail-draft-load"]');
     const pending = fixture.componentInstance['formatHtml']();
     lock();
@@ -968,7 +990,9 @@ describe('MailPage', () => {
     const profileGate = deferred<SmtpProfileSummary>();
     saveDraft.mockReturnValueOnce(draftGate.promise);
     saveProfile.mockReturnValueOnce(profileGate.promise);
+    openMailDrawer(fixture);
     click(fixture, '[data-testid="mail-draft-load"]');
+    openMailDrawer(fixture, 'settings');
     click(fixture, '[data-testid="mail-profile-edit"]');
     const pendingDraft = fixture.componentInstance['saveDraft']();
     const pendingProfile = fixture.componentInstance['saveProfileForm']();
@@ -976,6 +1000,7 @@ describe('MailPage', () => {
     vaultUnlocked.set(true);
     fixture.detectChanges();
     await fixture.whenStable();
+    openMailDrawer(fixture, 'settings');
     setInput(fixture, '[data-testid="mail-profile-name"]', 'New form');
     setInput(fixture, '[data-testid="mail-profile-password"]', 'new-password');
     draftGate.resolve(DRAFT);

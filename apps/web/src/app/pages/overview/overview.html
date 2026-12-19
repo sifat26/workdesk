@@ -1,85 +1,136 @@
-<section class="mx-auto flex max-w-6xl flex-col gap-8">
-  <header class="flex flex-col gap-3">
-    <span
-      class="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted-foreground"
-    >
-      <svg lucideSparkles [size]="13" class="text-primary"></svg>
-      Local-first encrypted workspace
-    </span>
-    <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Overview</h1>
-    <p class="max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
-      Notes, links and tasks are encrypted on this device before they reach the sync queue. Only
-      ciphertext envelopes are sent to the server.
-    </p>
+<section class="animate-view mx-auto flex min-w-0 max-w-6xl flex-col gap-5">
+  <header class="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div class="flex min-w-0 flex-col gap-2">
+      <span class="pill pill-accent w-fit">
+        <svg lucideSparkles [size]="13"></svg>
+        Local-first encrypted workspace
+      </span>
+      <h1 class="text-[22px] font-bold tracking-tight sm:text-[26px]">
+        @if (user()) {
+          Welcome back
+        } @else {
+          Overview
+        }
+      </h1>
+      <p class="max-w-2xl text-[13px] leading-6 text-muted-foreground">
+        Notes, links and tasks are encrypted on this device before they reach the sync queue. Only
+        ciphertext envelopes are sent to the server. Press
+        <kbd class="rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[11px]"
+          >Ctrl K</kbd
+        >
+        for global search.
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <a routerLink="/studio" class="btn btn-secondary btn-sm">
+        <app-nav-icon name="studio" [size]="14" />
+        File Studio
+      </a>
+      <a routerLink="/mail" class="btn btn-secondary btn-sm">
+        <app-nav-icon name="mail" [size]="14" />
+        Mail Studio
+      </a>
+      <a routerLink="/autofill" class="btn btn-primary btn-sm">
+        <app-nav-icon name="autofill" [size]="14" />
+        Smart Autofill
+      </a>
+    </div>
   </header>
 
-  <section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Workspace counts">
+  <section
+    class="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-4"
+    aria-label="Workspace counts"
+  >
     <a
       routerLink="/knowledge"
-      class="flex flex-col gap-1 rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-primary/50"
+      class="wd-card wd-card-hover flex min-w-0 flex-col p-4"
       data-testid="overview-notes-count"
     >
-      <span class="text-xs font-medium text-muted-foreground">Notes</span>
+      <div class="flex items-center justify-between gap-2">
+        <app-nav-icon name="knowledge" [size]="20" />
+        <span class="pill text-[10px]">Knowledge Hub</span>
+      </div>
       @if (hasUnlockedData()) {
-        <span class="text-2xl font-semibold">{{ counts().notes }}</span>
+        <span class="mt-3 text-[22px] font-bold tracking-tight">{{ counts().notes }}</span>
       } @else {
-        <span class="text-sm font-medium text-muted-foreground">Locked</span>
+        <span class="mt-3 flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+          <svg lucideLock [size]="14"></svg>
+          Locked
+        </span>
       }
+      <span class="mt-0.5 text-xs text-muted-foreground">Encrypted notes</span>
     </a>
+
     <a
       routerLink="/links"
-      class="flex flex-col gap-1 rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-primary/50"
+      class="wd-card wd-card-hover flex min-w-0 flex-col p-4"
       data-testid="overview-links-count"
     >
-      <span class="text-xs font-medium text-muted-foreground">Links</span>
+      <div class="flex items-center justify-between gap-2">
+        <app-nav-icon name="links" [size]="20" />
+        <span class="pill text-[10px]">Read Later</span>
+      </div>
       @if (hasUnlockedData()) {
-        <span class="text-2xl font-semibold">{{ counts().links }}</span>
+        <span class="mt-3 text-[22px] font-bold tracking-tight">{{ counts().links }}</span>
       } @else {
-        <span class="text-sm font-medium text-muted-foreground">Locked</span>
+        <span class="mt-3 flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+          <svg lucideLock [size]="14"></svg>
+          Locked
+        </span>
       }
+      <span class="mt-0.5 text-xs text-muted-foreground">Saved links</span>
     </a>
+
     <a
       routerLink="/tasks"
-      class="flex flex-col gap-1 rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-primary/50"
+      class="wd-card wd-card-hover flex min-w-0 flex-col p-4"
       data-testid="overview-tasks-count"
     >
-      <span class="text-xs font-medium text-muted-foreground">Open tasks</span>
+      <div class="flex items-center justify-between gap-2">
+        <app-nav-icon name="tasks" [size]="20" />
+        <span class="pill pill-amber text-[10px]">Tasks</span>
+      </div>
       @if (hasUnlockedData()) {
-        <span class="text-2xl font-semibold">{{ counts().openTasks }}</span>
+        <span class="mt-3 text-[22px] font-bold tracking-tight">{{ counts().openTasks }}</span>
       } @else {
-        <span class="text-sm font-medium text-muted-foreground">Locked</span>
+        <span class="mt-3 flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+          <svg lucideLock [size]="14"></svg>
+          Locked
+        </span>
       }
+      <span class="mt-0.5 text-xs text-muted-foreground">Open tasks</span>
     </a>
-    <div class="flex flex-col gap-1 rounded-2xl border border-border bg-surface p-4" data-testid="overview-pending-count">
-      <span class="text-xs font-medium text-muted-foreground">Pending sync</span>
+
+    <div class="wd-card flex min-w-0 flex-col p-4" data-testid="overview-pending-count">
+      <div class="flex items-center justify-between gap-2">
+        <app-nav-icon name="vault" [size]="20" />
+        <span class="pill text-[10px]">Sync queue</span>
+      </div>
       @if (hasUnlockedData()) {
-        <span class="text-2xl font-semibold">{{ counts().pending }}</span>
+        <span class="mt-3 text-[22px] font-bold tracking-tight">{{ counts().pending }}</span>
       } @else {
-        <span class="text-sm font-medium text-muted-foreground">—</span>
+        <span class="mt-3 text-[22px] font-bold tracking-tight">—</span>
       }
+      <span class="mt-0.5 text-xs text-muted-foreground">Pending sync</span>
     </div>
   </section>
 
-  <div class="grid gap-4 md:grid-cols-2">
+  <div class="grid min-w-0 gap-4 md:grid-cols-2">
     <a
       routerLink="/vault"
-      class="group flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5 transition-colors hover:border-primary/60 hover:bg-surface-muted/40"
+      class="wd-card wd-card-hover group flex min-w-0 flex-col gap-3 p-5"
     >
-      <span class="flex items-center justify-between">
-        <span class="flex size-10 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-          <app-nav-icon name="vault" [size]="20" />
-        </span>
+      <span class="flex flex-wrap items-center justify-between gap-2">
+        <app-nav-icon name="vault" [size]="20" />
         <span
-          class="rounded-full px-2.5 py-0.5 text-[11px] font-medium"
-          [class.bg-success/15]="vaultUnlocked()"
-          [class.text-success]="vaultUnlocked()"
-          [class.bg-surface-muted]="!vaultUnlocked()"
-          [class.text-muted-foreground]="!vaultUnlocked()"
+          class="pill text-[11px]"
+          [class.pill-accent]="vaultUnlocked()"
+          [class.pill-amber]="!vaultUnlocked()"
         >
           {{ vaultUnlocked() ? 'Unlocked' : 'Locked' }}
         </span>
       </span>
-      <span class="text-base font-semibold">Vault</span>
+      <span class="text-base font-semibold">Secure Vault</span>
       <span class="text-sm leading-6 text-muted-foreground">
         Try the local vault sandbox or unlock your synced vault to decrypt notes, links and tasks.
       </span>
@@ -89,17 +140,28 @@
       </span>
     </a>
 
-    <div class="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5">
-      <span class="flex size-10 items-center justify-center rounded-xl bg-surface-muted text-muted-foreground">
-        <svg lucideDatabase [size]="20"></svg>
+    <div class="wd-card flex min-w-0 flex-col gap-3 p-5">
+      <span class="flex items-center justify-between gap-2">
+        <span class="app-ico app-ico-lg ico-emerald">
+          <svg lucideShieldCheck [size]="17"></svg>
+        </span>
+        <span class="pill pill-accent text-[11px]">
+          @if (authStatus() === 'authenticated' && user(); as currentUser) {
+            Signed in
+          } @else if (authStatus() === 'authenticated') {
+            Encrypted sync ready
+          } @else {
+            Signed out
+          }
+        </span>
       </span>
-      <span class="text-base font-semibold">
+      <span class="min-w-0 break-words text-base font-semibold">
         @if (authStatus() === 'authenticated' && user(); as currentUser) {
-          Synced as {{ currentUser.email }}
+          Synced as <span class="break-all">{{ currentUser.email }}</span>
         } @else if (authStatus() === 'authenticated') {
           Encrypted sync ready
         } @else {
-          Signed out
+          Sign in to enable encrypted sync
         }
       </span>
       <span class="text-sm leading-6 text-muted-foreground">
@@ -111,37 +173,46 @@
           Sign in and unlock a synced vault to see counts. Dev Toolbox works without an account.
         }
       </span>
-      <span class="mt-auto text-xs text-muted-foreground">No plaintext vault data · no telemetry</span>
+      <span class="mt-auto inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+        @if (hasUnlockedData()) {
+          <svg lucideLockOpen [size]="13" class="text-success"></svg>
+          Vault unlocked in memory
+        } @else {
+          <svg lucideLock [size]="13"></svg>
+          No plaintext vault data · no telemetry
+        }
+      </span>
     </div>
   </div>
 
-  <section class="flex flex-col gap-4">
-    <div class="flex items-end justify-between gap-4">
-      <div>
-        <h2 class="text-lg font-semibold tracking-tight">Workspace modules</h2>
-        <p class="text-sm text-muted-foreground">
-          Jump to any module from the sidebar or with <kbd class="font-mono">Ctrl+K</kbd>.
-        </p>
+  @for (group of moduleGroups; track group.group) {
+    <section class="flex min-w-0 flex-col gap-3">
+      <div class="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 class="text-[15px] font-semibold tracking-tight">{{ group.group }}</h2>
+          <p class="text-xs text-muted-foreground">
+            Jump to any module from the sidebar or with
+            <kbd class="font-mono">Ctrl+K</kbd>.
+          </p>
+        </div>
       </div>
-    </div>
 
-    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      @for (item of modules; track item.path) {
-        <a
-          [routerLink]="item.path"
-          class="flex items-start gap-3 rounded-xl border border-border bg-surface p-4 transition-colors hover:border-primary/50 hover:bg-surface-muted/40"
-        >
-          <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-muted-foreground">
-            <app-nav-icon [name]="item.icon" [size]="17" />
-          </span>
-          <span class="min-w-0">
-            <span class="block text-sm font-medium">{{ item.label }}</span>
-            <span class="mt-0.5 block text-xs leading-5 text-muted-foreground">
-              {{ item.description }}
+      <div class="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        @for (item of group.items; track item.path) {
+          <a
+            [routerLink]="item.path"
+            class="wd-card wd-card-hover flex min-w-0 items-start gap-3 p-4"
+          >
+            <app-nav-icon [name]="item.icon" [size]="17" [color]="item.iconClass" />
+            <span class="min-w-0">
+              <span class="block text-sm font-medium">{{ item.label }}</span>
+              <span class="mt-0.5 block text-xs leading-5 text-muted-foreground">
+                {{ item.description }}
+              </span>
             </span>
-          </span>
-        </a>
-      }
-    </div>
-  </section>
+          </a>
+        }
+      </div>
+    </section>
+  }
 </section>

@@ -1,4 +1,5 @@
 import {
+  ChangeDetectionStrategy,
   Component,
   DestroyRef,
   HostListener,
@@ -69,6 +70,7 @@ import {
   type SmtpProfileSummary,
 } from '../../core/mail-vault.service';
 import { VaultSessionService } from '../../core/vault-session.service';
+import { ToastService } from '../../core/toast.service';
 import { CodeEditor } from '../../shared/code-editor';
 
 export type MailPreviewDevice = 'desktop' | 'mobile';
@@ -189,6 +191,7 @@ type ProfileField =
     LucideX,
   ],
   templateUrl: './mail.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MailPage {
   protected readonly auth = inject(AuthService);
@@ -198,6 +201,7 @@ export class MailPage {
   private readonly api = inject(API_CLIENT);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly toasts = inject(ToastService);
   private readonly editor = viewChild<CodeEditor>('mailEditor');
   private sessionVersion = 0;
   private userId = this.auth.user()?.id ?? null;
@@ -226,6 +230,10 @@ export class MailPage {
 
   protected readonly templatesOpen = signal(false);
   protected readonly snippetsOpen = signal(false);
+  protected readonly drawerOpen = signal(false);
+  protected readonly drawerTab = signal<'drafts' | 'settings'>('drafts');
+  protected readonly extraOpen = signal(false);
+  protected readonly viewMode = signal<'html' | 'split' | 'preview'>('split');
   protected readonly previewDevice = signal<MailPreviewDevice>('desktop');
   protected readonly previewDark = signal(false);
 
@@ -475,10 +483,33 @@ export class MailPage {
     this.formatterError.set(null);
     this.localError.set(null);
     this.notice.set(`Applied ${template.name} template.`);
+    this.toasts.show('Template applied', template.name, 'success');
   }
 
   protected toggleSnippets(): void {
     this.snippetsOpen.update((open) => !open);
+  }
+
+  protected setViewMode(mode: 'html' | 'split' | 'preview'): void {
+    this.viewMode.set(mode);
+  }
+
+  protected toggleExtra(): void {
+    this.extraOpen.update((open) => !open);
+  }
+
+  protected openDrawer(tab: 'drafts' | 'settings' = 'drafts'): void {
+    this.drawerTab.set(tab);
+    this.drawerOpen.set(true);
+    this.snippetsOpen.set(false);
+  }
+
+  protected closeDrawer(): void {
+    this.drawerOpen.set(false);
+  }
+
+  protected selectDrawerTab(tab: 'drafts' | 'settings'): void {
+    this.drawerTab.set(tab);
   }
 
   protected insertSnippet(snippet: EmailSnippet): void {
@@ -491,6 +522,7 @@ export class MailPage {
     this.snippetsOpen.set(false);
     this.localError.set(null);
     this.notice.set(`Inserted ${snippet.name} at the cursor.`);
+    this.toasts.show('Snippet inserted', snippet.name, 'success');
   }
 
   protected setPreviewDevice(device: MailPreviewDevice): void {
@@ -534,6 +566,7 @@ export class MailPage {
       if (result.ok) {
         this.draftHtml.set(result.formatted);
         this.notice.set(`Formatted as ${result.language}.`);
+        this.toasts.show('HTML formatted', `Prettier CSS-sensitivity mode applied.`, 'success');
       } else {
         this.formatterError.set(
           result.location === undefined
@@ -566,6 +599,7 @@ export class MailPage {
           await globalThis.navigator.clipboard.writeText(compiled);
           if (!this.isCurrent(version)) return;
           this.notice.set('Email-ready HTML copied to clipboard.');
+          this.toasts.show('Copied email-ready HTML', 'Inlined CSS compiled locally.', 'success');
           return;
         } catch {
           // Fall back to a temporary textarea selection below.
@@ -574,6 +608,7 @@ export class MailPage {
       if (!this.isCurrent(version)) return;
       if (this.copyWithTextarea(compiled)) {
         this.notice.set('Email-ready HTML copied to clipboard.');
+        this.toasts.show('Copied email-ready HTML', 'Inlined CSS compiled locally.', 'success');
       } else {
         this.localError.set(
           'Could not copy automatically. Your browser blocked clipboard access; select the preview and copy manually.',
@@ -615,6 +650,7 @@ export class MailPage {
       this.activeDraftId.set(saved.id);
       this.lastSavedAt.set(saved.updatedAt);
       this.notice.set('Draft saved encrypted.');
+      this.toasts.show('Draft saved encrypted', saved.title, 'success');
     } catch {
       if (this.isCurrent(version)) this.localError.set('Could not save the encrypted draft.');
     } finally {
@@ -947,6 +983,11 @@ export class MailPage {
       }
       if (!this.isCurrent(version)) return;
       this.notice.set(isTest ? 'Test email sent.' : 'Email sent.');
+      this.toasts.show(
+        isTest ? 'Test email sent' : 'Email sent',
+        isTest ? 'Delivered to your account email.' : `Delivered to ${effectiveTo.join(', ')}.`,
+        'success',
+      );
     } catch (error) {
       if (this.isCurrent(version)) this.localError.set(this.describeSendError(error));
     } finally {
@@ -1033,6 +1074,9 @@ export class MailPage {
     this.savingProfile.set(false);
     this.sending.set(false);
     this.statusLoading.set(false);
+    this.drawerOpen.set(false);
+    this.snippetsOpen.set(false);
+    this.templatesOpen.set(false);
     if (clearStatus) {
       this.mailStatus.set(null);
       this.statusError.set(null);
@@ -1113,6 +1157,20 @@ export class MailPage {
   @HostListener('document:keydown', ['$event'])
   protected onDocumentKeydown(event: KeyboardEvent): void {
     const key = event.key.toLowerCase();
+    if (event.key === 'Escape') {
+      if (this.templatesOpen()) {
+        this.templatesOpen.set(false);
+        return;
+      }
+      if (this.snippetsOpen()) {
+        this.snippetsOpen.set(false);
+        return;
+      }
+      if (this.drawerOpen()) {
+        this.drawerOpen.set(false);
+        return;
+      }
+    }
     if (event.shiftKey && event.altKey && key === 'f') {
       event.preventDefault();
       void this.formatHtml();

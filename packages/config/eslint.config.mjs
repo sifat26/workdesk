@@ -8,6 +8,7 @@ export default defineConfig([
     '**/node_modules/**',
     '**/.turbo/**',
     '**/.next/**',
+    '**/.kilo/**',
     '**/dist/**',
     '**/build/**',
     '**/coverage/**',

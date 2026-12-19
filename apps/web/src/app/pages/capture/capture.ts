@@ -1,4 +1,12 @@
-import { Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import {
   LucideArrowUpRight,
   LucideBrush,
@@ -63,6 +71,7 @@ const MAX_RECORDING_MIME_CANDIDATES = [
     LucideVideo,
   ],
   templateUrl: './capture.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:paste)': 'onDocumentPaste($event)' },
 })
 export class CapturePage {

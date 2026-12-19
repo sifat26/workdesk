@@ -1,4 +1,12 @@
-import { Component, DestroyRef, effect, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import {
   createDocxExport,
   createHtmlExport,
@@ -14,6 +22,7 @@ type ExportFormat = 'md' | 'html' | 'docx' | 'pdf';
 
 @Component({
   selector: 'app-document-export',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="relative inline-block text-left">
       <button

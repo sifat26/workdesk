@@ -1,4 +1,5 @@
 import {
+  ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ElementRef,
@@ -71,6 +72,7 @@ import {
   type VaultItem,
 } from '../../core/vault-items.service';
 import { VaultSessionService } from '../../core/vault-session.service';
+import { ToastService } from '../../core/toast.service';
 import { StudioImportModal } from './studio-import-modal';
 
 type StudioViewMode = 'edit' | 'split' | 'preview';
@@ -233,12 +235,14 @@ function flattenTree(
     LucideX,
   ],
   templateUrl: './studio.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StudioPage {
   protected readonly auth = inject(AuthService);
   protected readonly vaultSession = inject(VaultSessionService);
   protected readonly items = inject(VaultItemsService);
   protected readonly formatter = inject(CodeFormatterService);
+  private readonly toasts = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly destroyRef = inject(DestroyRef);
@@ -690,11 +694,11 @@ export class StudioPage {
     await this.persistDraft(true);
   }
 
-  private async persistDraft(runFormatOnSave: boolean): Promise<void> {
-    if (this.saving() || this.busy() || this.formatting()) return;
+  private async persistDraft(runFormatOnSave: boolean): Promise<boolean> {
+    if (this.saving() || this.busy() || this.formatting()) return false;
     if (runFormatOnSave && this.formatterSettings().formatOnSave) {
       const formatted = await this.formatCurrent(true);
-      if (!formatted) return;
+      if (!formatted) return false;
     }
     this.saving.set(true);
     this.localError.set(null);
@@ -743,8 +747,15 @@ export class StudioPage {
       }
       this.applySavedNote(saved);
       this.notice.set('Saved encrypted file.');
+      this.toasts.show(
+        'File encrypted & saved',
+        `${filename} · version history snapshot ready.`,
+        'success',
+      );
+      return true;
     } catch {
       this.localError.set('Could not save the file. Check that your vault is unlocked.');
+      return false;
     } finally {
       this.saving.set(false);
     }
@@ -813,8 +824,14 @@ export class StudioPage {
   protected async restoreVersion(version: NoteVersionSnapshot): Promise<void> {
     if (this.saving() || this.busy() || this.formatting()) return;
     this.draftMarkdown.set(version.markdown);
-    await this.persistDraft(false);
+    const restored = await this.persistDraft(false);
+    if (!restored) return;
     this.notice.set(`Restored version from ${formatTimestamp(version.savedAt)}.`);
+    this.toasts.show(
+      'Version restored',
+      'The previous snapshot is now the active draft.',
+      'success',
+    );
   }
 
   protected async formatCurrent(silent = false): Promise<boolean> {
@@ -830,7 +847,10 @@ export class StudioPage {
       );
       if (result.ok) {
         this.draftMarkdown.set(result.formatted);
-        if (!silent) this.notice.set(`Formatted as ${result.language}.`);
+        if (!silent) {
+          this.notice.set(`Formatted as ${result.language}.`);
+          this.toasts.show('Formatting complete', `Language: ${result.language}`, 'success');
+        }
         return true;
       }
       this.formatterError.set(
@@ -977,6 +997,7 @@ export class StudioPage {
     try {
       await globalThis.navigator.clipboard.writeText(this.draftMarkdown());
       this.notice.set('File content copied.');
+      this.toasts.show('Content copied', 'Ready to paste anywhere.', 'success');
     } catch {
       this.localError.set('Could not copy file content automatically.');
     }
@@ -985,6 +1006,11 @@ export class StudioPage {
   protected downloadContent(): void {
     const filename = sanitizeFilename(this.draftFilename(), 'file.txt');
     downloadTextFile(filename, this.draftMarkdown(), 'text/plain;charset=utf-8');
+    this.toasts.show('File downloaded', filename, 'success');
+  }
+
+  protected toggleFormatOnSave(): void {
+    this.formatter.updateSettings({ formatOnSave: !this.formatterSettings().formatOnSave });
   }
 
   protected toggleHistory(): void {
@@ -1024,6 +1050,11 @@ export class StudioPage {
   @HostListener('document:keydown', ['$event'])
   protected onDocumentKeydown(event: KeyboardEvent): void {
     const key = event.key.toLowerCase();
+    if (event.key === 'Escape' && this.confirmState() !== null) {
+      event.preventDefault();
+      this.closeConfirm();
+      return;
+    }
     if ((event.ctrlKey || event.metaKey) && !event.altKey && key === 's') {
       event.preventDefault();
       void this.saveFile();

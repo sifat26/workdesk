@@ -1,112 +1,222 @@
 <a
   href="#main-content"
-  class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
+  class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[70] focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
 >
   Skip to content
 </a>
 
-<div class="flex min-h-screen bg-background text-foreground">
+<div class="flex h-screen w-screen min-w-0 overflow-hidden bg-background text-foreground">
+  @if (isMobile() && mobileNavOpen()) {
+    <button
+      type="button"
+      class="fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px] md:hidden"
+      aria-label="Close navigation"
+      data-testid="sidebar-backdrop"
+      (click)="closeMobileNav()"
+    ></button>
+  }
+
   <aside
-    class="sticky top-0 flex h-screen shrink-0 flex-col border-r border-border bg-sidebar transition-[width] duration-200"
-    [class.w-16]="sidebarCollapsed()"
-    [class.w-64]="!sidebarCollapsed()"
+    id="app-sidebar"
+    class="wd-sidebar fixed inset-y-0 left-0 z-50 flex h-screen w-[236px] max-w-[85vw] shrink-0 flex-col border-r transition-transform duration-200 md:sticky md:inset-y-auto md:top-0 md:z-auto md:max-w-none md:translate-x-0 md:transition-[width]"
+    [class.-translate-x-full]="isMobile() && !mobileNavOpen()"
+    [class.translate-x-0]="!isMobile() || mobileNavOpen()"
+    [class.md:w-16]="sidebarCollapsed()"
+    [class.md:w-[236px]]="!sidebarCollapsed()"
     [attr.data-collapsed]="sidebarCollapsed()"
+    [attr.data-mobile-open]="mobileNavOpen()"
     aria-label="Primary navigation"
   >
-    <div class="flex h-14 items-center gap-2 border-b border-border px-4">
-      <span
-        class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"
-      >
-        <svg lucideShieldCheck [size]="18"></svg>
-      </span>
-      @if (!sidebarCollapsed()) {
-        <span class="min-w-0">
-          <span class="block truncate text-sm font-semibold tracking-tight">WorkDesk</span>
-          <span class="block truncate text-[11px] text-muted-foreground">Local-first workspace</span>
+    <div class="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
+      <div class="flex min-w-0 items-center gap-2.5">
+        <span class="app-ico app-ico-lg ico-brand !h-8 !w-8">
+          <svg lucideLayers [size]="16"></svg>
         </span>
+        @if (!sidebarCollapsedView()) {
+          <span class="min-w-0">
+            <span class="block truncate text-[14px] font-bold leading-tight tracking-tight">
+              WorkDesk
+            </span>
+            <span class="block truncate text-[10px] leading-tight text-muted-foreground">
+              Zero-Knowledge Suite
+            </span>
+          </span>
+        }
+      </div>
+      @if (!isMobile()) {
+        <button
+          type="button"
+          class="btn btn-ghost btn-icon shrink-0"
+          [attr.aria-label]="sidebarToggleLabel()"
+          [attr.aria-expanded]="sidebarExpanded()"
+          aria-controls="app-sidebar"
+          [title]="sidebarToggleLabel()"
+          data-testid="sidebar-toggle"
+          (click)="toggleSidebar()"
+        >
+          @if (sidebarCollapsed()) {
+            <svg lucidePanelLeftOpen [size]="16"></svg>
+          } @else {
+            <svg lucidePanelLeftClose [size]="16"></svg>
+          }
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="btn btn-ghost btn-icon shrink-0"
+          aria-label="Close navigation"
+          (click)="closeMobileNav()"
+        >
+          <svg lucideX [size]="16"></svg>
+        </button>
       }
     </div>
 
-    <nav class="flex-1 space-y-1 overflow-y-auto p-3" aria-label="Workspace">
-      @for (item of navItems; track item.path) {
-        <a
-          [routerLink]="item.path"
-          routerLinkActive="bg-accent text-accent-foreground"
-          [routerLinkActiveOptions]="{ exact: item.path === '/' }"
-          class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
-          data-nav-item
-          [attr.aria-label]="sidebarCollapsed() ? item.label : null"
-          [attr.title]="sidebarCollapsed() ? item.label : null"
-        >
-          <app-nav-icon [name]="item.icon" [size]="17" />
-          @if (!sidebarCollapsed()) {
-            <span class="truncate">{{ item.label }}</span>
+    <nav class="wd-scroll min-h-0 flex-1 space-y-3.5 p-2" aria-label="Workspace">
+      @for (group of navGroups; track group.group) {
+        <div>
+          @if (!sidebarCollapsedView()) {
+            <p
+              class="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"
+            >
+              {{ group.group }}
+            </p>
           }
-        </a>
+          <div class="space-y-0.5">
+            @for (item of group.items; track item.path) {
+              <a
+                [routerLink]="item.path"
+                routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: item.path === '/' }"
+                class="nav-item"
+                data-nav-item
+                [attr.aria-label]="sidebarCollapsedView() ? item.label : null"
+                [attr.title]="sidebarCollapsedView() ? item.label : null"
+                (click)="closeMobileNav()"
+              >
+                <app-nav-icon [name]="item.icon" [size]="17" [color]="item.iconClass" />
+                @if (!sidebarCollapsedView()) {
+                  <span class="truncate">{{ item.label }}</span>
+                }
+              </a>
+            }
+          </div>
+        </div>
       }
     </nav>
 
-    <div class="border-t border-border p-3">
-      @if (sidebarCollapsed()) {
-        <span
+    <div class="shrink-0 border-t border-border p-2.5">
+      @if (sidebarCollapsedView()) {
+        <div
           class="mx-auto flex size-8 items-center justify-center rounded-lg bg-surface-muted text-muted-foreground"
-          title="Local-first workspace"
+          [attr.title]="vaultUnlocked() ? 'Vault unlocked' : 'Vault locked'"
         >
-          <svg lucideShieldCheck [size]="16"></svg>
-        </span>
+          <svg lucideShieldCheck [size]="15"></svg>
+        </div>
       } @else {
         <div
-          class="rounded-lg border border-border bg-surface-muted/60 px-3 py-2 text-[11px] leading-5 text-muted-foreground"
+          class="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface-muted px-2.5 py-2"
+          data-testid="shell-vault-status"
         >
-          <span class="flex items-center gap-1.5 font-medium text-foreground">
-            <svg lucideShieldCheck [size]="13" class="text-success"></svg>
-            Local-first shell
+          <span class="flex min-w-0 items-center gap-2">
+            <span
+              class="size-2.5 shrink-0 rounded-full"
+              [style.background]="vaultUnlocked() ? 'var(--accent)' : 'var(--amber)'"
+              [style.box-shadow]="vaultUnlocked() ? '0 0 8px var(--accent-glow)' : 'none'"
+            ></span>
+            <span class="truncate text-[11.5px] font-semibold">
+              {{ vaultUnlocked() ? 'Vault Unlocked' : 'Vault Locked' }}
+            </span>
           </span>
-          Client crypto wired · local + encrypted sync
+          <button
+            type="button"
+            class="liquid-toggle"
+            [class.on]="vaultUnlocked()"
+            [attr.aria-pressed]="vaultUnlocked()"
+            [attr.aria-label]="vaultUnlocked() ? 'Lock vault' : 'Unlock vault'"
+            data-testid="shell-vault-toggle"
+            (click)="toggleVaultFromShell()"
+          >
+            <span class="knob"></span>
+          </button>
         </div>
       }
     </div>
   </aside>
 
-  <div class="flex min-w-0 flex-1 flex-col">
+  <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
     <header
-      class="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-background/85 px-4 backdrop-blur"
+      class="flex h-12 min-w-0 shrink-0 items-center gap-2.5 border-b border-border bg-surface px-3 sm:px-4"
     >
-      <button
-        type="button"
-        class="flex size-9 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
-        [attr.aria-label]="sidebarCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
-        [attr.aria-expanded]="!sidebarCollapsed()"
-        data-testid="sidebar-toggle"
-        (click)="toggleSidebar()"
-      >
-        @if (sidebarCollapsed()) {
-          <svg lucidePanelLeftOpen [size]="17"></svg>
-        } @else {
-          <svg lucidePanelLeftClose [size]="17"></svg>
-        }
-      </button>
+      @if (isMobile()) {
+        <button
+          type="button"
+          class="btn btn-ghost btn-icon shrink-0"
+          [attr.aria-label]="sidebarToggleLabel()"
+          [attr.aria-expanded]="sidebarExpanded()"
+          aria-controls="app-sidebar"
+          data-testid="sidebar-toggle"
+          (click)="toggleSidebar()"
+        >
+          <svg lucideMenu [size]="17"></svg>
+        </button>
+      }
+
+      <div class="flex min-w-0 items-center gap-2">
+        <span id="topbar-title" class="truncate text-[14px] font-semibold tracking-tight">
+          {{ currentTitle() }}
+        </span>
+        <span class="pill pill-accent hidden sm:inline-flex">{{ currentBadge() }}</span>
+      </div>
 
       <button
         type="button"
-        class="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-left text-sm text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground sm:max-w-md"
+        class="group flex h-8 min-w-0 flex-1 items-center gap-2 rounded-xl border border-border bg-surface-muted px-3 text-left transition hover:border-[var(--accent)] sm:ml-auto sm:w-72 lg:w-80"
         aria-label="Open command palette"
         data-testid="command-palette-trigger"
         (click)="openPalette()"
       >
-        <svg lucideSearch [size]="15"></svg>
-        <span class="flex-1 truncate">Search workspace…</span>
+        <svg
+          lucideSearch
+          [size]="15"
+          class="shrink-0 text-muted-foreground transition group-hover:text-[var(--accent-text)]"
+        ></svg>
+        <span class="flex-1 truncate text-xs text-muted-foreground">
+          Search everything... files, vault, mail, tasks
+        </span>
         <kbd
-          class="hidden rounded border border-border bg-surface-muted px-1.5 py-0.5 font-mono text-[10px] sm:inline"
+          class="hidden rounded-md border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:inline-flex"
         >
           Ctrl K
         </kbd>
       </button>
 
-      <div class="ml-auto flex items-center gap-2">
+      <div class="flex shrink-0 items-center gap-1.5">
+        <div
+          class="hidden items-center gap-1.5 rounded-xl border border-border bg-surface-muted px-2 py-1 xl:flex"
+          role="group"
+          aria-label="Accent color"
+        >
+          @for (preset of accentPresets; track preset.id) {
+            <button
+              type="button"
+              class="size-3.5 rounded-full transition-transform hover:scale-125 hover:opacity-100"
+              [class.ring-2]="themeService.accent() === preset.id"
+              [class.ring-offset-1]="themeService.accent() === preset.id"
+              [class.opacity-70]="themeService.accent() !== preset.id"
+              [style.background]="preset.swatch"
+              [title]="preset.label"
+              [attr.aria-label]="'Use ' + preset.label + ' accent'"
+              [attr.aria-pressed]="themeService.accent() === preset.id"
+              [attr.data-testid]="'accent-swatch-' + preset.id"
+              (click)="setAccent(preset.id)"
+            ></button>
+          }
+        </div>
+
         @if (auth.user(); as currentUser) {
           <span
-            class="hidden max-w-[12rem] items-center gap-2 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs text-muted-foreground sm:inline-flex"
+            class="hidden max-w-[11rem] items-center gap-2 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs text-muted-foreground lg:inline-flex"
             data-testid="auth-user"
           >
             <svg lucideUser [size]="14"></svg>
@@ -114,14 +224,13 @@
           </span>
           <button
             type="button"
-            class="flex h-9 items-center gap-2 rounded-lg border border-border bg-surface px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
+            class="btn btn-secondary btn-icon"
             aria-label="Sign out"
             title="Sign out"
             data-testid="sign-out-button"
             (click)="signOut()"
           >
             <svg lucideLogOut [size]="15"></svg>
-            <span class="hidden sm:inline">Sign out</span>
           </button>
         } @else if (auth.status() === 'loading') {
           <span class="hidden text-xs text-muted-foreground sm:inline" data-testid="auth-loading">
@@ -130,31 +239,35 @@
         } @else {
           <a
             routerLink="/auth"
-            class="flex h-9 items-center gap-2 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
+            class="btn btn-primary btn-sm"
             data-testid="sign-in-link"
           >
-            <svg lucideUser [size]="15"></svg>
+            <svg lucideUser [size]="14"></svg>
             Sign in
           </a>
         }
+
         <button
           type="button"
-          class="flex size-9 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
+          class="btn btn-secondary btn-icon"
           [attr.aria-label]="themeLabel()"
           title="Toggle theme"
           data-testid="theme-toggle"
           (click)="toggleTheme()"
         >
           @if (themeService.theme() === 'dark') {
-            <svg lucideSun [size]="17"></svg>
+            <svg lucideSun [size]="16"></svg>
           } @else {
-            <svg lucideMoon [size]="17"></svg>
+            <svg lucideMoon [size]="16"></svg>
           }
         </button>
       </div>
     </header>
 
-    <main id="main-content" class="flex-1 p-5 sm:p-7 lg:p-8">
+    <main
+      id="main-content"
+      class="wd-scroll wd-canvas min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-5 lg:p-6"
+    >
       <router-outlet />
     </main>
   </div>
@@ -163,3 +276,5 @@
 @if (paletteOpen()) {
   <app-command-palette (closed)="closePalette()" />
 }
+
+<app-toast-stack />

@@ -1,4 +1,5 @@
 import {
+  ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
@@ -40,6 +41,10 @@ import {
   ManagedShareError,
   type ManagedShareEncryptedPayload,
 } from '../core/managed-share';
+import {
+  ManagedShareSessionStore,
+  type ManagedShareSessionEntry,
+} from '../core/managed-share-session.store';
 import {
   buildSnapshotShareUrl,
   generateQrDataUrl,
@@ -103,17 +108,21 @@ function isCloudExpiry(value: string): value is CloudExpiry {
     LucideX,
   ],
   templateUrl: './snapshot-share-dialog.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown.escape)': 'close()' },
 })
 export class SnapshotShareDialog {
   protected readonly auth = inject(AuthService);
   private readonly api = inject(API_CLIENT);
   private readonly destroyRef = inject(DestroyRef);
   private readonly vaultSession = inject(VaultSessionService);
+  private readonly managedShareSession = inject(ManagedShareSessionStore);
 
   readonly title = input.required<string>();
   readonly filename = input.required<string>();
   readonly markdown = input.required<string>();
   readonly language = input.required<string>();
+  readonly documentId = input<string | null>(null);
   readonly closed = output<undefined>();
 
   protected readonly activeTab = signal<ShareDialogTab>('cloud');
@@ -335,6 +344,12 @@ export class SnapshotShareDialog {
         url,
         encrypted,
       });
+      this.rememberSessionEntry(
+        metadata.slug,
+        encrypted.fragmentKey,
+        metadata.hasPasscode,
+        encrypted,
+      );
       this.shares.update((list) => [
         metadata,
         ...list.filter((share) => share.slug !== metadata.slug),
@@ -404,6 +419,7 @@ export class SnapshotShareDialog {
         url,
         encrypted,
       });
+      this.rememberSessionEntry(metadata.slug, active.fragmentKey, metadata.hasPasscode, encrypted);
       this.shares.update((list) =>
         list.map((share) => (share.slug === metadata.slug ? metadata : share)),
       );
@@ -439,6 +455,7 @@ export class SnapshotShareDialog {
     try {
       await this.withCloudAuth(operation, (token) => this.api.deleteShare(token, slug));
       if (!this.isCurrent(operation)) return;
+      this.managedShareSession.forget(slug);
       this.shares.update((list) => list.filter((share) => share.slug !== slug));
       if (this.activeLink()?.slug === slug) {
         this.activeLink.set(null);
@@ -473,12 +490,25 @@ export class SnapshotShareDialog {
     try {
       const list = await this.withCloudAuth(operation, (token) => this.api.listShares(token));
       if (!this.isCurrent(operation) || sequence !== this.listSequence) return;
-      this.shares.set(Array.isArray(list) ? [...list] : []);
+      const nextShares = Array.isArray(list) ? [...list] : [];
+      this.shares.set(nextShares);
+      for (const [slug] of this.managedShareSession.list()) {
+        if (!nextShares.some((share) => share.slug === slug)) {
+          this.managedShareSession.forget(slug);
+        }
+      }
       const active = this.activeLink();
-      if (active !== null && !list.some((share) => share.slug === active.slug)) {
+      if (active !== null && !nextShares.some((share) => share.slug === active.slug)) {
+        this.managedShareSession.forget(active.slug);
         this.activeLink.set(null);
         this.cloudQrDataUrl.set(null);
         this.cloudPassphrase.set('');
+      } else if (active === null) {
+        const restored = this.restoreSessionLink(nextShares);
+        if (restored !== null) {
+          this.activeLink.set(restored);
+          void this.refreshCloudQr(restored.url, operation);
+        }
       }
     } catch (error) {
       if (!this.isCurrent(operation) || sequence !== this.listSequence) return;
@@ -553,6 +583,53 @@ export class SnapshotShareDialog {
     this.qrDataUrl.set(null);
     this.qrUnavailable.set(false);
     this.copied.set(false);
+  }
+
+  private rememberSessionEntry(
+    slug: string,
+    fragmentKey: string,
+    hasPasscode: boolean,
+    encrypted: ManagedShareEncryptedPayload,
+  ): void {
+    const payload = this.currentPayload();
+    this.managedShareSession.remember(slug, {
+      fragmentKey,
+      hasPasscode,
+      encrypted,
+      documentId: this.documentId(),
+      filename: payload.filename,
+      title: payload.title,
+    });
+  }
+
+  private restoreSessionLink(shares: readonly ShareMetadata[]): ActiveManagedShare | null {
+    const documentId = this.documentId();
+    if (documentId === null) return null;
+    const sharesBySlug = new Map(shares.map((share) => [share.slug, share]));
+    const candidates: { share: ShareMetadata; entry: ManagedShareSessionEntry }[] = [];
+    for (const [slug, entry] of this.managedShareSession.list()) {
+      const share = sharesBySlug.get(slug);
+      if (share === undefined) continue;
+      if (entry.hasPasscode !== share.hasPasscode) {
+        this.managedShareSession.forget(slug);
+        continue;
+      }
+      if (entry.documentId !== documentId) continue;
+      candidates.push({ share, entry });
+    }
+    if (candidates.length === 0) return null;
+    candidates.sort((left, right) => right.share.updatedAt.localeCompare(left.share.updatedAt));
+    const selected = candidates[0];
+    if (selected === undefined) return null;
+    return {
+      slug: selected.share.slug,
+      fragmentKey: selected.entry.fragmentKey,
+      hasPasscode: selected.share.hasPasscode,
+      expiresAt: selected.share.expiresAt,
+      updatedAt: selected.share.updatedAt,
+      url: buildManagedShareUrl(selected.share.slug, selected.entry.fragmentKey),
+      encrypted: selected.entry.encrypted,
+    };
   }
 
   private clearSensitive(): void {

@@ -1,4 +1,12 @@
-import { Component, DestroyRef, effect, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
 import { renderMarkdownPreview, renderRichMarkdown } from '../core/markdown';
 import { ThemeService } from '../core/theme.service';
@@ -6,6 +14,7 @@ import { ThemeService } from '../core/theme.service';
 @Component({
   selector: 'app-markdown-viewer',
   template: '<div [innerHTML]="html()"></div>',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0' },
 })
 export class MarkdownViewer {

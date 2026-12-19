@@ -1,4 +1,11 @@
-import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import {
   LucideDownload,
   LucideInfo,
@@ -12,6 +19,7 @@ import { BackupValidationError, VaultBackupService } from '../core/vault-backup.
 @Component({
   selector: 'app-vault-backup-panel',
   imports: [LucideDownload, LucideInfo, LucideLoaderCircle, LucideShieldCheck, LucideUpload],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
       class="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4"

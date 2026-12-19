@@ -1,4 +1,11 @@
-﻿import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+﻿import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
@@ -112,6 +119,7 @@ function initialReminderPermission(): boolean {
 
 @Component({
   selector: 'app-tasks-page',
+  host: { '(document:keydown.escape)': 'cancelDelete()' },
   imports: [
     RouterLink,
     LucideBell,
@@ -136,6 +144,7 @@ function initialReminderPermission(): boolean {
     LucideX,
   ],
   templateUrl: './tasks.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TasksPage {
   private readonly route = inject(ActivatedRoute);

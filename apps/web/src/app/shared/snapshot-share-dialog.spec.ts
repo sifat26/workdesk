@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { API_CLIENT } from '../core/api-client';
 import { AuthService } from '../core/auth.service';
 import { decryptManagedShare, parseManagedShareKey } from '../core/managed-share';
+import { ManagedShareSessionStore } from '../core/managed-share-session.store';
 import { decodeSnapshotShare } from '../core/snapshot-share';
 import { VaultSessionService } from '../core/vault-session.service';
 import { SnapshotShareDialog } from './snapshot-share-dialog';
@@ -16,6 +17,7 @@ const PAYLOAD = {
   markdown: '# Synthetic content',
   language: 'markdown',
 };
+const DOCUMENT_ID = 'note-1';
 const PASSCODE = 'correct passcode';
 
 function metadata(hasPasscode = false): ShareMetadata {
@@ -36,14 +38,23 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
+async function waitUntil(check: () => boolean, timeoutMs = 2000): Promise<void> {
+  const started = Date.now();
+  while (!check()) {
+    if (Date.now() - started > timeoutMs)
+      throw new Error('Timed out waiting for share dialog state.');
+    await new Promise<void>((resolve) => setTimeout(resolve, 10));
+  }
+}
+
 async function setup(authenticated = true) {
   const status = signal<'authenticated' | 'unauthenticated'>(
     authenticated ? 'authenticated' : 'unauthenticated',
   );
   const user = signal(authenticated ? { id: 'user-1', deviceId: 'device-1' } : null);
   const unlocked = signal(authenticated);
-  let lockListener = vi.fn<() => void>();
-  let sessionListener = vi.fn<() => void>();
+  const lockListeners = new Set<() => void>();
+  const sessionListeners = new Set<() => void>();
   const createShare = vi.fn(async (token: string, input: CreateShareInput) => {
     expect(token).toBe('token');
     return metadata(input.hasPasscode);
@@ -74,8 +85,10 @@ async function setup(authenticated = true) {
           initialize: async () => undefined,
           withAuth,
           onSessionCleared: (listener: () => void) => {
-            sessionListener = vi.fn(listener);
-            return vi.fn();
+            sessionListeners.add(listener);
+            return () => {
+              sessionListeners.delete(listener);
+            };
           },
         },
       },
@@ -84,20 +97,31 @@ async function setup(authenticated = true) {
         useValue: {
           unlocked,
           onLock: (listener: () => void) => {
-            lockListener = vi.fn(listener);
-            return vi.fn();
+            lockListeners.add(listener);
+            return () => {
+              lockListeners.delete(listener);
+            };
           },
         },
       },
     ],
   }).compileComponents();
-  const fixture = TestBed.createComponent(SnapshotShareDialog);
-  for (const [key, value] of Object.entries(PAYLOAD)) fixture.componentRef.setInput(key, value);
-  fixture.detectChanges();
-  await fixture.whenStable();
+  const createDialog = async (documentId: string | null = DOCUMENT_ID) => {
+    const nextFixture = TestBed.createComponent(SnapshotShareDialog);
+    for (const [key, value] of Object.entries(PAYLOAD)) {
+      nextFixture.componentRef.setInput(key, value);
+    }
+    nextFixture.componentRef.setInput('documentId', documentId);
+    nextFixture.detectChanges();
+    await nextFixture.whenStable();
+    return nextFixture;
+  };
+  const fixture = await createDialog();
   return {
     fixture,
     component: fixture.componentInstance,
+    createDialog,
+    store: TestBed.inject(ManagedShareSessionStore),
     createShare,
     updateShare,
     deleteShare,
@@ -108,12 +132,12 @@ async function setup(authenticated = true) {
     unlocked,
     lock: () => {
       unlocked.set(false);
-      lockListener();
+      for (const listener of [...lockListeners]) listener();
     },
     logout: () => {
       status.set('unauthenticated');
       user.set(null);
-      sessionListener();
+      for (const listener of [...sessionListeners]) listener();
     },
   };
 }
@@ -195,7 +219,139 @@ describe('SnapshotShareDialog managed links', () => {
     expect(env.component['shares']()).toEqual([]);
     expect(env.component['activeLink']()).toBeNull();
     expect(env.component['cloudQrDataUrl']()).toBeNull();
+    expect(env.store.get('synthetic-slug')).toBeNull();
   });
+
+  it('restores the in-memory session key after dialog close and reuses it for Sync Latest', async () => {
+    const storage = vi.spyOn(Storage.prototype, 'setItem');
+    const env = await setup();
+    await env.component['generateCloud']();
+    const created = env.component['activeLink']();
+    expect(created).not.toBeNull();
+    env.fixture.destroy();
+
+    env.listShares.mockResolvedValue([metadata(false)]);
+    const reopened = await env.createDialog();
+    await waitUntil(() => reopened.componentInstance['activeLink']() !== null);
+    const restored = reopened.componentInstance['activeLink']();
+    expect(restored?.slug).toBe(created?.slug);
+    expect(restored?.fragmentKey).toBe(created?.fragmentKey);
+    expect(restored?.url).toBe(created?.url);
+
+    reopened.componentRef.setInput('markdown', '# Edited after reopen');
+    await reopened.componentInstance['syncLatest']();
+    expect(env.updateShare).toHaveBeenCalledTimes(1);
+    const updated = env.updateShare.mock.calls[0]?.[2];
+    expect(updated?.hasPasscode).toBe(false);
+    await expect(
+      decryptManagedShare(
+        { ciphertext: updated?.ciphertext ?? '', iv: updated?.iv ?? '', hasPasscode: false },
+        restored?.fragmentKey ?? '',
+      ),
+    ).resolves.toMatchObject({ markdown: '# Edited after reopen' });
+    expect(reopened.componentInstance['activeLink']()?.url).toBe(created?.url);
+    expect(storage).not.toHaveBeenCalled();
+    reopened.destroy();
+  });
+
+  it('restores a protected session share after reopen and still requires its passcode', async () => {
+    const env = await setup();
+    env.component['cloudUsePasscode'].set(true);
+    env.component['cloudPassphrase'].set(PASSCODE);
+    await env.component['generateCloud']();
+    env.fixture.destroy();
+
+    env.listShares.mockResolvedValue([metadata(true)]);
+    const reopened = await env.createDialog();
+    await waitUntil(() => reopened.componentInstance['activeLink']() !== null);
+    const restored = reopened.componentInstance['activeLink']();
+    expect(restored?.hasPasscode).toBe(true);
+
+    reopened.componentRef.setInput('markdown', '# Protected edit after reopen');
+    await reopened.componentInstance['syncLatest']();
+    expect(env.updateShare).not.toHaveBeenCalled();
+    expect(reopened.componentInstance['cloudError']()).toContain('Passcode must be at least');
+
+    reopened.componentInstance['cloudPassphrase'].set(PASSCODE);
+    await reopened.componentInstance['syncLatest']();
+    expect(env.updateShare).toHaveBeenCalledTimes(1);
+    const updated = env.updateShare.mock.calls[0]?.[2];
+    await expect(
+      decryptManagedShare(
+        {
+          ciphertext: updated?.ciphertext ?? '',
+          iv: updated?.iv ?? '',
+          hasPasscode: updated?.hasPasscode ?? false,
+        },
+        restored?.fragmentKey ?? '',
+        PASSCODE,
+      ),
+    ).resolves.toMatchObject({ markdown: '# Protected edit after reopen' });
+    reopened.destroy();
+  });
+
+  it('does not restore a remembered share for a different document with the same title or filename', async () => {
+    const env = await setup();
+    await env.component['generateCloud']();
+    expect(env.component['activeLink']()).not.toBeNull();
+    env.fixture.destroy();
+
+    env.listShares.mockResolvedValue([metadata(false)]);
+    const otherDocument = await env.createDialog('note-2');
+    await waitUntil(
+      () =>
+        otherDocument.componentInstance['shares']().length === 1 &&
+        !otherDocument.componentInstance['sharesLoading'](),
+    );
+    expect(otherDocument.componentInstance['activeLink']()).toBeNull();
+    expect(env.store.get('synthetic-slug')).not.toBeNull();
+    otherDocument.destroy();
+  });
+
+  it('does not restore a session key for unsaved documents', async () => {
+    const env = await setup();
+    await env.component['generateCloud']();
+    env.fixture.destroy();
+
+    env.listShares.mockResolvedValue([metadata(false)]);
+    const unsaved = await env.createDialog(null);
+    await waitUntil(
+      () =>
+        unsaved.componentInstance['shares']().length === 1 &&
+        !unsaved.componentInstance['sharesLoading'](),
+    );
+    expect(unsaved.componentInstance['activeLink']()).toBeNull();
+    unsaved.destroy();
+  });
+
+  it.each(['lock', 'logout'] as const)(
+    'does not restore a session key after dialog close followed by %s',
+    async (action) => {
+      const env = await setup();
+      await env.component['generateCloud']();
+      expect(env.store.get('synthetic-slug')).not.toBeNull();
+      env.fixture.destroy();
+      if (action === 'lock') env.lock();
+      else env.logout();
+
+      env.listShares.mockResolvedValue([metadata(false)]);
+      const before = env.listShares.mock.calls.length;
+      const reopened = await env.createDialog();
+      if (action === 'lock') {
+        await waitUntil(
+          () =>
+            env.listShares.mock.calls.length > before &&
+            reopened.componentInstance['shares']().length === 1 &&
+            !reopened.componentInstance['sharesLoading'](),
+        );
+      } else {
+        await new Promise<void>((resolve) => setTimeout(resolve, 20));
+      }
+      expect(reopened.componentInstance['activeLink']()).toBeNull();
+      expect(env.store.get('synthetic-slug')).toBeNull();
+      reopened.destroy();
+    },
+  );
 
   it('does not upload after lock interrupts encryption or an auth retry', async () => {
     const env = await setup();

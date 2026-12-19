@@ -1,4 +1,11 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { ApiError } from '@workdesk/api-client';
 import {
@@ -95,6 +102,7 @@ function isSecretKind(value: string): value is SecretKind {
 
 @Component({
   selector: 'app-synced-vault',
+  host: { '(document:keydown.escape)': 'cancelDelete()' },
   imports: [
     RouterLink,
     VaultBackupPanel,
@@ -125,6 +133,7 @@ function isSecretKind(value: string): value is SecretKind {
     LucideX,
   ],
   templateUrl: './synced-vault.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SyncedVault {
   private readonly auth = inject(AuthService);

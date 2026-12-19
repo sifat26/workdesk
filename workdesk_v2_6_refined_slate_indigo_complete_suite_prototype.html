@@ -1,0 +1,2265 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WorkDesk v2.6 — Refined Slate Indigo & Complete Suite Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      /* Warm Editorial Light Mode + Slate Indigo Accent (Inspired by Reference Image) */
+      --bg-canvas: #f6f2eb;
+      --bg-sidebar: #ede7dc;
+      --bg-surface: #fffdf9;
+      --bg-elevated: #ffffff;
+      --bg-subtle: #f1ebe1;
+      --bg-hover: rgba(28, 25, 23, 0.055);
+      --bg-active: rgba(79, 70, 229, 0.10);
+      --border-hairline: rgba(28, 25, 23, 0.09);
+      --border-strong: rgba(28, 25, 23, 0.16);
+      --text-primary: #1c1917;
+      --text-secondary: #57534e;
+      --text-muted: #8a8177;
+
+      /* Refined Slate Indigo (Eye-Friendly Executive Accent) */
+      --accent: #4f46e5;
+      --accent-deep: #3730a3;
+      --accent-hover: #4338ca;
+      --accent-soft: rgba(79, 70, 229, 0.10);
+      --accent-border: rgba(79, 70, 229, 0.24);
+      --accent-glow: rgba(79, 70, 229, 0.22);
+      --accent-text: #4338ca;
+
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.14);
+      --danger: #e11d48;
+      --danger-soft: rgba(225, 29, 72, 0.13);
+      --sky: #0284c7;
+      --sky-soft: rgba(2, 132, 199, 0.13);
+
+      --shadow-sm: 0 1px 3px rgba(28, 25, 23, 0.06);
+      --shadow-md: 0 10px 26px -6px rgba(28, 25, 23, 0.12), 0 2px 6px -2px rgba(28, 25, 23, 0.05);
+      --shadow-lg: 0 28px 64px -12px rgba(28, 25, 23, 0.25), 0 6px 18px -4px rgba(28, 25, 23, 0.09);
+      --scroll-thumb: rgba(28, 25, 23, 0.18);
+      --scroll-thumb-hover: rgba(28, 25, 23, 0.30);
+    }
+
+    html.dark {
+      /* Soft Charcoal Gray Dark Mode + Vibrant Slate Indigo */
+      --bg-canvas: #191a1e;
+      --bg-sidebar: #1f2026;
+      --bg-surface: #25272e;
+      --bg-elevated: #2d3038;
+      --bg-subtle: #202228;
+      --bg-hover: rgba(255, 255, 255, 0.06);
+      --bg-active: rgba(99, 102, 241, 0.14);
+      --border-hairline: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text-primary: #f1f3f7;
+      --text-secondary: #adb4c2;
+      --text-muted: #767d8e;
+
+      /* Calm Periwinkle-Indigo (Linear / Raycast-tier, zero eye strain) */
+      --accent: #6366f1;
+      --accent-deep: #4f46e5;
+      --accent-hover: #7377f5;
+      --accent-soft: rgba(99, 102, 241, 0.15);
+      --accent-border: rgba(129, 140, 248, 0.28);
+      --accent-glow: rgba(99, 102, 241, 0.28);
+      --accent-text: #a5b4fc;
+
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --danger: #fb7185;
+      --danger-soft: rgba(251, 113, 133, 0.16);
+      --sky: #38bdf8;
+      --sky-soft: rgba(56, 189, 248, 0.16);
+
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.32);
+      --shadow-md: 0 12px 30px -6px rgba(0, 0, 0, 0.45);
+      --shadow-lg: 0 28px 72px -12px rgba(0, 0, 0, 0.68);
+      --scroll-thumb: rgba(255, 255, 255, 0.15);
+      --scroll-thumb-hover: rgba(255, 255, 255, 0.28);
+    }
+
+
+    /* Curated Eye-Friendly Accent Presets (Switchable in Topbar) */
+    html[data-accent="ocean"] {
+      --accent: #0284c7; --accent-deep: #0369a1; --accent-hover: #0369a1;
+      --accent-soft: rgba(2, 132, 199, 0.11); --accent-border: rgba(2, 132, 199, 0.25);
+      --accent-glow: rgba(2, 132, 199, 0.22); --accent-text: #0369a1; --bg-active: rgba(2, 132, 199, 0.11);
+    }
+    html.dark[data-accent="ocean"] {
+      --accent: #38bdf8; --accent-deep: #0284c7; --accent-hover: #56c8fa;
+      --accent-soft: rgba(56, 189, 248, 0.14); --accent-border: rgba(56, 189, 248, 0.28);
+      --accent-glow: rgba(56, 189, 248, 0.26); --accent-text: #7dd3fc; --bg-active: rgba(56, 189, 248, 0.14);
+    }
+    html[data-accent="sage"] {
+      --accent: #0f766e; --accent-deep: #115e59; --accent-hover: #115e59;
+      --accent-soft: rgba(15, 118, 110, 0.11); --accent-border: rgba(15, 118, 110, 0.25);
+      --accent-glow: rgba(15, 118, 110, 0.22); --accent-text: #0f766e; --bg-active: rgba(15, 118, 110, 0.11);
+    }
+    html.dark[data-accent="sage"] {
+      --accent: #2dd4bf; --accent-deep: #0d9488; --accent-hover: #45dfd0;
+      --accent-soft: rgba(45, 212, 191, 0.14); --accent-border: rgba(45, 212, 191, 0.26);
+      --accent-glow: rgba(45, 212, 191, 0.24); --accent-text: #5eead4; --bg-active: rgba(45, 212, 191, 0.13);
+    }
+    html[data-accent="amber"] {
+      --accent: #b45309; --accent-deep: #92400e; --accent-hover: #92400e;
+      --accent-soft: rgba(180, 83, 9, 0.11); --accent-border: rgba(180, 83, 9, 0.25);
+      --accent-glow: rgba(180, 83, 9, 0.20); --accent-text: #92400e; --bg-active: rgba(180, 83, 9, 0.11);
+    }
+    html.dark[data-accent="amber"] {
+      --accent: #d97706; --accent-deep: #b45309; --accent-hover: #e58a17;
+      --accent-soft: rgba(217, 119, 6, 0.16); --accent-border: rgba(245, 158, 11, 0.28);
+      --accent-glow: rgba(217, 119, 6, 0.26); --accent-text: #fcd34d; --bg-active: rgba(217, 119, 6, 0.15);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-mono-code { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+
+    /* Custom Thin Scrollbars */
+    .wd-scroll {
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--scroll-thumb) transparent;
+    }
+    .wd-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .wd-scroll::-webkit-scrollbar-track { background: transparent; }
+    .wd-scroll::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 999px; }
+    .wd-scroll::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
+
+    /* Surfaces */
+    .wd-canvas { background: var(--bg-canvas); }
+    .wd-sidebar { background: var(--bg-sidebar); border-color: var(--border-hairline); }
+    .wd-surface { background: var(--bg-surface); border-color: var(--border-hairline); }
+    .wd-elevated { background: var(--bg-elevated); border-color: var(--border-strong); }
+    .wd-subtle { background: var(--bg-subtle); border-color: var(--border-hairline); }
+    .wd-border { border-color: var(--border-hairline); }
+    .wd-border-strong { border-color: var(--border-strong); }
+    .wd-text { color: var(--text-primary); }
+    .wd-text-sec { color: var(--text-secondary); }
+    .wd-text-muted { color: var(--text-muted); }
+
+    /* Realistic Glossy Colorful App Icon Squircles */
+    .app-ico {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      flex-shrink: 0;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.42), 0 2px 6px rgba(0, 0, 0, 0.22);
+      transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 180ms ease;
+    }
+    .app-ico-lg { width: 34px; height: 34px; border-radius: 10px; }
+    .ico-emerald { background: linear-gradient(145deg, #10b981, #047857); }
+    .ico-brand   { background: linear-gradient(145deg, var(--accent), var(--accent-deep)); }
+    .ico-blue    { background: linear-gradient(145deg, #3b82f6, #1e40af); }
+    .ico-violet  { background: linear-gradient(145deg, #8b5cf6, #5b21b6); }
+    .ico-rose    { background: linear-gradient(145deg, #f43f5e, #be123c); }
+    .ico-amber   { background: linear-gradient(145deg, #f59e0b, #b45309); }
+    .ico-cyan    { background: linear-gradient(145deg, #0ea5e9, #0369a1); }
+    .ico-indigo  { background: linear-gradient(145deg, #6366f1, #3730a3); }
+    .ico-teal    { background: linear-gradient(145deg, #14b8a6, #0f766e); }
+    .ico-orange  { background: linear-gradient(145deg, #f97316, #c2410c); }
+    .ico-pink    { background: linear-gradient(145deg, #ec4899, #9d174d); }
+    .ico-lime    { background: linear-gradient(145deg, #65a30d, #3f6212); }
+    .ico-slate   { background: linear-gradient(145deg, #64748b, #334155); }
+
+    /* Liquid Glass Toggle Switch (Inspired directly by attached image!) */
+    .liquid-toggle {
+      position: relative;
+      width: 46px;
+      height: 26px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      border: 1px solid var(--border-hairline);
+      cursor: pointer;
+      transition: background 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease;
+      padding: 0;
+      flex-shrink: 0;
+    }
+    .liquid-toggle.on {
+      background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+      border-color: var(--accent-border);
+      box-shadow: 0 3px 12px var(--accent-glow), inset 0 1px 2px rgba(255, 255, 255, 0.28);
+    }
+    .liquid-toggle .knob {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.97), rgba(241, 245, 249, 0.90));
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.26), inset 0 1px 2px rgba(255, 255, 255, 0.95);
+      transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1), width 180ms ease;
+    }
+    .liquid-toggle.on .knob {
+      transform: translateX(20px);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(238, 242, 255, 0.88));
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.30), inset 0 1px 3px rgba(255, 255, 255, 1);
+    }
+    .liquid-toggle:active .knob { width: 24px; }
+    .liquid-toggle.on:active .knob { transform: translateX(16px); }
+
+    /* Tactile Cards & Hover Micro-Interactions */
+    .wd-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 14px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, box-shadow 180ms ease;
+    }
+    .wd-card-hover:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      box-shadow: 0 10px 26px -8px var(--accent-glow), var(--shadow-sm);
+    }
+    .wd-card-hover:hover .app-ico { transform: scale(1.1) rotate(-3deg); }
+
+    /* Modern Liquid Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 500;
+      line-height: 1;
+      border-radius: 9px;
+      padding: 7px 12px;
+      cursor: pointer;
+      transition: background 150ms ease, border-color 150ms ease, transform 110ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 160ms ease, color 150ms ease;
+      white-space: nowrap;
+      user-select: none;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: scale(0.96); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      font-weight: 600;
+      box-shadow: 0 3px 12px -2px var(--accent-glow), inset 0 1px 1px rgba(255, 255, 255, 0.26);
+    }
+    .btn-primary:hover {
+      filter: brightness(1.07);
+      box-shadow: 0 6px 18px -2px var(--accent-glow), inset 0 1px 1px rgba(255, 255, 255, 0.34);
+    }
+
+    .btn-secondary {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-sm);
+    }
+    .btn-secondary:hover { background: var(--bg-elevated); border-color: var(--accent); }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+    }
+    .btn-ghost:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+    .btn-icon { padding: 6px; width: 31px; height: 31px; }
+    .btn-sm { padding: 5px 9px; font-size: 12px; border-radius: 8px; }
+
+    /* Segmented Controls */
+    .segmented {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 9px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      gap: 2px;
+    }
+    .segmented button {
+      padding: 4px 10px;
+      font-size: 11.5px;
+      font-weight: 500;
+      border-radius: 7px;
+      color: var(--text-secondary);
+      transition: all 150ms ease;
+    }
+    .segmented button:hover { color: var(--text-primary); }
+    .segmented button.active {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Sidebar Nav Items */
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: background 140ms ease, color 140ms ease, transform 140ms ease;
+      text-align: left;
+    }
+    .nav-item:hover { background: var(--bg-hover); color: var(--text-primary); transform: translateX(2px); }
+    .nav-item:hover .app-ico { transform: scale(1.09); }
+    .nav-item.active {
+      background: var(--bg-active);
+      color: var(--accent-text);
+      font-weight: 600;
+      box-shadow: inset 0 0 0 1px var(--accent-border);
+    }
+
+    /* Pills */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 2.5px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+    }
+    .pill-accent { background: var(--accent-soft); color: var(--accent-text); border-color: var(--accent-border); }
+    .pill-amber  { background: var(--amber-soft); color: var(--amber); border-color: rgba(245, 158, 11, 0.25); }
+    .pill-danger { background: var(--danger-soft); color: var(--danger); border-color: rgba(251, 113, 133, 0.25); }
+    .pill-sky    { background: var(--sky-soft); color: var(--sky); border-color: rgba(56, 189, 248, 0.25); }
+
+    /* Inputs */
+    .wd-input {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-primary);
+      border-radius: 9px;
+      font-size: 12.5px;
+      padding: 7px 11px;
+      outline: none;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+    .wd-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .wd-input::placeholder { color: var(--text-muted); }
+
+    /* Animations */
+    @keyframes viewFadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-view { animation: viewFadeIn 200ms cubic-bezier(0.16, 1, 0.3, 1); }
+
+    @keyframes modalPop {
+      from { opacity: 0; transform: translateY(-10px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .wd-modal {
+      animation: modalPop 180ms cubic-bezier(0.16, 1, 0.3, 1);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-lg);
+    }
+
+    @keyframes toastSlideIn {
+      from { opacity: 0; transform: translateX(24px) scale(0.95); }
+      to { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    @keyframes toastBar {
+      from { width: 100%; }
+      to { width: 0%; }
+    }
+    .wd-toast {
+      animation: toastSlideIn 260ms cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 14px 36px -6px rgba(0, 0, 0, 0.38);
+      backdrop-filter: blur(12px);
+    }
+
+    /* Markdown Typography */
+    .md-prose h1 { font-size: 1.38rem; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 0.65rem; }
+    .md-prose h2 { font-size: 1.05rem; font-weight: 600; margin: 1.15rem 0 0.45rem; }
+    .md-prose p { font-size: 13.5px; line-height: 1.65; color: var(--text-secondary); margin: 0 0 0.7rem; }
+    .md-prose code { font-family: 'JetBrains Mono', monospace; font-size: 12px; background: var(--bg-subtle); padding: 2px 5px; border-radius: 5px; border: 1px solid var(--border-hairline); color: var(--accent-text); }
+    .md-prose pre { background: var(--bg-subtle); border: 1px solid var(--border-hairline); border-radius: 10px; padding: 12px; overflow-x: auto; font-size: 12px; margin: 0.75rem 0; }
+    .md-prose pre code { background: transparent; border: none; padding: 0; color: var(--text-primary); }
+    .md-prose ul { padding-left: 1.2rem; margin: 0.4rem 0 0.8rem; font-size: 13.5px; color: var(--text-secondary); list-style: disc; }
+  </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col">
+
+  <!-- Viewport-Locked App Shell -->
+  <div class="flex flex-1 min-h-0 overflow-hidden relative">
+
+    <div id="mobileBackdrop" class="hidden fixed inset-0 z-30 bg-black/50 backdrop-blur-[2px] md:hidden"></div>
+
+    <!-- Left Sidebar (All 13 WorkDesk Modules with Colorful Realistic Icons) -->
+    <aside id="sidebar" class="wd-sidebar border-r flex flex-col shrink-0 w-[236px] transition-all duration-200 z-40 fixed inset-y-0 left-0 -translate-x-full md:static md:translate-x-0">
+      <!-- Brand Header -->
+      <div class="h-12 px-3 flex items-center justify-between border-b wd-border shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="app-ico app-ico-lg !w-8 !h-8 ico-brand">
+            <i data-lucide="layers" class="w-4 h-4"></i>
+          </div>
+          <div class="sidebar-label truncate">
+            <div class="text-[14px] font-bold tracking-tight leading-tight">WorkDesk</div>
+            <div class="text-[10px] wd-text-muted leading-tight">Zero-Knowledge Suite</div>
+          </div>
+        </div>
+        <button id="collapseSidebarBtn" class="btn btn-ghost btn-icon hidden md:inline-flex" title="Collapse sidebar">
+          <i data-lucide="panel-left-close" class="w-4 h-4"></i>
+        </button>
+        <button id="closeMobileSidebarBtn" class="btn btn-ghost btn-icon md:hidden" title="Close menu">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Independently Scrollable Sidebar Nav -->
+      <nav id="sidebarNav" class="flex-1 wd-scroll p-2 space-y-3.5">
+        <div>
+          <div class="sidebar-label px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider wd-text-muted">Workspace</div>
+          <div class="space-y-0.5">
+            <button class="nav-item" data-view="overview"><span class="app-ico ico-brand"><i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i></span><span class="sidebar-label truncate">Overview</span></button>
+            <button class="nav-item" data-view="studio"><span class="app-ico ico-blue"><i data-lucide="file-code-2" class="w-3.5 h-3.5"></i></span><span class="sidebar-label truncate">File Studio</span><span class="sidebar-label ml-auto text-[10.5px] wd-text-muted">18</span></button>
+            <button class="nav-item" data-view="knowledge"><span class="app-ico ico-violet"><i data-lucide="book-open" class="w-3.5 h-3.5"></i></span><span class="sidebar-label truncate">Knowledge Hub</span></button>
+            <button class="nav-item" data-view="mail"><span class="app-ico ico-rose"><i data-lucide="mail" class="w-3.5 h-3.5"></i></span><span class="sidebar-label truncate">Mail Studio</span><span class="sidebar-label ml-auto pill pill-accent text-[9px] px-1.5 py-0">Focus</span></button>
+          </div>
+        </div>
+
+        <div>
+          <div class="sidebar-label px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider wd-text-muted">Security & Extension</div>
+          <div class="space-y-0.5">
+            <button class="nav-item" data-view="vault"><span class="app-ico ico-teal"><i data-lucide="shield-check" class="w-3.5 h-3.5"></i></span><span class="sidebar-label truncate">Secure Vault</span><span class="sidebar-label ml-auto text-[10.5px] wd-text-muted">12</span></button>
+            <button class="nav-item" data-view="autofill"><span class="app-ico ico-indigo"><i data-lucide="user-check" class="w-3.5 h-3.5"></i></span><span class="sidebar-label truncate">Smart Autofill</span><span class="sidebar-label ml-auto pill pill-sky text-[9px] px-1.5 py-0">Ext</span></button>
+            <button class="nav-item" data-view="clipboard"><span class="app-ico ico-cyan"><i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i></span><span class="sidebar-label truncate">Clipboard</span></button>
+          </div>
+        </div>
+
+        <div>
+          <div class="sidebar-label px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider wd-text-muted">Productivity & AI</div>
+          <div class="space-y-0.5">
+            <button class="nav-item" data-view="tasks"><span class="app-ico ico-amber"><i data-lucide="check-square" class="w-3.5 h-3.5"></i></span><span class="sidebar-label truncate">Tasks & Calendar</span><span class="sidebar-label ml-auto text-[10.5px] wd-text-muted">5</span></button>
+            <button class="nav-item" data-view="links"><span class="app-ico ico-orange"><i data-lucide="bookmark" class="w-3.5 h-3.5"></i></span><span class="sidebar-label truncate">Links & Read Later</span></button>
+            <button class="nav-item" data-view="toolbox"><span class="app-ico ico-slate"><i data-lucide="wrench" class="w-3.5 h-3.5"></i></span><span class="sidebar-label truncate">Dev Toolbox</span></button>
+            <button class="nav-item" data-view="capture"><span class="app-ico ico-pink"><i data-lucide="camera" class="w-3.5 h-3.5"></i></span><span class="sidebar-label truncate">Capture Studio</span></button>
+            <button class="nav-item" data-view="assistant"><span class="app-ico ico-violet"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i></span><span class="sidebar-label truncate">BYOK AI Assistant</span></button>
+            <button class="nav-item" data-view="activity"><span class="app-ico ico-lime"><i data-lucide="activity" class="w-3.5 h-3.5"></i></span><span class="sidebar-label truncate">Activity Insights</span></button>
+            <button class="nav-item" data-view="settings"><span class="app-ico ico-slate"><i data-lucide="settings" class="w-3.5 h-3.5"></i></span><span class="sidebar-label truncate">Settings</span></button>
+          </div>
+        </div>
+      </nav>
+
+      <!-- Sidebar Footer: Liquid Vault Status -->
+      <div class="p-2.5 border-t wd-border shrink-0">
+        <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl wd-subtle border wd-border">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="vaultDot" class="w-2.5 h-2.5 rounded-full shrink-0" style="background: var(--accent); box-shadow: 0 0 8px var(--accent-glow);"></span>
+            <span id="vaultStatusText" class="sidebar-label text-[11.5px] font-semibold truncate">Vault Unlocked</span>
+          </div>
+          <button id="vaultLiquidToggle" class="sidebar-label liquid-toggle on" title="Toggle Vault Lock"><span class="knob"></span></button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+
+      <!-- 48px Modern Topbar -->
+      <header class="h-12 px-3 sm:px-4 border-b wd-border wd-surface flex items-center gap-2.5 shrink-0">
+        <button id="openMobileSidebarBtn" class="btn btn-ghost btn-icon md:hidden" title="Open menu"><i data-lucide="menu" class="w-4 h-4"></i></button>
+
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="topbarTitle" class="text-[14px] font-semibold tracking-tight truncate">Overview</span>
+          <span id="topbarBadge" class="hidden sm:inline-flex pill pill-accent">E2EE Synced</span>
+        </div>
+
+        <!-- Spotlight Search Trigger -->
+        <button id="openPaletteBtn" class="ml-auto flex items-center gap-2.5 h-8 px-3 rounded-xl wd-subtle border wd-border hover:border-[var(--accent)] transition w-44 sm:w-80 text-left group">
+          <i data-lucide="search" class="w-3.5 h-3.5 wd-text-muted group-hover:text-[var(--accent-text)] transition shrink-0"></i>
+          <span class="text-[12px] wd-text-muted truncate flex-1">Search everything... files, vault, mail, tasks</span>
+          <kbd class="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono-code rounded-md wd-surface border wd-border wd-text-muted">Ctrl K</kbd>
+        </button>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Curated Accent Swatches -->
+          <div class="hidden xl:flex items-center gap-1.5 px-2 py-1 rounded-xl wd-subtle border wd-border" title="Switch accent color">
+            <button class="accent-dot w-3.5 h-3.5 rounded-full transition-transform hover:scale-125 ring-2 ring-offset-1 ring-offset-transparent ring-white/70" data-accent-pick="indigo" style="background:#6366f1;" title="Slate Indigo (Default)"></button>
+            <button class="accent-dot w-3.5 h-3.5 rounded-full transition-transform hover:scale-125 opacity-75 hover:opacity-100" data-accent-pick="ocean" style="background:#0ea5e9;" title="Ocean Blue"></button>
+            <button class="accent-dot w-3.5 h-3.5 rounded-full transition-transform hover:scale-125 opacity-75 hover:opacity-100" data-accent-pick="sage" style="background:#14b8a6;" title="Muted Sage Teal"></button>
+            <button class="accent-dot w-3.5 h-3.5 rounded-full transition-transform hover:scale-125 opacity-75 hover:opacity-100" data-accent-pick="amber" style="background:#d97706;" title="Warm Amber"></button>
+          </div>
+          <button id="toastDemoBtn" class="btn btn-secondary btn-sm hidden lg:inline-flex" title="Preview refined toast notification">
+            <i data-lucide="bell-ring" class="w-3.5 h-3.5" style="color: var(--accent-text);"></i>Toast
+          </button>
+          <button id="quickNewBtn" class="btn btn-primary btn-sm">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Quick Create</span>
+          </button>
+          <button id="themeToggleBtn" class="btn btn-secondary btn-icon" title="Switch Soft Gray Dark / Warm Paper Light">
+            <i id="themeIcon" data-lucide="sun" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Active View Stage (Viewport-Locked) -->
+      <main id="workspaceStage" class="flex-1 min-h-0 overflow-hidden wd-canvas relative"></main>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- UNIVERSAL POPUP MODALS -->
+  <!-- ========================================================================= -->
+
+  <!-- 1. Interactive Raycast-Style Ctrl+K Command Palette -->
+  <div id="paletteOverlay" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-[4px] flex items-start justify-center pt-[8vh] px-3">
+    <div class="wd-modal w-full max-w-[780px] rounded-2xl overflow-hidden flex flex-col max-h-[78vh]">
+      <div class="flex items-center gap-3 px-4 py-3 border-b wd-border">
+        <span class="app-ico ico-brand"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i></span>
+        <input id="paletteInput" type="text" autocomplete="off" placeholder="Jump to files, vault, autofill, mail, tasks, links, or quick actions..." class="flex-1 bg-transparent border-0 outline-none text-[14px] wd-text placeholder:text-[var(--text-muted)]" />
+        <button id="closePaletteBtn" class="btn btn-ghost btn-sm text-[11px] wd-text-muted">ESC</button>
+      </div>
+      <div id="paletteFilters" class="flex items-center gap-1.5 px-4 py-2 border-b wd-border wd-subtle overflow-x-auto">
+        <button class="pill pill-accent cursor-pointer" data-cat="all">All</button>
+        <button class="pill cursor-pointer" data-cat="file">Files</button>
+        <button class="pill cursor-pointer" data-cat="vault">Vault</button>
+        <button class="pill cursor-pointer" data-cat="mail">Mail</button>
+        <button class="pill cursor-pointer" data-cat="task">Tasks</button>
+        <button class="pill cursor-pointer" data-cat="module">Modules</button>
+        <button class="pill cursor-pointer" data-cat="action">Actions</button>
+      </div>
+      <div class="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 overflow-hidden">
+        <div id="paletteResults" class="md:col-span-7 wd-scroll p-2 space-y-1 border-b md:border-b-0 md:border-r wd-border max-h-[46vh] md:max-h-[52vh]"></div>
+        <div id="palettePreview" class="hidden md:flex md:col-span-5 flex-col p-4 wd-subtle wd-scroll max-h-[52vh]"></div>
+      </div>
+      <div class="px-4 py-2 border-t wd-border wd-subtle flex items-center justify-between text-[11px] wd-text-muted">
+        <div class="flex items-center gap-3">
+          <span><kbd class="font-mono-code px-1 rounded wd-surface border wd-border">↑↓</kbd> Move</span>
+          <span><kbd class="font-mono-code px-1 rounded wd-surface border wd-border">↵</kbd> Open</span>
+          <span><kbd class="font-mono-code px-1 rounded wd-surface border wd-border">Esc</kbd> Close</span>
+        </div>
+        <span class="flex items-center gap-1.5"><i data-lucide="shield-check" class="w-3.5 h-3.5" style="color: var(--accent-text);"></i> Zero-Knowledge Masked Search</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Reusable Dynamic Popup Modal (For Share, Prettier, New Secret, Recovery Key, Templates, SMTP, Import, New Task/Link) -->
+  <div id="modalOverlay" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-[3px] flex items-center justify-center p-4">
+    <div id="modalBox" class="wd-modal w-full max-w-lg rounded-2xl overflow-hidden flex flex-col max-h-[85vh]">
+      <div class="px-5 py-3.5 border-b wd-border flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="modalIconWrap" class="app-ico ico-brand"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i></span>
+          <h3 id="modalTitle" class="text-[15px] font-semibold truncate">Modal</h3>
+        </div>
+        <button id="closeModalBtn" class="btn btn-ghost btn-icon"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="modalBody" class="p-5 wd-scroll flex-1"></div>
+    </div>
+  </div>
+
+  <!-- 3. Mail Drafts & History Slide-Over Drawer -->
+  <div id="mailDrawerOverlay" class="hidden fixed inset-0 z-40 bg-black/45 backdrop-blur-[2px] flex justify-end">
+    <div class="wd-modal w-full max-w-sm h-full rounded-none border-l flex flex-col">
+      <div class="h-12 px-4 border-b wd-border flex items-center justify-between">
+        <div class="flex items-center gap-2 font-semibold text-[13.5px]">
+          <span class="app-ico ico-rose"><i data-lucide="inbox" class="w-3.5 h-3.5"></i></span>
+          <span>Encrypted Drafts & Sent</span>
+        </div>
+        <button id="closeMailDrawerBtn" class="btn btn-ghost btn-icon"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="mailDrawerBody" class="flex-1 wd-scroll p-3 space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- Colorful High-Visibility Floating Toast Stack -->
+  <div id="toastStack" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2.5 w-[340px] max-w-[calc(100vw-2rem)] pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // FULL WORKDESK SUITE STATE
+    // =========================================================================
+    const state = {
+      theme: 'dark',
+      sidebarCollapsed: false,
+      activeView: 'overview',
+      vaultUnlocked: true,
+      activityTracking: true,
+      captureSystemAudio: true,
+      captureMicAudio: false,
+      prettier: { tabWidth: 2, singleQuote: true, semi: true, htmlWhitespaceSensitivity: 'css', formatOnSave: true },
+
+      // File Studio (18 files)
+      fileSearch: '',
+      activeFileId: 'f1',
+      studioMode: 'split',
+      files: [
+        { id: 'f1', folder: 'docs/architecture', name: 'workdesk-e2ee-spec.md', lang: 'markdown', updated: '2m ago', tags: ['security', 'crypto'], content: `# WorkDesk Zero-Knowledge Architecture\n\nEverything is encrypted locally before leaving your browser using **Argon2id** + **XChaCha20-Poly1305**.\n\n## Core Guarantees\n- Server never sees plaintext notes, files, or vault secrets\n- Managed short links keep the decryption key inside \`#k=<fragment>\`\n- Full offline-first sync via IndexedDB + delta cursor\n\n\`\`\`ts\nexport async function sealEnvelope(plain: string, key: Uint8Array) {\n  return encryptXChaCha20(plain, key);\n}\n\`\`\`\n\n## KaTeX Math & Mermaid Preview\n- Inline formula: \`E = mc²\` — while currency **$10 and $20** stays plain text!\n- Diagram flow: \`Browser -> Encrypt -> .NET 10 API -> PostgreSQL\`` },
+        { id: 'f2', folder: 'docs/architecture', name: 'vps-deployment-guide.md', lang: 'markdown', updated: '18m ago', tags: ['devops'], content: `# Azure VPS Deployment\n\nCaddy 2 + PostgreSQL 18 + .NET 10 API in one Docker Compose stack with automatic HTTPS and daily backups.` },
+        { id: 'f3', folder: 'docs/guides', name: 'mailkit-smtp-setup.md', lang: 'markdown', updated: '1h ago', tags: ['mail'], content: `# MailKit SMTP Setup\n\nCustom SMTP connections pin directly to validated public IPs with original TLS hostname checks.` },
+        { id: 'f4', folder: 'docs/guides', name: 'obsidian-migration.md', lang: 'markdown', updated: '2h ago', tags: ['import'], content: `# Importing Obsidian Vaults\n\nDrop your entire vault folder or Notion .zip — UUIDs strip automatically.` },
+        { id: 'f5', folder: 'mail-templates', name: 'welcome-onboarding.html', lang: 'html', updated: '3h ago', tags: ['email'], content: `<div style="font-family: Inter, sans-serif; padding: 24px; color: #1c1917;">\n  <h2 style="margin: 0 0 10px;">Welcome to WorkDesk</h2>\n  <p style="line-height: 1.6; color: #57534e;">Your encrypted workspace is live and synced.</p>\n  <a href="https://workdesk.app" style="display:inline-block;margin-top:12px;padding:10px 18px;background:#4f46e5;color:#fff;border-radius:9px;text-decoration:none;font-weight:600;">Open Workspace</a>\n</div>` },
+        { id: 'f6', folder: 'mail-templates', name: 'release-notes-v1.html', lang: 'html', updated: '5h ago', tags: ['email'], content: `<div style="padding:20px;font-family:Inter,sans-serif;"><h3>WorkDesk v2.6 Redesign</h3><p>Slate Indigo accents, colorful icons, and zero clutter.</p></div>` },
+        { id: 'f7', folder: 'scripts', name: 'backup-postgres.sql', lang: 'sql', updated: 'Yesterday', tags: ['db'], content: `SELECT table_schema, table_name\nFROM information_schema.tables\nWHERE table_schema IN ('identity', 'vault', 'shares')\nORDER BY 1, 2;` },
+        { id: 'f8', folder: 'scripts', name: 'sync-engine.ts', lang: 'typescript', updated: 'Yesterday', tags: ['angular'], content: `export interface SyncCursor {\n  readonly lastSeq: number;\n  readonly pendingCount: number;\n}` },
+        { id: 'f9', folder: 'scripts', name: 'prettier-config.json', lang: 'json', updated: '2d ago', tags: ['config'], content: `{\n  "tabWidth": 2,\n  "singleQuote": true,\n  "htmlWhitespaceSensitivity": "css"\n}` },
+        { id: 'f10', folder: 'notes/personal', name: 'q2-roadmap.md', lang: 'markdown', updated: '3d ago', tags: ['planning'], content: `# Q2 Roadmap\n\n- Apply Slate Indigo UI tokens\n- Deploy v1.0 to Render + Neon\n- Ship Chrome Extension` },
+        { id: 'f11', folder: 'notes/personal', name: 'api-security-audit.md', lang: 'markdown', updated: '3d ago', tags: ['qa'], content: `# API Security Audit\n\n- 725 tests green\n- SSRF IP pinning verified` },
+        { id: 'f12', folder: 'notes/personal', name: 'dotnet-10-notes.md', lang: 'markdown', updated: '4d ago', tags: ['study'], content: `# .NET 10 Notes\n\n- N-Tier clean architecture\n- EF Core + Npgsql 18` },
+        { id: 'f13', folder: 'notes/research', name: 'katex-formulas.md', lang: 'markdown', updated: '5d ago', tags: ['math'], content: `# Math Notes\n\nAttention, softmax, and F1 score formulas.` },
+        { id: 'f14', folder: 'notes/research', name: 'thesis-outline.md', lang: 'markdown', updated: '6d ago', tags: ['research'], content: `# Thesis Outline\n\n1. Intro\n2. Related Work\n3. Method\n4. Results` },
+        { id: 'f15', folder: 'snippets', name: 'caddyfile-prod.txt', lang: 'plaintext', updated: '1w ago', tags: ['infra'], content: `workdesk.example.com {\n  reverse_proxy /api/* api:3001\n}` },
+        { id: 'f16', folder: 'snippets', name: 'liquid-tokens.css', lang: 'css', updated: '1w ago', tags: ['ui'], content: `:root {\n  --accent: #6366f1;\n  --bg-canvas: #f6f2eb;\n}` },
+        { id: 'f17', folder: 'snippets', name: 'docker-compose.yml', lang: 'yaml', updated: '1w ago', tags: ['docker'], content: `services:\n  api:\n    image: workdesk-api:latest` },
+        { id: 'f18', folder: 'snippets', name: 'regex-cheatsheet.md', lang: 'markdown', updated: '2w ago', tags: ['dev'], content: `# Regex Cheatsheet\n\nUUID v4, Email, Safe URL.` },
+      ],
+
+      // Knowledge Hub
+      activeNoteId: 'f1',
+
+      // Mail Studio
+      mailMode: 'split',
+      mailDevice: 'desktop',
+      mailDarkSim: false,
+      mailExtraOpen: false,
+      mailTo: 'team@workdesk.dev',
+      mailCc: '',
+      mailSubject: 'WorkDesk v2.6 — Liquid Glass UI & Extension Autofill Live',
+      mailPreheader: 'Spacious Mail Studio, colorful icons, and instant Ctrl+K preview.',
+      mailSmtp: 'WorkDesk Server SMTP (Verified)',
+      mailHtml: `<div style="font-family: Inter, -apple-system, sans-serif; max-width: 560px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #e7e2d8;">
+  <div style="background: linear-gradient(135deg, #4f46e5, #3730a3); padding: 28px 28px 24px; color: #ffffff;">
+    <div style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.9; font-weight: 600;">WorkDesk Release</div>
+    <h1 style="margin: 8px 0 0; font-size: 22px; line-height: 1.3; font-weight: 700;">Encrypted Workspace, Liquid Glass Feel</h1>
+  </div>
+  <div style="padding: 26px 28px; color: #1c1917;">
+    <p style="margin: 0 0 14px; font-size: 14.5px; line-height: 1.65; color: #44403c;">
+      Hi Sifat, Mail Studio now hides Drafts in a slide-over drawer so you get 100% full width to write and read your responsive HTML emails effortlessly.
+    </p>
+    <div style="background: #eef2ff; border-left: 3px solid #4f46e5; padding: 12px 14px; border-radius: 8px; margin: 16px 0; font-size: 13.5px; color: #312e81;">
+      <strong>All 13 Modules Included:</strong> File Studio, Knowledge, Vault, Extension Autofill, Clipboard, Tasks, Links, Toolbox, Capture, AI & Activity.
+    </div>
+    <p style="margin: 18px 0 22px;">
+      <a href="https://workdesk.dev" style="display: inline-block; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600; font-size: 13.5px; padding: 11px 20px; border-radius: 10px;">Open WorkDesk →</a>
+    </p>
+    <p style="margin: 0; font-size: 12px; color: #78716c; border-top: 1px solid #ece7df; padding-top: 14px;">
+      Sent securely via WorkDesk MailKit SMTP • Zero-Knowledge Suite
+    </p>
+  </div>
+</div>`,
+      mailDrafts: [
+        { id: 'm1', title: 'WorkDesk v2.6 Release Announcement', to: 'team@workdesk.dev', time: '4m ago', status: 'Draft' },
+        { id: 'm2', title: 'Client Proposal — Q2 Platform Redesign', to: 'client@example.com', time: '2h ago', status: 'Draft' },
+        { id: 'm3', title: '[TEST] Welcome Onboarding Check', to: 'sifat@workdesk.dev', time: 'Yesterday', status: 'Sent' },
+        { id: 'm4', title: 'Monthly Security Digest', to: 'ops@workdesk.dev', time: '3d ago', status: 'Sent' },
+      ],
+
+      // Secure Vault (12 items)
+      vaultSearch: '',
+      vaultFilter: 'all',
+      activeSecretId: 's1',
+      revealSecret: false,
+      secrets: [
+        { id: 's1', title: 'GitHub Personal Account', kind: 'login', username: 'sifat26', url: 'https://github.com', strength: 'Strong', updated: 'Today', value: 'ghp_9xK2mP8vLqR4tW7nZ3cB5jF1dH6y' },
+        { id: 's2', title: 'Azure Student VPS Root', kind: 'ssh', username: 'azureuser', url: '20.198.xx.xx', strength: 'Strong', updated: 'Yesterday', value: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIWorkDeskDemoKey' },
+        { id: 's3', title: 'Neon PostgreSQL Production', kind: 'database', username: 'workdesk_admin', url: 'ep-cool-pine.neon.tech', strength: 'Strong', updated: '2d ago', value: 'postgres://workdesk_admin:s3cr3t-n30n@ep-cool-pine.neon.tech/workdesk' },
+        { id: 's4', title: 'Cloudflare DNS & Pages', kind: 'api', username: 'sifat@workdesk.dev', url: 'https://dash.cloudflare.com', strength: 'Strong', updated: '3d ago', value: 'cf_tok_88a1bc77d9e2f4a0c3b1e9d8' },
+        { id: 's5', title: 'Brevo Transactional SMTP', kind: 'smtp', username: 'smtp@workdesk.dev', url: 'smtp-relay.brevo.com:587', strength: 'Strong', updated: '4d ago', value: 'xsmtpsib-98a4f21c-demo-workdesk-key' },
+        { id: 's6', title: 'Gemini BYOK API Key', kind: 'api', username: 'AI Studio', url: 'https://aistudio.google.com', strength: 'Strong', updated: '5d ago', value: 'AIzaSyWorkDeskDemoPlaceholderKey9921' },
+        { id: 's7', title: 'Vercel Hobby Account', kind: 'login', username: 'sifat26', url: 'https://vercel.com', strength: 'Good', updated: '1w ago', value: 'V3rcel#DemoPass2026!' },
+        { id: 's8', title: 'Render Web Service', kind: 'login', username: 'sifat26', url: 'https://dashboard.render.com', strength: 'Strong', updated: '1w ago', value: 'R3nder$SecurePass!91' },
+        { id: 's9', title: 'Namecheap Student Domain', kind: 'login', username: 'sifat_dev', url: 'https://namecheap.com', strength: 'Good', updated: '2w ago', value: 'N4mecheap@2026Key' },
+        { id: 's10', title: 'Docker Hub Registry', kind: 'api', username: 'sifat26', url: 'https://hub.docker.com', strength: 'Strong', updated: '2w ago', value: 'dckr_pat_workdeskDemoToken881' },
+        { id: 's11', title: 'Home Studio 5G Wi-Fi', kind: 'note', username: 'Studio-5G', url: 'Local', strength: 'Good', updated: '3w ago', value: 'StudioFiber#5G-2026' },
+        { id: 's12', title: 'Vault Recovery Kit WDK1', kind: 'recovery', username: 'Master Key Backup', url: 'Offline Only', strength: 'Strong', updated: '3w ago', value: 'WDK1-9F4A-7C2E-81B0-D3E5-A9C4-22F8-7B1D' },
+      ],
+
+      // Autofill Profiles + Live Extension Suggest State
+      autofillProfiles: [
+        { id: 'ap1', label: 'Personal Profile (Primary)', category: 'Personal', fullName: 'Tanvir Ahmmed Sifat', email: 'sifat@workdesk.dev', phone: '+880 1712-000123', company: 'Software Engineer', city: 'Dhaka, Bangladesh' },
+        { id: 'ap2', label: 'Developer / Job Application', category: 'Professional', fullName: 'Tanvir Ahmmed Sifat', email: 'tanvir.dev@example.com', phone: '+880 1712-000123', company: 'Full-Stack (.NET & Angular)', city: 'Tangail, Bangladesh' },
+        { id: 'ap3', label: 'Fake QA Test Persona', category: 'Synthetic', fullName: 'Quinn Sample', email: 'quinn.qa@example.test', phone: '+1-555-0148', company: 'Acme QA Labs', city: 'Austin, TX' },
+      ],
+      extSuggestEnabled: true,
+      extSuggestFocused: null, // 'name' | 'email' | 'phone' | null
+      extDemoForm: { name: '', email: '', phone: '' },
+
+      // Clipboard Manager
+      clipboardItems: [
+        { id: 'c1', type: 'code', text: 'dotnet ef database update --project apps/api/src/WorkDesk.Data', time: '2m ago' },
+        { id: 'c2', type: 'link', text: 'https://workdesk.dev/s/k9x2m4p8q1w3#k=ZeroKnowledgeKey', time: '14m ago' },
+        { id: 'c3', type: 'sensitive', text: 'sk-live-masked-9921•••••••••••••••• (Guarded)', time: '1h ago' },
+        { id: 'c4', type: 'text', text: 'WorkDesk v2.6 Slate Indigo design tokens approved.', time: '3h ago' },
+      ],
+
+      // Tasks
+      tasksMode: 'list',
+      tasks: [
+        { id: 't1', title: 'Approve Slate Indigo & Colorful Icon Prototype', project: 'WorkDesk', priority: 'high', due: 'Today', done: false },
+        { id: 't2', title: 'Port UI tokens & Mail Studio layout to Angular 22', project: 'WorkDesk', priority: 'high', due: 'Today', done: false },
+        { id: 't3', title: 'Test Extension Autofill Suggest on live web form', project: 'Extension', priority: 'medium', due: 'Tomorrow', done: false },
+        { id: 't4', title: 'Deploy API to Render + Postgres on Neon', project: 'Infra', priority: 'medium', due: 'Dec 21', done: false },
+        { id: 't5', title: 'Run 4-part Playwright E2E QA suite', project: 'QA', priority: 'low', due: 'Done', done: true },
+      ],
+
+      // Links
+      linkFilter: 'all',
+      links: [
+        { id: 'l1', title: 'Angular 22 Signals & Zoneless Guide', url: 'angular.dev/guide/signals', collection: 'Frontend', readLater: true },
+        { id: 'l2', title: '.NET 10 Minimal API & Security Docs', url: 'learn.microsoft.com/aspnet/core', collection: 'Backend', readLater: false },
+        { id: 'l3', title: 'MailKit Documentation & TLS Pinning', url: 'github.com/jstedfast/MailKit', collection: 'Backend', readLater: true },
+        { id: 'l4', title: 'CodeMirror 6 Architecture Reference', url: 'codemirror.net/docs/guide', collection: 'Frontend', readLater: false },
+        { id: 'l5', title: 'Neon Serverless Postgres Free Tier', url: 'neon.tech/docs', collection: 'Infra', readLater: true },
+        { id: 'l6', title: 'Caddy 2 Automatic HTTPS Reverse Proxy', url: 'caddyserver.com/docs', collection: 'Infra', readLater: false },
+      ],
+
+      // Dev Toolbox
+      toolboxTab: 'json',
+      toolboxInput: '{"project":"WorkDesk","theme":"Slate Indigo","modules":13,"encrypted":true}',
+      toolboxOutput: '',
+
+      // AI Assistant
+      aiMessages: [
+        { role: 'assistant', text: 'Hi Sifat! Paste text or pick a quick action (Summarize, Translate EN ↔ BN, Polish). Your BYOK API key stays strictly in memory and never touches Vault secrets.' }
+      ],
+
+      // Command Palette
+      paletteOpen: false,
+      paletteQuery: '',
+      paletteCategory: 'all',
+      paletteSelectedIndex: 0,
+    };
+
+    // =========================================================================
+    // COLORFUL HIGH-VISIBILITY TOAST SYSTEM
+    // =========================================================================
+    function showToast(title, subtitle = '', tone = 'success') {
+      const stack = document.getElementById('toastStack');
+      const isDark = state.theme === 'dark';
+      const styles = {
+        success: {
+          bg: isDark
+            ? 'linear-gradient(135deg, rgba(30, 34, 46, 0.96), rgba(22, 42, 40, 0.96))'
+            : 'linear-gradient(135deg, rgba(255, 253, 249, 0.97), rgba(236, 253, 245, 0.97))',
+          border: isDark ? 'rgba(52, 211, 153, 0.35)' : 'rgba(16, 185, 129, 0.35)',
+          icoClass: 'ico-teal',
+          icon: 'check-circle-2',
+          bar: '#10b981',
+        },
+        info: {
+          bg: isDark
+            ? 'linear-gradient(135deg, rgba(30, 33, 48, 0.96), rgba(33, 35, 62, 0.96))'
+            : 'linear-gradient(135deg, rgba(255, 253, 249, 0.97), rgba(238, 242, 255, 0.97))',
+          border: isDark ? 'rgba(129, 140, 248, 0.38)' : 'rgba(99, 102, 241, 0.35)',
+          icoClass: 'ico-indigo',
+          icon: 'sparkles',
+          bar: '#6366f1',
+        },
+        warning: {
+          bg: isDark
+            ? 'linear-gradient(135deg, rgba(36, 33, 32, 0.96), rgba(50, 38, 22, 0.96))'
+            : 'linear-gradient(135deg, rgba(255, 253, 249, 0.97), rgba(255, 251, 235, 0.97))',
+          border: isDark ? 'rgba(251, 191, 36, 0.36)' : 'rgba(217, 119, 6, 0.35)',
+          icoClass: 'ico-amber',
+          icon: 'alert-triangle',
+          bar: '#f59e0b',
+        },
+        danger: {
+          bg: isDark
+            ? 'linear-gradient(135deg, rgba(38, 30, 36, 0.96), rgba(54, 24, 34, 0.96))'
+            : 'linear-gradient(135deg, rgba(255, 253, 249, 0.97), rgba(255, 241, 242, 0.97))',
+          border: isDark ? 'rgba(251, 113, 133, 0.38)' : 'rgba(225, 29, 72, 0.34)',
+          icoClass: 'ico-rose',
+          icon: 'shield-alert',
+          bar: '#f43f5e',
+        },
+      }[tone] || {};
+
+      const el = document.createElement('div');
+      el.className = 'wd-toast pointer-events-auto rounded-2xl overflow-hidden';
+      el.style.background = styles.bg;
+      el.style.border = `1px solid ${styles.border}`;
+      el.innerHTML = `
+        <div class="p-3.5 flex items-start gap-3">
+          <div class="app-ico ${styles.icoClass} !w-8 !h-8 !rounded-xl shrink-0">
+            <i data-lucide="${styles.icon}" class="w-4 h-4 text-white"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="text-[13px] font-semibold leading-snug wd-text">${escapeHtml(title)}</div>
+            ${subtitle ? `<div class="text-[11.5px] wd-text-sec mt-0.5 leading-snug">${escapeHtml(subtitle)}</div>` : ''}
+          </div>
+          <button class="toast-close p-1 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition shrink-0"><i data-lucide="x" class="w-3.5 h-3.5 wd-text-muted"></i></button>
+        </div>
+        <div class="h-[3px] w-full" style="background: rgba(128,128,128,0.14);">
+          <div style="height:100%; background:${styles.bar}; animation: toastBar 3.6s linear forwards;"></div>
+        </div>
+      `;
+      stack.appendChild(el);
+      lucide.createIcons({ root: el });
+
+      const remove = () => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateX(18px) scale(0.95)';
+        el.style.transition = 'all 180ms ease';
+        setTimeout(() => el.remove(), 190);
+      };
+      el.querySelector('.toast-close').addEventListener('click', remove);
+      setTimeout(remove, 3600);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function copyText(text, label) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(
+          () => showToast(`${label} copied`, 'Sensitive values auto-clear in 20 seconds.', 'success'),
+          () => fallbackCopy(text, label)
+        );
+      } else fallbackCopy(text, label);
+    }
+    function fallbackCopy(text, label) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch {}
+      ta.remove();
+      showToast(`${label} copied`, 'Ready to paste anywhere.', 'success');
+    }
+
+    // =========================================================================
+    // REUSABLE POPUP MODAL ENGINE
+    // =========================================================================
+    function openModal({ title, icon = 'sparkles', color = 'ico-brand', bodyHtml, onMount }) {
+      document.getElementById('modalTitle').textContent = title;
+      const wrap = document.getElementById('modalIconWrap');
+      wrap.className = `app-ico ${color}`;
+      wrap.innerHTML = `<i data-lucide="${icon}" class="w-3.5 h-3.5"></i>`;
+      const body = document.getElementById('modalBody');
+      body.innerHTML = bodyHtml;
+      document.getElementById('modalOverlay').classList.remove('hidden');
+      lucide.createIcons({ root: document.getElementById('modalOverlay') });
+      if (onMount) onMount(body);
+    }
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // THEME, SIDEBAR & ROUTER
+    // =========================================================================
+    function applyTheme() {
+      document.documentElement.classList.toggle('dark', state.theme === 'dark');
+      document.getElementById('themeIcon').setAttribute('data-lucide', state.theme === 'dark' ? 'sun' : 'moon');
+      lucide.createIcons();
+    }
+
+    function toggleSidebarDesktop() {
+      state.sidebarCollapsed = !state.sidebarCollapsed;
+      const sb = document.getElementById('sidebar');
+      sb.style.width = state.sidebarCollapsed ? '60px' : '236px';
+      sb.querySelectorAll('.sidebar-label').forEach((el) => el.classList.toggle('hidden', state.sidebarCollapsed));
+      const ico = document.querySelector('#collapseSidebarBtn i');
+      if (ico) {
+        ico.setAttribute('data-lucide', state.sidebarCollapsed ? 'panel-left-open' : 'panel-left-close');
+        lucide.createIcons();
+      }
+    }
+
+    function setMobileSidebar(open) {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full', !open);
+      document.getElementById('mobileBackdrop').classList.toggle('hidden', !open);
+    }
+
+    const VIEW_META = {
+      overview:  { title: 'Overview', badge: 'E2EE Synced' },
+      studio:    { title: 'File Studio', badge: '18 Encrypted Files' },
+      knowledge: { title: 'Knowledge Hub', badge: 'Markdown + Images + PDF' },
+      mail:      { title: 'Mail Studio', badge: 'Spacious Focus Mode' },
+      vault:     { title: 'Secure Vault', badge: 'XChaCha20-Poly1305' },
+      autofill:  { title: 'Smart Autofill & Extension', badge: 'Live Suggest Active' },
+      clipboard: { title: 'Clipboard Manager', badge: 'Sensitive Guard ON' },
+      tasks:     { title: 'Tasks & Calendar', badge: '5 Tasks' },
+      links:     { title: 'Links & Read Later', badge: '6 Bookmarks' },
+      toolbox:   { title: 'Dev Toolbox', badge: '100% Local' },
+      capture:   { title: 'Capture Studio', badge: 'Canvas + Audio Mix' },
+      assistant: { title: 'BYOK AI Assistant', badge: 'Memory-Only Key' },
+      activity:  { title: 'Activity Insights', badge: 'Opt-In • Hostname Only' },
+      settings:  { title: 'Settings', badge: 'Slate Indigo v2.6' },
+    };
+
+    function navigate(view, opts = {}) {
+      state.activeView = view;
+      if (opts.fileId) state.activeFileId = opts.fileId;
+      if (opts.secretId) state.activeSecretId = opts.secretId;
+      setMobileSidebar(false);
+
+      document.querySelectorAll('#sidebarNav .nav-item').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.view === view);
+      });
+      const meta = VIEW_META[view] || VIEW_META.overview;
+      document.getElementById('topbarTitle').textContent = meta.title;
+      document.getElementById('topbarBadge').textContent = meta.badge;
+      renderStage();
+    }
+
+    function renderStage() {
+      const stage = document.getElementById('workspaceStage');
+      const map = {
+        overview: renderOverview,
+        studio: renderStudio,
+        knowledge: renderKnowledge,
+        mail: renderMail,
+        vault: renderVault,
+        autofill: renderAutofill,
+        clipboard: renderClipboard,
+        tasks: renderTasks,
+        links: renderLinks,
+        toolbox: renderToolbox,
+        capture: renderCapture,
+        assistant: renderAssistant,
+        activity: renderActivity,
+        settings: renderSettings,
+      };
+      (map[state.activeView] || renderOverview)(stage);
+      lucide.createIcons({ root: stage });
+    }
+
+    // =========================================================================
+    // 1. OVERVIEW
+    // =========================================================================
+    function renderOverview(stage) {
+      const openTasks = state.tasks.filter((t) => !t.done).length;
+      stage.innerHTML = `
+        <div class="h-full wd-scroll p-4 sm:p-6 animate-view">
+          <div class="max-w-5xl mx-auto space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h1 class="text-[21px] font-bold tracking-tight">Welcome back, Sifat</h1>
+                <p class="text-[12.5px] wd-text-muted mt-0.5">All 13 encrypted WorkDesk modules at your fingertips. Press <kbd class="font-mono-code px-1.5 py-0.5 rounded wd-surface border wd-border text-[11px]">Ctrl K</kbd> anytime.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button class="btn btn-secondary" data-go="studio"><i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i>File Studio</button>
+                <button class="btn btn-secondary" data-go="mail"><i data-lucide="send" class="w-3.5 h-3.5"></i>Mail Studio</button>
+                <button class="btn btn-primary" data-go="autofill"><i data-lucide="user-check" class="w-3.5 h-3.5"></i>Test Extension Autofill</button>
+              </div>
+            </div>
+
+            <!-- 4 Tactile Hover Cards with Colorful Realistic Icons -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="wd-card wd-card-hover p-4 cursor-pointer" data-go="studio">
+                <div class="flex items-center justify-between">
+                  <span class="app-ico app-ico-lg ico-blue"><i data-lucide="file-code-2" class="w-4 h-4"></i></span>
+                  <span class="pill text-[10px]">5 folders</span>
+                </div>
+                <div class="text-[22px] font-bold mt-3 tracking-tight">${state.files.length}</div>
+                <div class="text-[12px] wd-text-muted">Encrypted Files</div>
+              </div>
+              <div class="wd-card wd-card-hover p-4 cursor-pointer" data-go="vault">
+                <div class="flex items-center justify-between">
+                  <span class="app-ico app-ico-lg ico-emerald"><i data-lucide="shield-check" class="w-4 h-4"></i></span>
+                  <span class="pill pill-accent text-[10px]">100% Strong</span>
+                </div>
+                <div class="text-[22px] font-bold mt-3 tracking-tight">${state.secrets.length}</div>
+                <div class="text-[12px] wd-text-muted">Vault Secrets</div>
+              </div>
+              <div class="wd-card wd-card-hover p-4 cursor-pointer" data-go="mail">
+                <div class="flex items-center justify-between">
+                  <span class="app-ico app-ico-lg ico-rose"><i data-lucide="mail" class="w-4 h-4"></i></span>
+                  <span class="pill text-[10px]">MailKit Ready</span>
+                </div>
+                <div class="text-[22px] font-bold mt-3 tracking-tight">${state.mailDrafts.length}</div>
+                <div class="text-[12px] wd-text-muted">Mail Drafts & Sent</div>
+              </div>
+              <div class="wd-card wd-card-hover p-4 cursor-pointer" data-go="tasks">
+                <div class="flex items-center justify-between">
+                  <span class="app-ico app-ico-lg ico-amber"><i data-lucide="check-square" class="w-4 h-4"></i></span>
+                  <span class="pill pill-amber text-[10px]">2 due today</span>
+                </div>
+                <div class="text-[22px] font-bold mt-3 tracking-tight">${openTasks}</div>
+                <div class="text-[12px] wd-text-muted">Open Tasks</div>
+              </div>
+            </div>
+
+            <!-- 2-Column Scrollable Cards -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <div class="lg:col-span-7 wd-card flex flex-col max-h-[330px]">
+                <div class="px-4 py-3 border-b wd-border flex items-center justify-between shrink-0">
+                  <span class="text-[13px] font-semibold">Recent Encrypted Files</span>
+                  <button class="btn btn-ghost btn-sm" data-go="studio">Open Studio →</button>
+                </div>
+                <div class="flex-1 wd-scroll divide-y divide-[var(--border-hairline)]">
+                  ${state.files.slice(0, 8).map((f) => `
+                    <button class="w-full px-4 py-2.5 flex items-center gap-3 hover:bg-[var(--bg-hover)] transition text-left" data-open-file="${f.id}">
+                      <span class="app-ico ${f.lang === 'html' ? 'ico-rose' : f.lang === 'sql' ? 'ico-amber' : 'ico-blue'}"><i data-lucide="${f.lang === 'html' ? 'code-2' : 'file-text'}" class="w-3.5 h-3.5"></i></span>
+                      <div class="min-w-0 flex-1">
+                        <div class="text-[12.5px] font-medium truncate">${escapeHtml(f.name)}</div>
+                        <div class="text-[11px] wd-text-muted truncate">${escapeHtml(f.folder)}</div>
+                      </div>
+                      <span class="pill text-[10px]">${escapeHtml(f.lang)}</span>
+                      <span class="text-[11px] wd-text-muted shrink-0">${escapeHtml(f.updated)}</span>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="lg:col-span-5 wd-card flex flex-col max-h-[330px]">
+                <div class="px-4 py-3 border-b wd-border flex items-center justify-between shrink-0">
+                  <span class="text-[13px] font-semibold">Extension & Sync Status</span>
+                  <button class="btn btn-ghost btn-sm" data-go="autofill">Configure →</button>
+                </div>
+                <div class="flex-1 wd-scroll p-4 space-y-3">
+                  <div class="flex items-center justify-between p-2.5 rounded-xl wd-subtle border wd-border">
+                    <div class="min-w-0">
+                      <div class="text-[12.5px] font-semibold">Extension Autofill Suggest</div>
+                      <div class="text-[11px] wd-text-muted">Suggests saved personal data on forms</div>
+                    </div>
+                    <button id="ovAutofillToggle" class="liquid-toggle ${state.extSuggestEnabled ? 'on' : ''}"><span class="knob"></span></button>
+                  </div>
+                  <div class="flex items-center justify-between p-2.5 rounded-xl wd-subtle border wd-border">
+                    <div class="min-w-0">
+                      <div class="text-[12.5px] font-semibold">Activity Insights (Opt-In)</div>
+                      <div class="text-[11px] wd-text-muted">Hostnames only • Incognito excluded</div>
+                    </div>
+                    <button id="ovActivityToggle" class="liquid-toggle ${state.activityTracking ? 'on' : ''}"><span class="knob"></span></button>
+                  </div>
+                  <div class="flex items-center justify-between p-2.5 rounded-xl wd-subtle border wd-border">
+                    <div class="min-w-0">
+                      <div class="text-[12.5px] font-semibold">Prettier Format on Save</div>
+                      <div class="text-[11px] wd-text-muted">VS Code CSS-sensitivity HTML mode</div>
+                    </div>
+                    <button id="ovPrettierToggle" class="liquid-toggle ${state.prettier.formatOnSave ? 'on' : ''}"><span class="knob"></span></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      stage.querySelectorAll('[data-go]').forEach((el) => el.addEventListener('click', () => navigate(el.dataset.go)));
+      stage.querySelectorAll('[data-open-file]').forEach((el) => el.addEventListener('click', () => navigate('studio', { fileId: el.dataset.openFile })));
+      document.getElementById('ovAutofillToggle')?.addEventListener('click', () => {
+        state.extSuggestEnabled = !state.extSuggestEnabled;
+        showToast(state.extSuggestEnabled ? 'Extension Autofill Enabled' : 'Extension Autofill Paused', 'Chrome MV3 on-demand suggest updated.', state.extSuggestEnabled ? 'success' : 'warning');
+        renderStage();
+      });
+      document.getElementById('ovActivityToggle')?.addEventListener('click', () => {
+        state.activityTracking = !state.activityTracking;
+        showToast(state.activityTracking ? 'Activity Tracking ON' : 'Activity Tracking OFF', 'Privacy-first hostname-only mode.', 'info');
+        renderStage();
+      });
+      document.getElementById('ovPrettierToggle')?.addEventListener('click', () => {
+        state.prettier.formatOnSave = !state.prettier.formatOnSave;
+        showToast('Prettier Preference Saved', `Format on Save: ${state.prettier.formatOnSave ? 'ON' : 'OFF'}`, 'success');
+        renderStage();
+      });
+    }
+
+    // =========================================================================
+    // 2. FILE STUDIO (Scrollable Explorer + Prettier Modal + Share Modal + Import Modal)
+    // =========================================================================
+    function renderStudio(stage) {
+      const q = state.fileSearch.trim().toLowerCase();
+      const filtered = state.files.filter((f) => !q || f.name.toLowerCase().includes(q) || f.folder.toLowerCase().includes(q));
+      const activeFile = state.files.find((f) => f.id === state.activeFileId) || state.files[0];
+      const grouped = {};
+      filtered.forEach((f) => { (grouped[f.folder] ||= []).push(f); });
+
+      const showEditor = state.studioMode !== 'preview';
+      const showPreview = state.studioMode !== 'edit';
+
+      stage.innerHTML = `
+        <div class="h-full flex min-h-0 overflow-hidden animate-view">
+          <!-- Scrollable File Tree -->
+          <div class="w-[248px] shrink-0 border-r wd-border wd-subtle hidden sm:flex flex-col min-h-0">
+            <div class="p-2.5 border-b wd-border space-y-2 shrink-0">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold uppercase tracking-wider wd-text-muted">Files (${filtered.length})</span>
+                <div class="flex items-center gap-1">
+                  <button id="studioImportBtn" class="btn btn-ghost btn-icon !w-7 !h-7" title="Notion / Obsidian Bulk Import"><i data-lucide="folder-up" class="w-3.5 h-3.5" style="color:var(--accent-text);"></i></button>
+                  <button id="studioNewFileBtn" class="btn btn-ghost btn-icon !w-7 !h-7" title="New file"><i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i></button>
+                </div>
+              </div>
+              <div class="relative">
+                <i data-lucide="search" class="w-3.5 h-3.5 wd-text-muted absolute left-2.5 top-2"></i>
+                <input id="studioSearchInput" type="text" value="${escapeHtml(state.fileSearch)}" placeholder="Filter ${state.files.length} files..." class="wd-input w-full pl-8 py-1.5 text-[12px]" />
+              </div>
+            </div>
+            <div class="flex-1 wd-scroll p-2 space-y-3">
+              ${Object.entries(grouped).map(([folder, items]) => `
+                <div>
+                  <div class="flex items-center gap-1.5 px-2 py-1 text-[11px] font-semibold wd-text-muted">
+                    <i data-lucide="folder" class="w-3.5 h-3.5 text-amber-400"></i>
+                    <span class="truncate">${escapeHtml(folder)}</span>
+                  </div>
+                  <div class="space-y-0.5 mt-0.5">
+                    ${items.map((f) => `
+                      <button data-select-file="${f.id}" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[12.5px] text-left transition ${f.id === activeFile.id ? 'font-semibold' : 'wd-text-sec hover:bg-[var(--bg-hover)]'}" style="${f.id === activeFile.id ? 'background:var(--bg-active); color:var(--accent-text);' : ''}">
+                        <i data-lucide="${f.lang === 'html' ? 'code-2' : 'file-text'}" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span class="truncate flex-1">${escapeHtml(f.name)}</span>
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Editor & Preview -->
+          <div class="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+            <div class="h-11 px-3 border-b wd-border wd-surface flex items-center gap-1.5 shrink-0 overflow-x-auto">
+              <span class="text-[12.5px] font-semibold truncate mr-auto">${escapeHtml(activeFile.name)}</span>
+              <div class="segmented shrink-0">
+                <button data-smode="edit" class="${state.studioMode === 'edit' ? 'active' : ''}">Code</button>
+                <button data-smode="split" class="${state.studioMode === 'split' ? 'active' : ''}">Split</button>
+                <button data-smode="preview" class="${state.studioMode === 'preview' ? 'active' : ''}">Preview</button>
+              </div>
+              <button id="studioPrettierBtn" class="btn btn-ghost btn-sm" title="Prettier Settings & Format"><i data-lucide="wand-2" class="w-3.5 h-3.5"></i><span class="hidden lg:inline">Prettier</span></button>
+              <button id="studioShareBtn" class="btn btn-secondary btn-sm"><i data-lucide="share-2" class="w-3.5 h-3.5" style="color:var(--accent-text);"></i><span class="hidden md:inline">Share .md</span></button>
+              <button id="studioExportBtn" class="btn btn-ghost btn-sm"><i data-lucide="download" class="w-3.5 h-3.5"></i><span class="hidden lg:inline">Export</span></button>
+              <button id="studioSaveBtn" class="btn btn-primary btn-sm"><i data-lucide="save" class="w-3.5 h-3.5"></i>Save</button>
+            </div>
+
+            <div class="flex-1 min-h-0 grid ${showEditor && showPreview ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'} overflow-hidden">
+              ${showEditor ? `
+                <div class="flex flex-col min-h-0 ${showPreview ? 'border-b lg:border-b-0 lg:border-r wd-border' : ''} wd-surface">
+                  <textarea id="studioTextarea" class="flex-1 w-full p-4 bg-transparent outline-none resize-none font-mono-code text-[13px] leading-relaxed wd-text wd-scroll" spellcheck="false">${escapeHtml(activeFile.content)}</textarea>
+                </div>` : ''}
+              ${showPreview ? `
+                <div class="flex flex-col min-h-0 wd-canvas">
+                  <div id="studioPreviewPane" class="flex-1 wd-scroll p-5 sm:p-6">
+                    ${activeFile.lang === 'html'
+                      ? `<div class="rounded-xl border wd-border bg-white overflow-hidden shadow-sm">${activeFile.content}</div>`
+                      : `<div class="md-prose max-w-2xl">${renderSimpleMarkdown(activeFile.content)}</div>`}
+                  </div>
+                </div>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+
+      const searchEl = document.getElementById('studioSearchInput');
+      if (searchEl) {
+        searchEl.addEventListener('input', (e) => {
+          state.fileSearch = e.target.value;
+          renderStudio(stage);
+          lucide.createIcons({ root: stage });
+          const next = document.getElementById('studioSearchInput');
+          if (next) { next.focus(); next.setSelectionRange(next.value.length, next.value.length); }
+        });
+      }
+      stage.querySelectorAll('[data-select-file]').forEach((b) => b.addEventListener('click', () => { state.activeFileId = b.dataset.selectFile; renderStage(); }));
+      stage.querySelectorAll('[data-smode]').forEach((b) => b.addEventListener('click', () => { state.studioMode = b.dataset.smode; renderStage(); }));
+      document.getElementById('studioTextarea')?.addEventListener('input', (e) => {
+        activeFile.content = e.target.value;
+        const p = document.getElementById('studioPreviewPane');
+        if (p) p.innerHTML = activeFile.lang === 'html' ? `<div class="rounded-xl border wd-border bg-white overflow-hidden shadow-sm">${activeFile.content}</div>` : `<div class="md-prose max-w-2xl">${renderSimpleMarkdown(activeFile.content)}</div>`;
+      });
+      document.getElementById('studioImportBtn')?.addEventListener('click', openImportModal);
+      document.getElementById('studioPrettierBtn')?.addEventListener('click', openPrettierModal);
+      document.getElementById('studioShareBtn')?.addEventListener('click', () => openShareModal(activeFile));
+      document.getElementById('studioExportBtn')?.addEventListener('click', () => openExportModal(activeFile));
+      document.getElementById('studioNewFileBtn')?.addEventListener('click', () => {
+        const id = 'f' + (state.files.length + 1);
+        state.files.unshift({ id, folder: 'notes/personal', name: `note-${state.files.length + 1}.md`, lang: 'markdown', updated: 'Just now', tags: ['draft'], content: '# New Encrypted Note\n\nStart writing...' });
+        state.activeFileId = id;
+        showToast('New File Created', 'Encrypted and added to notes/personal/', 'success');
+        renderStage();
+      });
+      document.getElementById('studioSaveBtn')?.addEventListener('click', () => {
+        activeFile.updated = 'Just now';
+        showToast('File Encrypted & Synced', `${activeFile.name} • Version history snapshot saved.`, 'success');
+      });
+    }
+
+    function openImportModal() {
+      openModal({
+        title: 'Bulk Import — Notion & Obsidian',
+        icon: 'folder-up',
+        color: 'ico-blue',
+        bodyHtml: `
+          <div class="space-y-4">
+            <div id="mDrop" class="border-2 border-dashed wd-border-strong rounded-xl p-6 text-center cursor-pointer hover:border-[var(--accent)] transition wd-subtle">
+              <span class="app-ico app-ico-lg ico-emerald mx-auto mb-2"><i data-lucide="folder-up" class="w-4 h-4"></i></span>
+              <div class="text-[13px] font-semibold">Click to simulate importing a Notion .zip (14 files) or .docx</div>
+              <div class="text-[11.5px] wd-text-muted mt-1">100% browser-side • Strips Notion 32-char UUIDs • Parses Obsidian frontmatter</div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-[11.5px]">
+              <label class="flex items-center gap-2 p-2.5 rounded-xl wd-subtle border wd-border cursor-pointer"><input type="checkbox" checked class="accent-[var(--accent)]" /> Strip UUIDs</label>
+              <label class="flex items-center gap-2 p-2.5 rounded-xl wd-subtle border wd-border cursor-pointer"><input type="checkbox" checked class="accent-[var(--accent)]" /> Obsidian Tags</label>
+              <label class="flex items-center gap-2 p-2.5 rounded-xl wd-subtle border wd-border cursor-pointer"><input type="checkbox" checked class="accent-[var(--accent)]" /> Skip Junk</label>
+            </div>
+            <div class="flex justify-end gap-2">
+              <button class="btn btn-ghost" data-close-m>Cancel</button>
+              <button id="mRunImport" class="btn btn-primary"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i>Run Sample Import</button>
+            </div>
+          </div>
+        `,
+        onMount: (b) => {
+          b.querySelector('[data-close-m]')?.addEventListener('click', closeModal);
+          const go = () => {
+            const id = 'f' + (state.files.length + 1);
+            state.files.unshift({ id, folder: 'imported/notion', name: 'Project Roadmap.md', lang: 'markdown', updated: 'Just now', tags: ['notion'], content: '# Project Roadmap\n\nImported cleanly from Notion `.zip` with UUID stripped!' });
+            state.activeFileId = id;
+            closeModal();
+            showToast('Imported 14 Files', 'Notion UUIDs stripped • 2 junk files skipped • Encrypted locally.', 'success');
+            if (state.activeView === 'studio') renderStage();
+          };
+          b.querySelector('#mRunImport')?.addEventListener('click', go);
+          b.querySelector('#mDrop')?.addEventListener('click', go);
+        },
+      });
+    }
+
+    function openPrettierModal() {
+      openModal({
+        title: 'Pro Prettier Formatter Settings',
+        icon: 'wand-2',
+        color: 'ico-violet',
+        bodyHtml: `
+          <div class="space-y-3 text-[12.5px]">
+            <div class="flex items-center justify-between p-3 rounded-xl wd-subtle border wd-border">
+              <div><div class="font-semibold">Format on Save (Ctrl+S)</div><div class="text-[11px] wd-text-muted">Auto-formats before encrypting</div></div>
+              <button id="mFos" class="liquid-toggle ${state.prettier.formatOnSave ? 'on' : ''}"><span class="knob"></span></button>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="space-y-1"><span class="text-[11px] wd-text-muted">HTML Whitespace Sensitivity</span>
+                <select id="mHtmlSens" class="wd-input w-full"><option value="css" ${state.prettier.htmlWhitespaceSensitivity === 'css' ? 'selected' : ''}>css (VS Code Default)</option><option value="strict">strict</option><option value="ignore">ignore</option></select>
+              </label>
+              <label class="space-y-1"><span class="text-[11px] wd-text-muted">Tab Width</span>
+                <select id="mTabW" class="wd-input w-full"><option value="2" ${state.prettier.tabWidth === 2 ? 'selected' : ''}>2 spaces</option><option value="4" ${state.prettier.tabWidth === 4 ? 'selected' : ''}>4 spaces</option></select>
+              </label>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button class="btn btn-ghost" data-close-m>Close</button>
+              <button id="mFormatNow" class="btn btn-primary"><i data-lucide="wand-2" class="w-3.5 h-3.5"></i>Format Active File Now</button>
+            </div>
+          </div>
+        `,
+        onMount: (b) => {
+          b.querySelector('[data-close-m]')?.addEventListener('click', closeModal);
+          b.querySelector('#mFos')?.addEventListener('click', (e) => {
+            state.prettier.formatOnSave = !state.prettier.formatOnSave;
+            e.currentTarget.classList.toggle('on', state.prettier.formatOnSave);
+          });
+          b.querySelector('#mFormatNow')?.addEventListener('click', () => {
+            state.prettier.htmlWhitespaceSensitivity = b.querySelector('#mHtmlSens').value;
+            state.prettier.tabWidth = Number(b.querySelector('#mTabW').value);
+            closeModal();
+            showToast('Formatted with Prettier', `Applied ${state.prettier.tabWidth} spaces • HTML mode: ${state.prettier.htmlWhitespaceSensitivity}`, 'success');
+          });
+        },
+      });
+    }
+
+    function openShareModal(file) {
+      const link = `https://workdesk.app/s/k9x2m4p8q1w3#k=ZeroKnowledgeAES256Key`;
+      openModal({
+        title: `Share "${file.name}"`,
+        icon: 'share-2',
+        color: 'ico-emerald',
+        bodyHtml: `
+          <div class="space-y-4">
+            <div class="p-3 rounded-xl wd-subtle border wd-border text-[12px] wd-text-sec">
+              <strong class="wd-text">Zero-Knowledge Managed Short Link:</strong> Only ciphertext is stored on the server. The decryption key stays inside <code class="font-mono-code">#k=...</code> and is never sent to the server.
+            </div>
+            <div class="flex gap-2">
+              <input type="text" readonly value="${link}" class="wd-input flex-1 font-mono-code text-[11.5px]" />
+              <button id="mCopyShare" class="btn btn-primary btn-sm"><i data-lucide="copy" class="w-3.5 h-3.5"></i>Copy</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="mSyncShare" class="btn btn-secondary btn-sm"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>Sync Latest Edits</button>
+              <button id="mRevokeShare" class="btn btn-ghost btn-sm" style="color:var(--danger);"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i>Revoke Link</button>
+            </div>
+          </div>
+        `,
+        onMount: (b) => {
+          b.querySelector('#mCopyShare')?.addEventListener('click', () => copyText(link, 'Managed Short Share Link'));
+          b.querySelector('#mSyncShare')?.addEventListener('click', () => { closeModal(); showToast('Share Updated', 'Same short link now serves your latest encrypted edits.', 'success'); });
+          b.querySelector('#mRevokeShare')?.addEventListener('click', () => { closeModal(); showToast('Share Link Revoked', 'Anyone opening the link now receives 404.', 'danger'); });
+        },
+      });
+    }
+
+    function openExportModal(file) {
+      openModal({
+        title: `Export "${file.name}"`,
+        icon: 'download',
+        color: 'ico-cyan',
+        bodyHtml: `
+          <div class="grid grid-cols-2 gap-2.5">
+            <button data-exp=".md" class="wd-card wd-card-hover p-3.5 text-left"><div class="font-semibold text-[13px]">Markdown (.md)</div><div class="text-[11px] wd-text-muted mt-0.5">Raw source file</div></button>
+            <button data-exp=".html" class="wd-card wd-card-hover p-3.5 text-left"><div class="font-semibold text-[13px]">Standalone HTML</div><div class="text-[11px] wd-text-muted mt-0.5">Sanitized + KaTeX styles</div></button>
+            <button data-exp=".docx" class="wd-card wd-card-hover p-3.5 text-left"><div class="font-semibold text-[13px]">Microsoft Word (.docx)</div><div class="text-[11px] wd-text-muted mt-0.5">100% browser-side + diagrams</div></button>
+            <button data-exp="PDF" class="wd-card wd-card-hover p-3.5 text-left"><div class="font-semibold text-[13px]">Print-to-PDF</div><div class="text-[11px] wd-text-muted mt-0.5">Clean vector print layout</div></button>
+          </div>
+        `,
+        onMount: (b) => {
+          b.querySelectorAll('[data-exp]').forEach((btn) => btn.addEventListener('click', () => {
+            closeModal();
+            showToast(`Exported ${btn.dataset.exp}`, `${file.name} generated 100% locally in browser.`, 'success');
+          }));
+        },
+      });
+    }
+
+    function renderSimpleMarkdown(md) {
+      let html = escapeHtml(md);
+      html = html.replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
+      html = html.replace(/^# (.+)$/gm, '<h1>$1</h1>');
+      html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+      html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+      html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+      html = html.replace(/^- (.+)$/gm, '<li>$1</li>');
+      html = html.replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>');
+      html = html.replace(/\n\n/g, '</p><p>');
+      return `<p>${html}</p>`;
+    }
+
+    // =========================================================================
+    // 3. KNOWLEDGE HUB
+    // =========================================================================
+    function renderKnowledge(stage) {
+      const notes = state.files.filter((f) => f.lang === 'markdown');
+      const active = notes.find((n) => n.id === state.activeNoteId) || notes[0];
+      stage.innerHTML = `
+        <div class="h-full flex min-h-0 overflow-hidden animate-view">
+          <div class="w-[260px] shrink-0 border-r wd-border wd-subtle hidden sm:flex flex-col min-h-0">
+            <div class="p-3 border-b wd-border font-semibold text-[12px] wd-text-muted uppercase">Knowledge Notes (${notes.length})</div>
+            <div class="flex-1 wd-scroll p-2 space-y-1">
+              ${notes.map((n) => `
+                <button data-kn="${n.id}" class="w-full p-2.5 rounded-xl text-left transition ${n.id === active.id ? 'border' : 'hover:bg-[var(--bg-hover)]'}" style="${n.id === active.id ? 'background:var(--bg-surface); border-color:var(--accent);' : ''}">
+                  <div class="text-[12.5px] font-semibold truncate">${escapeHtml(n.name)}</div>
+                  <div class="text-[11px] wd-text-muted mt-0.5">${escapeHtml(n.updated)} • ${n.tags.map((t) => '#' + t).join(' ')}</div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+          <div class="flex-1 flex flex-col min-w-0 min-h-0">
+            <div class="h-11 px-4 border-b wd-border wd-surface flex items-center justify-between shrink-0">
+              <span class="font-semibold text-[13px] truncate">${escapeHtml(active.name)}</span>
+              <div class="flex items-center gap-1.5">
+                <button id="knImgBtn" class="btn btn-ghost btn-sm"><i data-lucide="image-plus" class="w-3.5 h-3.5"></i>Paste Image</button>
+                <button id="knPdfBtn" class="btn btn-ghost btn-sm"><i data-lucide="file-text" class="w-3.5 h-3.5"></i>Local PDF</button>
+                <button id="knOpenStudio" class="btn btn-primary btn-sm"><i data-lucide="file-code-2" class="w-3.5 h-3.5"></i>Open in Studio</button>
+              </div>
+            </div>
+            <div class="flex-1 wd-scroll p-6">
+              <div class="md-prose max-w-2xl">${renderSimpleMarkdown(active.content)}</div>
+            </div>
+          </div>
+        </div>
+      `;
+      stage.querySelectorAll('[data-kn]').forEach((b) => b.addEventListener('click', () => { state.activeNoteId = b.dataset.kn; renderStage(); }));
+      document.getElementById('knOpenStudio')?.addEventListener('click', () => navigate('studio', { fileId: active.id }));
+      document.getElementById('knImgBtn')?.addEventListener('click', () => showToast('Image Paste Ready', 'Ctrl+V PNG/JPEG/WebP up to 256 KiB encrypted inside note.', 'info'));
+      document.getElementById('knPdfBtn')?.addEventListener('click', () => showToast('Local PDF Reader', 'Reads PDF 100% locally in browser — never uploaded.', 'info'));
+    }
+
+    // =========================================================================
+    // 4. MAIL STUDIO (SPACIOUS, UNCLUTTERED, POPUP TEMPLATES & SMTP)
+    // =========================================================================
+    function renderMail(stage) {
+      const showCode = state.mailMode !== 'preview';
+      const showPreview = state.mailMode !== 'code';
+      stage.innerHTML = `
+        <div class="h-full flex flex-col min-h-0 overflow-hidden animate-view">
+          <div class="px-3 sm:px-4 py-2 border-b wd-border wd-surface flex flex-wrap items-center gap-2 shrink-0">
+            <button id="openMailDrawerBtn" class="btn btn-secondary btn-sm"><i data-lucide="inbox" class="w-3.5 h-3.5"></i>Drafts (${state.mailDrafts.length})</button>
+            <button id="mailTplBtn" class="btn btn-ghost btn-sm"><i data-lucide="layout-template" class="w-3.5 h-3.5"></i>Templates</button>
+            <div class="segmented">
+              <button data-mmode="code" class="${state.mailMode === 'code' ? 'active' : ''}">HTML</button>
+              <button data-mmode="split" class="${state.mailMode === 'split' ? 'active' : ''}">Split</button>
+              <button data-mmode="preview" class="${state.mailMode === 'preview' ? 'active' : ''}">Full Preview</button>
+            </div>
+            <div class="segmented">
+              <button data-mdev="desktop" class="${state.mailDevice === 'desktop' ? 'active' : ''}" title="Desktop 600px"><i data-lucide="monitor" class="w-3.5 h-3.5 inline"></i></button>
+              <button data-mdev="mobile" class="${state.mailDevice === 'mobile' ? 'active' : ''}" title="Mobile 375px"><i data-lucide="smartphone" class="w-3.5 h-3.5 inline"></i></button>
+              <button id="mailDarkSimBtn" class="${state.mailDarkSim ? 'active' : ''}" title="Dark Inbox Simulation"><i data-lucide="moon" class="w-3.5 h-3.5 inline"></i></button>
+            </div>
+            <div class="ml-auto flex items-center gap-1.5">
+              <button id="mailSnippetBtn" class="btn btn-ghost btn-sm"><i data-lucide="plus-square" class="w-3.5 h-3.5"></i><span class="hidden md:inline">+ Snippet</span></button>
+              <button id="mailFormatBtn" class="btn btn-ghost btn-sm"><i data-lucide="wand-2" class="w-3.5 h-3.5"></i><span class="hidden lg:inline">Format</span></button>
+              <button id="mailCopyBtn" class="btn btn-secondary btn-sm"><i data-lucide="copy" class="w-3.5 h-3.5"></i><span class="hidden md:inline">Copy HTML</span></button>
+              <button id="mailTestBtn" class="btn btn-secondary btn-sm"><i data-lucide="flask-conical" class="w-3.5 h-3.5"></i>Test</button>
+              <button id="mailSendBtn" class="btn btn-primary btn-sm"><i data-lucide="send" class="w-3.5 h-3.5"></i>Send</button>
+            </div>
+          </div>
+
+          <!-- Clean Inline Compose Bar -->
+          <div class="px-3 sm:px-4 py-2 border-b wd-border wd-subtle shrink-0 space-y-2">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+              <div class="md:col-span-4 flex items-center gap-2">
+                <span class="text-[11.5px] font-medium wd-text-muted w-10 shrink-0">To</span>
+                <input id="mailToInput" type="text" value="${escapeHtml(state.mailTo)}" class="wd-input flex-1 py-1 text-[12.5px]" />
+              </div>
+              <div class="md:col-span-6 flex items-center gap-2">
+                <span class="text-[11.5px] font-medium wd-text-muted w-12 md:w-auto shrink-0">Subject</span>
+                <input id="mailSubjectInput" type="text" value="${escapeHtml(state.mailSubject)}" class="wd-input flex-1 py-1 text-[12.5px] font-medium" />
+              </div>
+              <div class="md:col-span-2 flex justify-end gap-1">
+                <button id="toggleMailExtraBtn" class="btn btn-ghost btn-sm text-[11.5px]"><i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>${state.mailExtraOpen ? 'Hide' : 'Cc / SMTP'}</button>
+              </div>
+            </div>
+            ${state.mailExtraOpen ? `
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-2 pt-1.5 border-t wd-border">
+                <input type="text" value="${escapeHtml(state.mailPreheader)}" placeholder="Preheader text..." class="wd-input py-1 text-[12px]" />
+                <input type="text" value="${escapeHtml(state.mailCc)}" placeholder="Cc / Bcc" class="wd-input py-1 text-[12px]" />
+                <select class="wd-input py-1 text-[12px]"><option>${escapeHtml(state.mailSmtp)}</option><option>Brevo Custom SMTP (Encrypted)</option></select>
+              </div>` : ''}
+          </div>
+
+          <!-- 100% Width Readable Split -->
+          <div class="flex-1 min-h-0 grid ${showCode && showPreview ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'} overflow-hidden">
+            ${showCode ? `
+              <div class="flex flex-col min-h-0 ${showPreview ? 'border-b lg:border-b-0 lg:border-r wd-border' : ''} wd-surface">
+                <textarea id="mailHtmlInput" class="flex-1 w-full p-4 bg-transparent outline-none resize-none font-mono-code text-[12.5px] leading-relaxed wd-text wd-scroll" spellcheck="false">${escapeHtml(state.mailHtml)}</textarea>
+              </div>` : ''}
+            ${showPreview ? `
+              <div class="flex flex-col min-h-0 wd-canvas">
+                <div class="px-4 py-2 border-b wd-border wd-subtle flex items-center justify-between text-[11.5px] shrink-0">
+                  <div class="truncate"><span class="font-semibold">${escapeHtml(state.mailSubject)}</span><span class="wd-text-muted ml-2">— ${escapeHtml(state.mailPreheader)}</span></div>
+                  <span class="pill pill-accent text-[10px] shrink-0 ml-2">${state.mailDevice === 'desktop' ? '600px' : '375px'}</span>
+                </div>
+                <div class="flex-1 wd-scroll p-4 sm:p-6 flex justify-center items-start">
+                  <div id="mailPreviewFrame" class="transition-all duration-200 rounded-2xl p-3 sm:p-4" style="width:${state.mailDevice === 'desktop' ? 'min(100%, 620px)' : '375px'}; background:${state.mailDarkSim ? '#18181b' : '#ebe6de'}; filter:${state.mailDarkSim ? 'invert(0.9) hue-rotate(180deg)' : 'none'};">
+                    ${state.mailHtml}
+                  </div>
+                </div>
+              </div>` : ''}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('openMailDrawerBtn')?.addEventListener('click', openMailDrawer);
+      document.getElementById('mailTplBtn')?.addEventListener('click', () => {
+        openModal({
+          title: 'Responsive Email Templates',
+          icon: 'layout-template',
+          color: 'ico-rose',
+          bodyHtml: `<div class="grid grid-cols-2 gap-2.5">${['Welcome Onboarding', 'Product Update', 'Newsletter Digest', 'Release Notes', 'Invoice / Receipt', 'Minimal Plain'].map((t) => `<button data-mtpl="${t}" class="wd-card wd-card-hover p-3 text-left"><div class="font-semibold text-[13px]">${t}</div><div class="text-[11px] wd-text-muted mt-0.5">Outlook MSO + mobile safe</div></button>`).join('')}</div>`,
+          onMount: (b) => b.querySelectorAll('[data-mtpl]').forEach((btn) => btn.addEventListener('click', () => {
+            state.mailSubject = `${btn.dataset.mtpl} — WorkDesk`;
+            closeModal();
+            showToast('Template Loaded', btn.dataset.mtpl, 'success');
+            renderStage();
+          })),
+        });
+      });
+      stage.querySelectorAll('[data-mmode]').forEach((b) => b.addEventListener('click', () => { state.mailMode = b.dataset.mmode; renderStage(); }));
+      stage.querySelectorAll('[data-mdev]').forEach((b) => b.addEventListener('click', () => { state.mailDevice = b.dataset.mdev; renderStage(); }));
+      document.getElementById('mailDarkSimBtn')?.addEventListener('click', () => { state.mailDarkSim = !state.mailDarkSim; renderStage(); });
+      document.getElementById('toggleMailExtraBtn')?.addEventListener('click', () => { state.mailExtraOpen = !state.mailExtraOpen; renderStage(); });
+      document.getElementById('mailToInput')?.addEventListener('input', (e) => { state.mailTo = e.target.value; });
+      document.getElementById('mailSubjectInput')?.addEventListener('input', (e) => { state.mailSubject = e.target.value; });
+      document.getElementById('mailHtmlInput')?.addEventListener('input', (e) => {
+        state.mailHtml = e.target.value;
+        const frame = document.getElementById('mailPreviewFrame');
+        if (frame) frame.innerHTML = state.mailHtml;
+      });
+      document.getElementById('mailSnippetBtn')?.addEventListener('click', () => {
+        state.mailHtml += `\n<div style="margin:14px 0;padding:12px 14px;background:#f0fdf4;border:1px solid #86efac;border-radius:10px;font-size:13px;color:#14532d;"><strong>Snippet:</strong> Inserted cleanly at cursor!</div>`;
+        showToast('Snippet Inserted', 'Preview updated immediately.', 'success');
+        renderStage();
+      });
+      document.getElementById('mailFormatBtn')?.addEventListener('click', () => showToast('HTML Formatted', 'Prettier CSS-sensitivity mode applied.', 'success'));
+      document.getElementById('mailCopyBtn')?.addEventListener('click', () => copyText(state.mailHtml, 'Compiled Email HTML'));
+      document.getElementById('mailTestBtn')?.addEventListener('click', () => showToast('[TEST] Email Queued', 'Sending test preview to your account email.', 'info'));
+      document.getElementById('mailSendBtn')?.addEventListener('click', () => showToast('Email Sent via MailKit', `Delivered to ${state.mailTo}`, 'success'));
+    }
+
+    function openMailDrawer() {
+      const overlay = document.getElementById('mailDrawerOverlay');
+      const body = document.getElementById('mailDrawerBody');
+      body.innerHTML = state.mailDrafts.map((d) => `
+        <button data-load-draft="${d.id}" class="w-full p-3 rounded-xl wd-surface border wd-border hover:border-[var(--accent)] text-left transition space-y-1">
+          <div class="flex items-center justify-between gap-2"><span class="text-[12.5px] font-semibold truncate">${escapeHtml(d.title)}</span><span class="pill ${d.status === 'Sent' ? 'pill-accent' : ''} text-[10px]">${d.status}</span></div>
+          <div class="flex items-center justify-between text-[11px] wd-text-muted"><span class="truncate">${escapeHtml(d.to)}</span><span>${d.time}</span></div>
+        </button>
+      `).join('');
+      overlay.classList.remove('hidden');
+      body.querySelectorAll('[data-load-draft]').forEach((b) => b.addEventListener('click', () => {
+        const d = state.mailDrafts.find((x) => x.id === b.dataset.loadDraft);
+        if (d) { state.mailSubject = d.title; state.mailTo = d.to; overlay.classList.add('hidden'); showToast('Draft Loaded', d.title, 'info'); renderStage(); }
+      }));
+    }
+
+    // =========================================================================
+    // 5. SECURE VAULT (Scrollable List + Add Secret Modal + Recovery Key Modal)
+    // =========================================================================
+    function renderVault(stage) {
+      const q = state.vaultSearch.trim().toLowerCase();
+      const list = state.secrets.filter((s) => (state.vaultFilter === 'all' || s.kind === state.vaultFilter) && (!q || s.title.toLowerCase().includes(q) || s.username.toLowerCase().includes(q)));
+      const active = list.find((s) => s.id === state.activeSecretId) || list[0] || state.secrets[0];
+
+      stage.innerHTML = `
+        <div class="h-full flex min-h-0 overflow-hidden animate-view">
+          <div class="w-full sm:w-[300px] shrink-0 border-r wd-border wd-subtle flex flex-col min-h-0">
+            <div class="p-3 border-b wd-border space-y-2 shrink-0">
+              <div class="flex items-center gap-1.5">
+                <div class="relative flex-1">
+                  <i data-lucide="search" class="w-3.5 h-3.5 wd-text-muted absolute left-2.5 top-2"></i>
+                  <input id="vaultSearchInput" type="text" value="${escapeHtml(state.vaultSearch)}" placeholder="Search ${state.secrets.length} secrets..." class="wd-input w-full pl-8 py-1.5 text-[12px]" />
+                </div>
+                <button id="addSecretBtn" class="btn btn-primary btn-icon" title="New Secret"><i data-lucide="plus" class="w-4 h-4"></i></button>
+              </div>
+              <div class="flex items-center gap-1 overflow-x-auto pb-0.5">
+                ${['all', 'login', 'api', 'smtp', 'ssh'].map((k) => `<button data-vfilter="${k}" class="pill cursor-pointer capitalize ${state.vaultFilter === k ? 'pill-accent' : ''}">${k}</button>`).join('')}
+              </div>
+            </div>
+            <div class="flex-1 wd-scroll p-2 space-y-1">
+              ${list.map((s) => `
+                <button data-select-secret="${s.id}" class="w-full p-2.5 rounded-xl text-left transition flex items-center gap-2.5 ${s.id === active.id ? 'border' : 'hover:bg-[var(--bg-hover)]'}" style="${s.id === active.id ? 'background:var(--bg-surface); border-color:var(--accent);' : ''}">
+                  <span class="app-ico ico-teal"><i data-lucide="key-round" class="w-3.5 h-3.5"></i></span>
+                  <div class="min-w-0 flex-1">
+                    <div class="text-[12.5px] font-semibold truncate">${escapeHtml(s.title)}</div>
+                    <div class="text-[11px] wd-text-muted truncate">${escapeHtml(s.username)}</div>
+                  </div>
+                  <span class="pill text-[9.5px] uppercase">${escapeHtml(s.kind)}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="hidden sm:flex flex-1 flex-col min-w-0 wd-scroll p-6">
+            <div class="max-w-xl space-y-4">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div class="flex items-center gap-2"><h2 class="text-[18px] font-bold">${escapeHtml(active.title)}</h2><span class="pill pill-accent uppercase text-[10px]">${escapeHtml(active.kind)}</span></div>
+                  <p class="text-[12px] wd-text-muted mt-0.5">Client-side encrypted • Updated ${escapeHtml(active.updated)}</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button id="recoveryKeyBtn" class="btn btn-secondary btn-sm"><i data-lucide="key-square" class="w-3.5 h-3.5"></i>Recovery Key</button>
+                  <button id="genPassBtn" class="btn btn-primary btn-sm"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>Generate</button>
+                </div>
+              </div>
+              <div class="wd-card divide-y divide-[var(--border-hairline)]">
+                <div class="p-3.5 flex items-center justify-between gap-3">
+                  <div class="min-w-0"><div class="text-[10.5px] wd-text-muted uppercase tracking-wider">Username</div><div class="text-[13px] font-medium mt-0.5 truncate">${escapeHtml(active.username)}</div></div>
+                  <button class="btn btn-ghost btn-sm" data-copy-val="${escapeHtml(active.username)}" data-copy-lbl="Username"><i data-lucide="copy" class="w-3.5 h-3.5"></i>Copy</button>
+                </div>
+                <div class="p-3.5 flex items-center justify-between gap-3">
+                  <div class="min-w-0 flex-1"><div class="text-[10.5px] wd-text-muted uppercase tracking-wider">Secret / Password</div><div class="text-[13px] font-mono-code mt-0.5 break-all">${state.revealSecret ? escapeHtml(active.value) : '••••••••••••••••••••••••'}</div></div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button id="toggleRevealBtn" class="btn btn-ghost btn-icon"><i data-lucide="${state.revealSecret ? 'eye-off' : 'eye'}" class="w-4 h-4"></i></button>
+                    <button class="btn btn-primary btn-sm" data-copy-val="${escapeHtml(active.value)}" data-copy-lbl="Secret"><i data-lucide="copy" class="w-3.5 h-3.5"></i>Copy</button>
+                  </div>
+                </div>
+                <div class="p-3.5 flex items-center justify-between gap-3">
+                  <div class="min-w-0"><div class="text-[10.5px] wd-text-muted uppercase tracking-wider">URL / Host</div><div class="text-[13px] mt-0.5 truncate">${escapeHtml(active.url)}</div></div>
+                  <span class="pill pill-accent">Strength: ${active.strength}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const vs = document.getElementById('vaultSearchInput');
+      if (vs) {
+        vs.addEventListener('input', (e) => {
+          state.vaultSearch = e.target.value;
+          renderVault(stage);
+          lucide.createIcons({ root: stage });
+          const next = document.getElementById('vaultSearchInput');
+          if (next) { next.focus(); next.setSelectionRange(next.value.length, next.value.length); }
+        });
+      }
+      stage.querySelectorAll('[data-vfilter]').forEach((b) => b.addEventListener('click', () => { state.vaultFilter = b.dataset.vfilter; renderStage(); }));
+      stage.querySelectorAll('[data-select-secret]').forEach((b) => b.addEventListener('click', () => { state.activeSecretId = b.dataset.selectSecret; state.revealSecret = false; renderStage(); }));
+      document.getElementById('toggleRevealBtn')?.addEventListener('click', () => { state.revealSecret = !state.revealSecret; renderStage(); });
+      document.getElementById('genPassBtn')?.addEventListener('click', () => {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*';
+        let out = '';
+        for (let i = 0; i < 24; i++) out += chars[Math.floor(Math.random() * chars.length)];
+        copyText(out, '24-char CSPRNG Password');
+      });
+      document.getElementById('recoveryKeyBtn')?.addEventListener('click', () => {
+        const key = 'WDK1-9F4A-7C2E-81B0-D3E5-A9C4-22F8-7B1D';
+        openModal({
+          title: 'Zero-Knowledge Vault Recovery Key',
+          icon: 'key-square',
+          color: 'ico-amber',
+          bodyHtml: `<div class="space-y-3"><p class="text-[12.5px] wd-text-sec">Save this 32-byte recovery key offline. It lets you recover your master key if you forget your passphrase.</p><div class="p-3.5 rounded-xl wd-subtle border wd-border font-mono-code text-[12.5px] break-all">${key}</div><div class="flex justify-end gap-2"><button id="mCopyRec" class="btn btn-primary btn-sm"><i data-lucide="copy" class="w-3.5 h-3.5"></i>Copy Recovery Key</button></div></div>`,
+          onMount: (b) => b.querySelector('#mCopyRec')?.addEventListener('click', () => { copyText(key, 'Recovery Key'); closeModal(); }),
+        });
+      });
+      document.getElementById('addSecretBtn')?.addEventListener('click', () => {
+        openModal({
+          title: 'Add Encrypted Vault Secret',
+          icon: 'shield-plus',
+          color: 'ico-emerald',
+          bodyHtml: `<form id="mSecForm" class="space-y-3"><input id="msTitle" required placeholder="Title (e.g. Stripe Production)" class="wd-input w-full" /><input id="msUser" required placeholder="Username / Email" class="wd-input w-full" /><input id="msVal" required placeholder="Password / API Key" class="wd-input w-full font-mono-code" /><div class="flex justify-end gap-2"><button type="button" class="btn btn-ghost" data-close-m>Cancel</button><button type="submit" class="btn btn-primary">Encrypt & Save</button></div></form>`,
+          onMount: (b) => {
+            b.querySelector('[data-close-m]')?.addEventListener('click', closeModal);
+            b.querySelector('#mSecForm')?.addEventListener('submit', (e) => {
+              e.preventDefault();
+              const id = 's' + Date.now();
+              state.secrets.unshift({ id, title: b.querySelector('#msTitle').value, kind: 'login', username: b.querySelector('#msUser').value, url: 'https://app.example.com', strength: 'Strong', updated: 'Just now', value: b.querySelector('#msVal').value });
+              state.activeSecretId = id;
+              closeModal();
+              showToast('Secret Encrypted & Saved', 'Protected with XChaCha20-Poly1305.', 'success');
+              renderStage();
+            });
+          },
+        });
+      });
+      stage.querySelectorAll('[data-copy-val]').forEach((b) => b.addEventListener('click', () => copyText(b.dataset.copyVal, b.dataset.copyLbl)));
+    }
+
+    // =========================================================================
+    // 6. SMART AUTOFILL + LIVE EXTENSION SUGGEST SIMULATOR
+    // =========================================================================
+    function renderAutofill(stage) {
+      const renderSuggestDropdown = (field) => {
+        if (!state.extSuggestEnabled || state.extSuggestFocused !== field) return '';
+        return `
+          <div class="absolute left-0 right-0 top-full mt-1.5 z-20 wd-modal rounded-xl p-1.5 space-y-1">
+            <div class="px-2 py-1 flex items-center justify-between text-[10.5px] font-semibold" style="color:var(--accent-text);">
+              <span class="flex items-center gap-1.5"><i data-lucide="puzzle" class="w-3 h-3"></i>WorkDesk Extension Suggest</span>
+              <span class="wd-text-muted">Click to fill</span>
+            </div>
+            ${state.autofillProfiles.map((p) => `
+              <button type="button" data-fill-prof="${p.id}" class="w-full px-2.5 py-2 rounded-lg hover:bg-[var(--bg-hover)] text-left flex items-center justify-between gap-2 transition">
+                <div class="min-w-0">
+                  <div class="text-[12px] font-semibold truncate">${escapeHtml(field === 'name' ? p.fullName : field === 'email' ? p.email : p.phone)}</div>
+                  <div class="text-[10.5px] wd-text-muted truncate">${escapeHtml(p.label)} • ${escapeHtml(p.company)}</div>
+                </div>
+                <span class="pill pill-accent text-[9.5px]">Fill All</span>
+              </button>
+            `).join('')}
+          </div>
+        `;
+      };
+
+      stage.innerHTML = `
+        <div class="h-full wd-scroll p-4 sm:p-6 animate-view">
+          <div class="max-w-5xl mx-auto space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-[18px] font-bold">Smart Autofill & Chrome Extension Suggest</h2>
+                <p class="text-[12px] wd-text-muted">Save your personal data encrypted once — the extension suggests & fills matching fields on any website.</p>
+              </div>
+              <div class="flex items-center gap-2.5">
+                <span class="text-[12px] font-medium">Extension Suggest</span>
+                <button id="afToggle" class="liquid-toggle ${state.extSuggestEnabled ? 'on' : ''}"><span class="knob"></span></button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <!-- Saved Encrypted Profiles -->
+              <div class="lg:col-span-6 space-y-2.5">
+                <div class="text-[12px] font-semibold uppercase tracking-wider wd-text-muted">Saved Encrypted Profiles (${state.autofillProfiles.length})</div>
+                ${state.autofillProfiles.map((p) => `
+                  <div class="wd-card wd-card-hover p-4 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-2">
+                        <span class="app-ico ${p.category === 'Synthetic' ? 'ico-amber' : 'ico-indigo'}"><i data-lucide="user-check" class="w-3.5 h-3.5"></i></span>
+                        <span class="font-semibold text-[13.5px]">${escapeHtml(p.label)}</span>
+                      </div>
+                      <span class="pill ${p.category === 'Synthetic' ? 'pill-amber' : 'pill-accent'} text-[10px]">${escapeHtml(p.category)}</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5 text-[12px] wd-text-sec pt-1">
+                      <div><span class="wd-text-muted">Name:</span> ${escapeHtml(p.fullName)}</div>
+                      <div><span class="wd-text-muted">Email:</span> ${escapeHtml(p.email)}</div>
+                      <div><span class="wd-text-muted">Phone:</span> ${escapeHtml(p.phone)}</div>
+                      <div><span class="wd-text-muted">City:</span> ${escapeHtml(p.city)}</div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+
+              <!-- Live Interactive Extension Suggest Demo -->
+              <div class="lg:col-span-6 wd-card p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <span class="app-ico ico-emerald"><i data-lucide="puzzle" class="w-3.5 h-3.5"></i></span>
+                    <div>
+                      <div class="text-[13.5px] font-semibold">Live Website Form — Extension Preview</div>
+                      <div class="text-[11px] wd-text-muted">Click any field below to see WorkDesk Extension autofill suggestions!</div>
+                    </div>
+                  </div>
+                  <button id="clearExtForm" class="btn btn-ghost btn-sm">Clear</button>
+                </div>
+
+                <div class="space-y-3.5">
+                  <div class="relative">
+                    <label class="text-[11.5px] font-medium wd-text-sec block mb-1">Applicant Full Name</label>
+                    <input id="extName" data-ext-field="name" type="text" value="${escapeHtml(state.extDemoForm.name)}" placeholder="Click here for Extension Suggest..." class="wd-input w-full" />
+                    ${renderSuggestDropdown('name')}
+                  </div>
+                  <div class="relative">
+                    <label class="text-[11.5px] font-medium wd-text-sec block mb-1">Email Address</label>
+                    <input id="extEmail" data-ext-field="email" type="email" value="${escapeHtml(state.extDemoForm.email)}" placeholder="Click here for Extension Suggest..." class="wd-input w-full" />
+                    ${renderSuggestDropdown('email')}
+                  </div>
+                  <div class="relative">
+                    <label class="text-[11.5px] font-medium wd-text-sec block mb-1">Phone Number</label>
+                    <input id="extPhone" data-ext-field="phone" type="text" value="${escapeHtml(state.extDemoForm.phone)}" placeholder="Click here for Extension Suggest..." class="wd-input w-full" />
+                    ${renderSuggestDropdown('phone')}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('afToggle')?.addEventListener('click', () => {
+        state.extSuggestEnabled = !state.extSuggestEnabled;
+        state.extSuggestFocused = null;
+        showToast(state.extSuggestEnabled ? 'Extension Autofill Active' : 'Extension Autofill Paused', 'Click any form field to test.', state.extSuggestEnabled ? 'success' : 'warning');
+        renderStage();
+      });
+      stage.querySelectorAll('[data-ext-field]').forEach((inp) => {
+        inp.addEventListener('focus', () => {
+          if (state.extSuggestFocused !== inp.dataset.extField) {
+            state.extSuggestFocused = inp.dataset.extField;
+            renderStage();
+            document.getElementById(inp.id)?.focus();
+          }
+        });
+        inp.addEventListener('input', (e) => { state.extDemoForm[inp.dataset.extField] = e.target.value; });
+      });
+      stage.querySelectorAll('[data-fill-prof]').forEach((btn) => {
+        btn.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          const p = state.autofillProfiles.find((x) => x.id === btn.dataset.fillProf);
+          if (p) {
+            state.extDemoForm = { name: p.fullName, email: p.email, phone: p.phone };
+            state.extSuggestFocused = null;
+            showToast('Autofilled by Extension', `Populated form from "${p.label}"`, 'success');
+            renderStage();
+          }
+        });
+      });
+      document.getElementById('clearExtForm')?.addEventListener('click', () => {
+        state.extDemoForm = { name: '', email: '', phone: '' };
+        state.extSuggestFocused = null;
+        renderStage();
+      });
+    }
+
+    // =========================================================================
+    // 7. CLIPBOARD MANAGER
+    // =========================================================================
+    function renderClipboard(stage) {
+      stage.innerHTML = `
+        <div class="h-full wd-scroll p-4 sm:p-6 animate-view">
+          <div class="max-w-3xl mx-auto space-y-4">
+            <div class="flex items-center justify-between">
+              <div><h2 class="text-[18px] font-bold">Explicit-Capture Clipboard Manager</h2><p class="text-[12px] wd-text-muted">No background polling. Auto-classifies text, code, links & guards sensitive secrets.</p></div>
+              <button id="clipClearBtn" class="btn btn-secondary btn-sm">Clear History</button>
+            </div>
+            <form id="clipForm" class="flex gap-2">
+              <input id="clipInput" type="text" placeholder="Paste or type a snippet (try sk-test-1234567890123456)..." class="wd-input flex-1" />
+              <button type="submit" class="btn btn-primary">Capture</button>
+            </form>
+            <div class="space-y-2">
+              ${state.clipboardItems.map((c) => `
+                <div class="wd-card p-3.5 flex items-center justify-between gap-3">
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2 mb-1">
+                      <span class="pill ${c.type === 'sensitive' ? 'pill-danger' : c.type === 'code' ? 'pill-sky' : 'pill-accent'} uppercase text-[9.5px]">${c.type}</span>
+                      <span class="text-[11px] wd-text-muted">${c.time}</span>
+                    </div>
+                    <div class="text-[12.5px] font-mono-code truncate">${escapeHtml(c.text)}</div>
+                  </div>
+                  <button class="btn btn-ghost btn-sm" data-cc="${escapeHtml(c.text)}"><i data-lucide="copy" class="w-3.5 h-3.5"></i>Copy</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('clipForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = document.getElementById('clipInput').value.trim();
+        if (!val) return;
+        const isSens = /^sk-|ghp_|AIza|password/i.test(val);
+        const type = isSens ? 'sensitive' : val.startsWith('http') ? 'link' : /[{};=]/.test(val) ? 'code' : 'text';
+        state.clipboardItems.unshift({ id: 'c' + Date.now(), type, text: val, time: 'Just now' });
+        showToast(isSens ? 'Sensitive Secret Detected!' : 'Captured to Clipboard', isSens ? 'Flagged with Sensitive Guard badge.' : `Classified as ${type}.`, isSens ? 'warning' : 'success');
+        renderStage();
+      });
+      document.getElementById('clipClearBtn')?.addEventListener('click', () => { state.clipboardItems = []; showToast('Clipboard Cleared', 'Memory entries wiped.', 'info'); renderStage(); });
+      stage.querySelectorAll('[data-cc]').forEach((b) => b.addEventListener('click', () => copyText(b.dataset.cc, 'Clipboard Entry')));
+    }
+
+    // =========================================================================
+    // 8. TASKS & CALENDAR
+    // =========================================================================
+    function renderTasks(stage) {
+      stage.innerHTML = `
+        <div class="h-full wd-scroll p-4 sm:p-6 animate-view">
+          <div class="max-w-4xl mx-auto space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="segmented">
+                <button data-tmode="list" class="${state.tasksMode === 'list' ? 'active' : ''}">List View</button>
+                <button data-tmode="calendar" class="${state.tasksMode === 'calendar' ? 'active' : ''}">Calendar Grid</button>
+              </div>
+              <button id="addBugTplBtn" class="btn btn-primary btn-sm"><i data-lucide="bug" class="w-3.5 h-3.5"></i>+ Bug Fix Template</button>
+            </div>
+            ${state.tasksMode === 'list' ? `
+              <form id="quickTaskForm" class="flex gap-2">
+                <input id="quickTaskInput" type="text" placeholder="Add a new encrypted task..." class="wd-input flex-1" />
+                <button type="submit" class="btn btn-primary">Add</button>
+              </form>
+              <div class="wd-card divide-y divide-[var(--border-hairline)]">
+                ${state.tasks.map((t) => `
+                  <div class="p-3.5 flex items-center gap-3 hover:bg-[var(--bg-hover)] transition">
+                    <input type="checkbox" ${t.done ? 'checked' : ''} data-tt="${t.id}" class="accent-[var(--accent)] w-4 h-4 cursor-pointer" />
+                    <div class="min-w-0 flex-1">
+                      <div class="text-[13px] ${t.done ? 'line-through wd-text-muted' : 'font-medium'}">${escapeHtml(t.title)}</div>
+                      <div class="flex items-center gap-2 mt-1"><span class="pill text-[10px]">${escapeHtml(t.project)}</span><span class="pill text-[10px] ${t.priority === 'high' ? 'pill-danger' : t.priority === 'medium' ? 'pill-amber' : ''}">${t.priority}</span></div>
+                    </div>
+                    <span class="text-[11.5px] wd-text-muted">${escapeHtml(t.due)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `
+              <div class="wd-card p-4">
+                <div class="font-semibold text-[14px] mb-3">December 2026</div>
+                <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] wd-text-muted mb-1.5">
+                  <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+                </div>
+                <div class="grid grid-cols-7 gap-1.5">
+                  ${Array.from({ length: 31 }, (_, i) => {
+                    const day = i + 1;
+                    const isToday = day === 19;
+                    return `<div class="p-2 h-16 rounded-xl border wd-border ${isToday ? '' : 'wd-subtle'} text-left text-[11.5px]" style="${isToday ? 'background:var(--accent-soft); border-color:var(--accent);' : ''}">
+                      <div class="font-semibold">${day}</div>
+                      ${isToday ? '<div class="mt-1 text-[9.5px] truncate pill pill-accent px-1 py-0">2 Tasks</div>' : ''}
+                    </div>`;
+                  }).join('')}
+                </div>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+      stage.querySelectorAll('[data-tmode]').forEach((b) => b.addEventListener('click', () => { state.tasksMode = b.dataset.tmode; renderStage(); }));
+      document.getElementById('quickTaskForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = document.getElementById('quickTaskInput').value.trim();
+        if (!val) return;
+        state.tasks.unshift({ id: 't' + Date.now(), title: val, project: 'WorkDesk', priority: 'medium', due: 'Today', done: false });
+        showToast('Task Added', val, 'success');
+        renderStage();
+      });
+      document.getElementById('addBugTplBtn')?.addEventListener('click', () => {
+        state.tasks.unshift({ id: 't' + Date.now(), title: 'Bug Fix: Reproduce + Write Regression Test', project: 'Engineering', priority: 'high', due: 'Today', done: false });
+        showToast('Template Applied', 'Bug Fix starter subtasks added.', 'info');
+        renderStage();
+      });
+      stage.querySelectorAll('[data-tt]').forEach((el) => el.addEventListener('change', () => {
+        const t = state.tasks.find((x) => x.id === el.dataset.tt);
+        if (t) { t.done = el.checked; renderStage(); }
+      }));
+    }
+
+    // =========================================================================
+    // 9. LINKS & READ LATER
+    // =========================================================================
+    function renderLinks(stage) {
+      const items = state.links.filter((l) => state.linkFilter === 'all' || (state.linkFilter === 'readlater' ? l.readLater : l.collection === state.linkFilter));
+      stage.innerHTML = `
+        <div class="h-full wd-scroll p-4 sm:p-6 animate-view">
+          <div class="max-w-4xl mx-auto space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${['all', 'readlater', 'Frontend', 'Backend', 'Infra'].map((f) => `<button data-lfilter="${f}" class="pill cursor-pointer ${state.linkFilter === f ? 'pill-accent' : ''}">${f === 'all' ? 'All Links' : f === 'readlater' ? 'Read Later' : f}</button>`).join('')}
+              </div>
+              <button id="addLinkBtn" class="btn btn-primary btn-sm"><i data-lucide="plus" class="w-3.5 h-3.5"></i>Add Bookmark</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${items.map((l) => `
+                <div class="wd-card wd-card-hover p-4 flex flex-col gap-2">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="text-[13.5px] font-semibold">${escapeHtml(l.title)}</div>
+                    ${l.readLater ? '<span class="pill pill-amber text-[10px] shrink-0">Read Later</span>' : ''}
+                  </div>
+                  <div class="text-[11.5px] font-mono-code wd-text-muted truncate">${escapeHtml(l.url)}</div>
+                  <div class="mt-auto pt-2 flex items-center justify-between border-t wd-border">
+                    <span class="pill text-[10px]">${escapeHtml(l.collection)}</span>
+                    <button class="btn btn-ghost btn-sm" data-clink="https://${escapeHtml(l.url)}"><i data-lucide="copy" class="w-3.5 h-3.5"></i>Copy</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+      stage.querySelectorAll('[data-lfilter]').forEach((b) => b.addEventListener('click', () => { state.linkFilter = b.dataset.lfilter; renderStage(); }));
+      stage.querySelectorAll('[data-clink]').forEach((b) => b.addEventListener('click', () => copyText(b.dataset.clink, 'Bookmark URL')));
+      document.getElementById('addLinkBtn')?.addEventListener('click', () => {
+        openModal({
+          title: 'Save Encrypted Bookmark',
+          icon: 'bookmark-plus',
+          color: 'ico-orange',
+          bodyHtml: `<form id="mLinkF" class="space-y-3"><input id="mlT" required placeholder="Title" class="wd-input w-full" /><input id="mlU" required placeholder="URL (e.g. docs.example.com)" class="wd-input w-full" /><div class="flex justify-end gap-2"><button type="button" class="btn btn-ghost" data-close-m>Cancel</button><button type="submit" class="btn btn-primary">Save Link</button></div></form>`,
+          onMount: (b) => {
+            b.querySelector('[data-close-m]')?.addEventListener('click', closeModal);
+            b.querySelector('#mLinkF')?.addEventListener('submit', (e) => {
+              e.preventDefault();
+              state.links.unshift({ id: 'l' + Date.now(), title: b.querySelector('#mlT').value, url: b.querySelector('#mlU').value, collection: 'Frontend', readLater: true });
+              closeModal();
+              showToast('Bookmark Saved', 'Encrypted and synced.', 'success');
+              renderStage();
+            });
+          },
+        });
+      });
+    }
+
+    // =========================================================================
+    // 10. DEV TOOLBOX (Live JSON / Base64 / UUID)
+    // =========================================================================
+    function renderToolbox(stage) {
+      stage.innerHTML = `
+        <div class="h-full wd-scroll p-4 sm:p-6 animate-view">
+          <div class="max-w-4xl mx-auto space-y-4">
+            <div class="segmented">
+              <button data-tb="json" class="${state.toolboxTab === 'json' ? 'active' : ''}">JSON Formatter</button>
+              <button data-tb="base64" class="${state.toolboxTab === 'base64' ? 'active' : ''}">Base64 Encode</button>
+              <button data-tb="uuid" class="${state.toolboxTab === 'uuid' ? 'active' : ''}">UUID v4 Generator</button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="wd-card p-4 flex flex-col gap-2">
+                <span class="text-[11.5px] font-semibold wd-text-muted uppercase">Input</span>
+                <textarea id="tbIn" rows="8" class="wd-input font-mono-code text-[12px] w-full resize-none">${escapeHtml(state.toolboxInput)}</textarea>
+                <button id="tbRun" class="btn btn-primary btn-sm self-start"><i data-lucide="play" class="w-3.5 h-3.5"></i>Run Tool</button>
+              </div>
+              <div class="wd-card p-4 flex flex-col gap-2">
+                <div class="flex items-center justify-between"><span class="text-[11.5px] font-semibold wd-text-muted uppercase">Output</span><button id="tbCopy" class="btn btn-ghost btn-sm"><i data-lucide="copy" class="w-3.5 h-3.5"></i>Copy</button></div>
+                <pre id="tbOut" class="flex-1 p-3 rounded-xl wd-subtle border wd-border font-mono-code text-[12px] overflow-auto min-h-[160px]">${escapeHtml(state.toolboxOutput || 'Click "Run Tool" to process locally...')}</pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      stage.querySelectorAll('[data-tb]').forEach((b) => b.addEventListener('click', () => { state.toolboxTab = b.dataset.tb; renderStage(); }));
+      document.getElementById('tbIn')?.addEventListener('input', (e) => { state.toolboxInput = e.target.value; });
+      document.getElementById('tbRun')?.addEventListener('click', () => {
+        try {
+          if (state.toolboxTab === 'json') state.toolboxOutput = JSON.stringify(JSON.parse(state.toolboxInput), null, 2);
+          else if (state.toolboxTab === 'base64') state.toolboxOutput = btoa(unescape(encodeURIComponent(state.toolboxInput)));
+          else state.toolboxOutput = Array.from({ length: 4 }, () => crypto.randomUUID()).join('\n');
+          showToast('Processed Locally', 'Zero data sent to server.', 'success');
+        } catch {
+          showToast('Invalid Input', 'Check JSON syntax and try again.', 'danger');
+        }
+        renderStage();
+      });
+      document.getElementById('tbCopy')?.addEventListener('click', () => copyText(state.toolboxOutput, 'Tool Output'));
+    }
+
+    // =========================================================================
+    // 11. CAPTURE STUDIO
+    // =========================================================================
+    function renderCapture(stage) {
+      stage.innerHTML = `
+        <div class="h-full wd-scroll p-4 sm:p-6 animate-view">
+          <div class="max-w-4xl mx-auto space-y-4">
+            <div class="wd-card p-4 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <span class="app-ico app-ico-lg ico-pink"><i data-lucide="camera" class="w-4 h-4"></i></span>
+                <div><div class="font-semibold text-[14px]">Local Canvas Screenshot & Screen Recorder</div><div class="text-[11.5px] wd-text-muted">Arrows, blur/pixelate, text annotations, Pause/Resume & AudioContext mixing.</div></div>
+              </div>
+              <div class="flex items-center gap-3">
+                <label class="flex items-center gap-2 text-[12px]"><span>System Audio</span><button id="capSys" class="liquid-toggle ${state.captureSystemAudio ? 'on' : ''}"><span class="knob"></span></button></label>
+                <label class="flex items-center gap-2 text-[12px]"><span>Mic</span><button id="capMic" class="liquid-toggle ${state.captureMicAudio ? 'on' : ''}"><span class="knob"></span></button></label>
+                <button id="capStart" class="btn btn-primary btn-sm"><i data-lucide="video" class="w-3.5 h-3.5"></i>Start Capture</button>
+              </div>
+            </div>
+            <div class="wd-card p-10 text-center border-dashed border-2 wd-border-strong">
+              <div class="text-[13.5px] font-semibold">Canvas Annotation Workspace</div>
+              <p class="text-[12px] wd-text-muted mt-1">Paste any screenshot (Ctrl+V) or start Screen Recording — stays 100% local on your machine.</p>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('capSys')?.addEventListener('click', () => { state.captureSystemAudio = !state.captureSystemAudio; renderStage(); });
+      document.getElementById('capMic')?.addEventListener('click', () => { state.captureMicAudio = !state.captureMicAudio; renderStage(); });
+      document.getElementById('capStart')?.addEventListener('click', () => showToast('Capture Studio Ready', 'In live WorkDesk, browser screen picker opens here.', 'info'));
+    }
+
+    // =========================================================================
+    // 12. BYOK AI ASSISTANT
+    // =========================================================================
+    function renderAssistant(stage) {
+      stage.innerHTML = `
+        <div class="h-full flex flex-col min-h-0 p-4 sm:p-6 animate-view">
+          <div class="max-w-3xl w-full mx-auto flex-1 flex flex-col min-h-0 wd-card overflow-hidden">
+            <div class="px-4 py-3 border-b wd-border flex items-center justify-between shrink-0">
+              <div class="flex items-center gap-2"><span class="app-ico ico-violet"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i></span><span class="font-semibold text-[13.5px]">BYOK AI Assistant</span></div>
+              <span class="pill pill-accent text-[10px]">Memory-Only API Key • Vault Isolated</span>
+            </div>
+            <div class="flex-1 wd-scroll p-4 space-y-3">
+              ${state.aiMessages.map((m) => `
+                <div class="p-3 rounded-xl text-[13px] leading-relaxed ${m.role === 'user' ? 'ml-auto max-w-[80%] text-white' : 'wd-subtle border wd-border max-w-[85%]'}" style="${m.role === 'user' ? 'background:var(--accent); color:#052010; font-weight:500;' : ''}">${escapeHtml(m.text)}</div>
+              `).join('')}
+            </div>
+            <form id="aiForm" class="p-3 border-t wd-border flex gap-2 shrink-0">
+              <input id="aiInput" type="text" placeholder="Ask AI to translate EN ↔ BN, summarize, or polish..." class="wd-input flex-1" />
+              <button type="submit" class="btn btn-primary"><i data-lucide="send" class="w-3.5 h-3.5"></i>Send</button>
+            </form>
+          </div>
+        </div>
+      `;
+      document.getElementById('aiForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = document.getElementById('aiInput').value.trim();
+        if (!val) return;
+        state.aiMessages.push({ role: 'user', text: val });
+        state.aiMessages.push({ role: 'assistant', text: `Preview response for "${val}" — in live WorkDesk this calls your configured Gemini or OpenAI-compatible BYOK endpoint directly from browser memory.` });
+        renderStage();
+      });
+    }
+
+    // =========================================================================
+    // 13. ACTIVITY INSIGHTS
+    // =========================================================================
+    function renderActivity(stage) {
+      const bars = [
+        { domain: 'github.com', cat: 'Coding', mins: 112, pct: 86, col: 'ico-emerald' },
+        { domain: 'localhost:4200', cat: 'Development', mins: 88, pct: 68, col: 'ico-blue' },
+        { domain: 'learn.microsoft.com', cat: 'Docs', mins: 46, pct: 36, col: 'ico-violet' },
+        { domain: 'angular.dev', cat: 'Docs', mins: 34, pct: 26, col: 'ico-amber' },
+      ];
+      stage.innerHTML = `
+        <div class="h-full wd-scroll p-4 sm:p-6 animate-view">
+          <div class="max-w-4xl mx-auto space-y-4">
+            <div class="wd-card p-4 flex items-center justify-between">
+              <div><div class="font-semibold text-[14px]">Privacy-First Activity Insights</div><div class="text-[12px] wd-text-muted">OFF by default • Hostnames only • Incognito excluded • Encrypted daily sync.</div></div>
+              <button id="actToggle" class="liquid-toggle ${state.activityTracking ? 'on' : ''}"><span class="knob"></span></button>
+            </div>
+            <div class="wd-card p-5 space-y-3.5">
+              <div class="font-semibold text-[13.5px]">Today's Focus Breakdown (4h 40m)</div>
+              ${bars.map((b) => `
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between text-[12.5px]"><span class="font-medium">${b.domain} <span class="pill text-[10px] ml-1">${b.cat}</span></span><span class="wd-text-muted">${b.mins}m</span></div>
+                  <div class="h-2.5 rounded-full wd-subtle overflow-hidden"><div class="h-full rounded-full ${b.col}" style="width:${b.pct}%;"></div></div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('actToggle')?.addEventListener('click', () => { state.activityTracking = !state.activityTracking; showToast('Activity Tracking Updated', state.activityTracking ? 'Tracking enabled' : 'Tracking paused', 'info'); renderStage(); });
+    }
+
+    // =========================================================================
+    // 14. SETTINGS
+    // =========================================================================
+    function renderSettings(stage) {
+      stage.innerHTML = `
+        <div class="h-full wd-scroll p-4 sm:p-6 animate-view">
+          <div class="max-w-2xl mx-auto space-y-3">
+            <div class="wd-card p-4 flex items-center justify-between">
+              <div><div class="font-semibold text-[13.5px]">Appearance Theme</div><div class="text-[12px] wd-text-muted">Soft Charcoal Gray (Dark) vs Warm Editorial Paper (Light)</div></div>
+              <button id="setThemeBtn" class="btn btn-primary btn-sm">${state.theme === 'dark' ? 'Switch to Warm Light' : 'Switch to Soft Gray Dark'}</button>
+            </div>
+            <div class="wd-card p-4 flex items-center justify-between">
+              <div><div class="font-semibold text-[13.5px]">Encrypted Vault Backup (.workdesk-backup.json)</div><div class="text-[12px] wd-text-muted">Export or restore your entire encrypted vault locally.</div></div>
+              <button id="setBackupBtn" class="btn btn-secondary btn-sm"><i data-lucide="download" class="w-3.5 h-3.5"></i>Export Backup</button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('setThemeBtn')?.addEventListener('click', () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; applyTheme(); renderStage(); });
+      document.getElementById('setBackupBtn')?.addEventListener('click', () => showToast('Encrypted Backup Ready', 'Downloaded .workdesk-backup.json (zero plaintext).', 'success'));
+    }
+
+    // =========================================================================
+    // INTERACTIVE COMMAND PALETTE (Ctrl+K)
+    // =========================================================================
+    function buildPaletteItems() {
+      const items = [
+        ...state.files.map((f) => ({ id: f.id, cat: 'file', icon: 'file-code-2', color: 'ico-blue', title: f.name, sub: `${f.folder} • ${f.lang}`, previewTitle: f.name, previewMeta: `${f.folder} • ${f.updated}`, previewBody: f.content.slice(0, 260), run: () => navigate('studio', { fileId: f.id }) })),
+        ...state.secrets.map((s) => ({ id: s.id, cat: 'vault', icon: 'shield-check', color: 'ico-teal', title: s.title, sub: `${s.kind.toUpperCase()} • ${s.username}`, previewTitle: s.title, previewMeta: `Vault • Strength: ${s.strength}`, previewBody: `Username: ${s.username}\nURL: ${s.url}\n\n[Secret value masked in search]`, run: () => navigate('vault', { secretId: s.id }) })),
+        ...state.mailDrafts.map((m) => ({ id: m.id, cat: 'mail', icon: 'mail', color: 'ico-rose', title: m.title, sub: `${m.status} • ${m.to}`, previewTitle: m.title, previewMeta: `Mail Studio • ${m.time}`, previewBody: `To: ${m.to}\nOpen in spacious Mail Studio.`, run: () => { state.mailSubject = m.title; state.mailTo = m.to; navigate('mail'); } })),
+        ...state.tasks.map((t) => ({ id: t.id, cat: 'task', icon: 'check-square', color: 'ico-amber', title: t.title, sub: `${t.project} • ${t.due}`, previewTitle: t.title, previewMeta: `Priority: ${t.priority}`, previewBody: `Project: ${t.project}\nStatus: ${t.done ? 'Done' : 'Open'}`, run: () => navigate('tasks') })),
+        { id: 'mod-af', cat: 'module', icon: 'user-check', color: 'ico-indigo', title: 'Smart Autofill & Extension Suggest', sub: 'Test live extension form autofill', previewTitle: 'Extension Autofill', previewMeta: 'Chrome MV3 + Encrypted Profiles', previewBody: 'Save personal details once and click-fill matching inputs on any website.', run: () => navigate('autofill') },
+        { id: 'mod-tb', cat: 'module', icon: 'wrench', color: 'ico-slate', title: 'Dev Toolbox (JSON / Base64 / UUID)', sub: '100% local developer utilities', previewTitle: 'Dev Toolbox', previewMeta: 'Zero server calls', previewBody: 'Format JSON, encode Base64, generate UUID v4s locally.', run: () => navigate('toolbox') },
+        { id: 'act-theme', cat: 'action', icon: 'sun-moon', color: 'ico-emerald', title: 'Switch Theme (Soft Gray Dark / Warm Light)', sub: 'Instant appearance toggle', previewTitle: 'Theme Switch', previewMeta: 'UI Preference', previewBody: 'Toggle between Soft Charcoal Gray Dark and Warm Editorial Light.', run: () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; applyTheme(); showToast(state.theme === 'dark' ? 'Soft Gray Dark Mode' : 'Warm Paper Light Mode', '', 'info'); } },
+        { id: 'act-imp', cat: 'action', icon: 'folder-up', color: 'ico-blue', title: 'Bulk Import Notion .zip / Obsidian Vault', sub: 'Open Studio importer modal', previewTitle: 'Bulk Importer', previewMeta: '100% Browser-Side', previewBody: 'Drop a folder, nested Notion zip, or .docx file.', run: () => { navigate('studio'); openImportModal(); } },
+      ];
+      const q = state.paletteQuery.trim().toLowerCase();
+      return items.filter((i) => (state.paletteCategory === 'all' || i.cat === state.paletteCategory) && (!q || i.title.toLowerCase().includes(q) || i.sub.toLowerCase().includes(q))).slice(0, 14);
+    }
+
+    function renderPalette() {
+      const items = buildPaletteItems();
+      if (state.paletteSelectedIndex >= items.length) state.paletteSelectedIndex = 0;
+      const listEl = document.getElementById('paletteResults');
+      const prevEl = document.getElementById('palettePreview');
+      document.querySelectorAll('#paletteFilters button').forEach((b) => b.classList.toggle('pill-accent', b.dataset.cat === state.paletteCategory));
+
+      if (!items.length) {
+        listEl.innerHTML = `<div class="p-8 text-center text-[12.5px] wd-text-muted">No matching items found.</div>`;
+        prevEl.innerHTML = `<div class="m-auto text-[12px] wd-text-muted">Instant preview appears here</div>`;
+        return;
+      }
+
+      listEl.innerHTML = items.map((item, idx) => `
+        <button data-pidx="${idx}" class="w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left transition ${idx === state.paletteSelectedIndex ? '' : 'hover:bg-[var(--bg-hover)]'}" style="${idx === state.paletteSelectedIndex ? 'background:var(--bg-active);' : ''}">
+          <span class="app-ico ${item.color}"><i data-lucide="${item.icon}" class="w-3.5 h-3.5"></i></span>
+          <div class="min-w-0 flex-1">
+            <div class="text-[12.5px] font-medium truncate">${escapeHtml(item.title)}</div>
+            <div class="text-[11px] wd-text-muted truncate">${escapeHtml(item.sub)}</div>
+          </div>
+          <span class="pill text-[9.5px] uppercase shrink-0">${item.cat}</span>
+        </button>
+      `).join('');
+
+      const sel = items[state.paletteSelectedIndex];
+      prevEl.innerHTML = `
+        <div class="space-y-3">
+          <div class="flex items-center gap-2"><span class="pill pill-accent uppercase text-[10px]">${sel.cat}</span><span class="text-[11px] wd-text-muted truncate">${escapeHtml(sel.previewMeta)}</span></div>
+          <div class="text-[14px] font-bold">${escapeHtml(sel.previewTitle)}</div>
+          <pre class="p-3 rounded-xl wd-surface border wd-border text-[11.5px] font-mono-code whitespace-pre-wrap wd-text-sec leading-relaxed">${escapeHtml(sel.previewBody)}</pre>
+          <button id="paletteRunBtn" class="btn btn-primary btn-sm w-full">Open Selected ↵</button>
+        </div>
+      `;
+
+      lucide.createIcons({ root: document.getElementById('paletteOverlay') });
+      listEl.querySelectorAll('[data-pidx]').forEach((b) => {
+        b.addEventListener('mouseenter', () => { state.paletteSelectedIndex = Number(b.dataset.pidx); renderPalette(); });
+        b.addEventListener('click', () => { const t = items[Number(b.dataset.pidx)]; closePalette(); if (t) t.run(); });
+      });
+      document.getElementById('paletteRunBtn')?.addEventListener('click', () => { closePalette(); sel.run(); });
+    }
+
+    function openPalette() {
+      state.paletteOpen = true;
+      state.paletteSelectedIndex = 0;
+      document.getElementById('paletteOverlay').classList.remove('hidden');
+      const inp = document.getElementById('paletteInput');
+      inp.value = state.paletteQuery;
+      renderPalette();
+      setTimeout(() => inp.focus(), 20);
+    }
+    function closePalette() {
+      state.paletteOpen = false;
+      document.getElementById('paletteOverlay').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // GLOBAL EVENTS & BOOT
+    // =========================================================================
+    document.querySelectorAll('#sidebarNav .nav-item').forEach((btn) => btn.addEventListener('click', () => navigate(btn.dataset.view)));
+    document.getElementById('collapseSidebarBtn').addEventListener('click', toggleSidebarDesktop);
+    document.getElementById('openMobileSidebarBtn').addEventListener('click', () => setMobileSidebar(true));
+    document.getElementById('closeMobileSidebarBtn').addEventListener('click', () => setMobileSidebar(false));
+    document.getElementById('mobileBackdrop').addEventListener('click', () => setMobileSidebar(false));
+
+
+    // Accent Palette Switcher
+    const accentNames = { indigo: 'Slate Indigo', ocean: 'Ocean Blue', sage: 'Muted Sage Teal', amber: 'Warm Amber' };
+    document.querySelectorAll('.accent-dot').forEach((dot) => {
+      dot.addEventListener('click', () => {
+        const pick = dot.dataset.accentPick;
+        if (pick === 'indigo') document.documentElement.removeAttribute('data-accent');
+        else document.documentElement.setAttribute('data-accent', pick);
+        document.querySelectorAll('.accent-dot').forEach((d) => {
+          const active = d.dataset.accentPick === pick;
+          d.classList.toggle('ring-2', active);
+          d.classList.toggle('ring-offset-1', active);
+          d.classList.toggle('ring-white/70', active);
+          d.classList.toggle('opacity-75', !active);
+        });
+        showToast(`${accentNames[pick]} Accent`, 'Calm, eye-friendly palette applied across all modules.', 'info');
+      });
+    });
+
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      showToast(state.theme === 'dark' ? 'Soft Charcoal Dark Mode' : 'Warm Paper Light Mode', 'Slate Indigo accents active.', 'info');
+    });
+
+    document.getElementById('vaultLiquidToggle').addEventListener('click', (e) => {
+      state.vaultUnlocked = !state.vaultUnlocked;
+      e.currentTarget.classList.toggle('on', state.vaultUnlocked);
+      document.getElementById('vaultStatusText').textContent = state.vaultUnlocked ? 'Vault Unlocked' : 'Vault Locked';
+      document.getElementById('vaultDot').style.background = state.vaultUnlocked ? 'var(--accent)' : 'var(--amber)';
+      showToast(state.vaultUnlocked ? 'Vault Unlocked' : 'Vault Locked', state.vaultUnlocked ? 'Decryption keys active in memory.' : 'Memory keys & clipboard wiped.', state.vaultUnlocked ? 'success' : 'warning');
+    });
+
+    document.getElementById('toastDemoBtn').addEventListener('click', () => {
+      const tones = ['success', 'info', 'warning', 'danger'];
+      const tone = tones[Math.floor(Math.random() * tones.length)];
+      showToast(`WorkDesk ${tone.toUpperCase()} Toast`, 'High-contrast colorful notification with auto-dismiss bar.', tone);
+    });
+
+    document.getElementById('quickNewBtn').addEventListener('click', () => {
+      openModal({
+        title: 'Quick Create Anywhere',
+        icon: 'plus',
+        color: 'ico-emerald',
+        bodyHtml: `
+          <div class="grid grid-cols-2 gap-2.5">
+            <button data-qc="studio" class="wd-card wd-card-hover p-3.5 text-left flex items-center gap-2.5"><span class="app-ico ico-blue"><i data-lucide="file-code-2" class="w-3.5 h-3.5"></i></span><div><div class="font-semibold text-[12.5px]">New File</div><div class="text-[11px] wd-text-muted">File Studio</div></div></button>
+            <button data-qc="mail" class="wd-card wd-card-hover p-3.5 text-left flex items-center gap-2.5"><span class="app-ico ico-rose"><i data-lucide="mail" class="w-3.5 h-3.5"></i></span><div><div class="font-semibold text-[12.5px]">Compose Mail</div><div class="text-[11px] wd-text-muted">Mail Studio</div></div></button>
+            <button data-qc="vault" class="wd-card wd-card-hover p-3.5 text-left flex items-center gap-2.5"><span class="app-ico ico-teal"><i data-lucide="shield-check" class="w-3.5 h-3.5"></i></span><div><div class="font-semibold text-[12.5px]">Add Secret</div><div class="text-[11px] wd-text-muted">Secure Vault</div></div></button>
+            <button data-qc="tasks" class="wd-card wd-card-hover p-3.5 text-left flex items-center gap-2.5"><span class="app-ico ico-amber"><i data-lucide="check-square" class="w-3.5 h-3.5"></i></span><div><div class="font-semibold text-[12.5px]">New Task</div><div class="text-[11px] wd-text-muted">Tasks Board</div></div></button>
+          </div>
+        `,
+        onMount: (b) => b.querySelectorAll('[data-qc]').forEach((btn) => btn.addEventListener('click', () => { closeModal(); navigate(btn.dataset.qc); })),
+      });
+    });
+
+    document.getElementById('openPaletteBtn').addEventListener('click', openPalette);
+    document.getElementById('closePaletteBtn').addEventListener('click', closePalette);
+    document.getElementById('paletteOverlay').addEventListener('click', (e) => { if (e.target.id === 'paletteOverlay') closePalette(); });
+    document.getElementById('paletteInput').addEventListener('input', (e) => { state.paletteQuery = e.target.value; state.paletteSelectedIndex = 0; renderPalette(); });
+    document.querySelectorAll('#paletteFilters button').forEach((b) => b.addEventListener('click', () => { state.paletteCategory = b.dataset.cat; state.paletteSelectedIndex = 0; renderPalette(); }));
+
+    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+    document.getElementById('modalOverlay').addEventListener('click', (e) => { if (e.target.id === 'modalOverlay') closeModal(); });
+    document.getElementById('closeMailDrawerBtn').addEventListener('click', () => document.getElementById('mailDrawerOverlay').classList.add('hidden'));
+    document.getElementById('mailDrawerOverlay').addEventListener('click', (e) => { if (e.target.id === 'mailDrawerOverlay') e.target.classList.add('hidden'); });
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); state.paletteOpen ? closePalette() : openPalette(); }
+      else if (e.key === 'Escape') { closePalette(); closeModal(); document.getElementById('mailDrawerOverlay').classList.add('hidden'); }
+      else if (state.paletteOpen) {
+        const items = buildPaletteItems();
+        if (e.key === 'ArrowDown' && items.length) { e.preventDefault(); state.paletteSelectedIndex = (state.paletteSelectedIndex + 1) % items.length; renderPalette(); }
+        else if (e.key === 'ArrowUp' && items.length) { e.preventDefault(); state.paletteSelectedIndex = (state.paletteSelectedIndex - 1 + items.length) % items.length; renderPalette(); }
+        else if (e.key === 'Enter' && items.length) { e.preventDefault(); const sel = items[state.paletteSelectedIndex]; closePalette(); if (sel) sel.run(); }
+      }
+    });
+
+    applyTheme();
+    navigate('overview');
+  </script>
+</body>
+</html>

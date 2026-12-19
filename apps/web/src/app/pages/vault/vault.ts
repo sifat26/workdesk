@@ -1,4 +1,11 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { CryptoError, type EncryptedEnvelope, type EnvelopeContext } from '@workdesk/crypto';
 import {
   LucideCheck,
@@ -52,6 +59,7 @@ function fieldValue(event: Event): string {
     LucideShieldCheck,
   ],
   templateUrl: './vault.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VaultPage {
   private readonly crypto = inject(VaultCryptoService);

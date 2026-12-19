@@ -154,6 +154,45 @@ describe('CommandPalette', () => {
     expect(navigateSpy).toHaveBeenCalledWith('/knowledge?item=note-1');
   });
 
+  it('includes matching quick actions in the default All results', () => {
+    const fixture = createPalette();
+    const input = fixture.nativeElement.querySelector('input') as HTMLInputElement;
+
+    input.value = 'theme';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const options = fixture.nativeElement.querySelectorAll(
+      '[role="option"]',
+    ) as NodeListOf<HTMLElement>;
+    expect(options.length).toBe(1);
+    expect(options[0]?.textContent).toContain('Toggle light / dark theme');
+  });
+
+  it('does not hijack Enter when focus is on a palette button', () => {
+    const fixture = createPalette();
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    const closedSpy = vi.fn();
+    fixture.componentInstance.closed.subscribe(closedSpy);
+    const input = fixture.nativeElement.querySelector('input') as HTMLInputElement;
+
+    input.value = 'vault';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    const categoryButton = fixture.nativeElement.querySelector(
+      '[data-testid="palette-category-links"]',
+    ) as HTMLButtonElement;
+    categoryButton.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    );
+    fixture.detectChanges();
+
+    expect(navigateSpy).not.toHaveBeenCalled();
+    expect(closedSpy).not.toHaveBeenCalled();
+  });
+
   it('shows an empty state for unmatched queries and closes on Escape', () => {
     const fixture = createPalette();
     const closedSpy = vi.fn();

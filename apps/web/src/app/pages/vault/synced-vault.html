@@ -1,4 +1,4 @@
-<section class="flex flex-col gap-6" data-testid="synced-vault">
+<section class="animate-view flex min-w-0 flex-col gap-5" data-testid="synced-vault">
   @if (authStatus() === 'loading') {
     <div
       class="flex items-center gap-3 rounded-2xl border border-border bg-surface p-6 text-sm text-muted-foreground"
@@ -9,16 +9,16 @@
   } @else if (user(); as currentUser) {
     @if (unlocked()) {
       <app-vault-recovery-panel />
-      <div class="grid gap-3 sm:grid-cols-3">
+      <div class="grid min-w-0 gap-3 sm:grid-cols-3">
         <div
-          class="flex flex-col gap-1 rounded-2xl border border-border bg-surface p-4"
+          class="flex min-w-0 flex-col gap-1 rounded-2xl border border-border bg-surface p-4"
           data-testid="vault-health-total"
         >
           <span class="text-xs font-medium text-muted-foreground">Total secrets</span>
           <span class="text-2xl font-semibold">{{ health().total }}</span>
         </div>
         <div
-          class="flex flex-col gap-1 rounded-2xl border border-border bg-surface p-4"
+          class="flex min-w-0 flex-col gap-1 rounded-2xl border border-border bg-surface p-4"
           data-testid="vault-health-weak"
         >
           <span class="text-xs font-medium text-muted-foreground">Weak passwords</span>
@@ -27,7 +27,7 @@
           </span>
         </div>
         <div
-          class="flex flex-col gap-1 rounded-2xl border border-border bg-surface p-4"
+          class="flex min-w-0 flex-col gap-1 rounded-2xl border border-border bg-surface p-4"
           data-testid="vault-health-reused"
         >
           <span class="text-xs font-medium text-muted-foreground">Reused passwords</span>
@@ -84,10 +84,10 @@
           <svg lucideCloudOff [size]="13"></svg>
           Pending: {{ pendingCount() }}
         </span>
-        <span class="text-xs text-muted-foreground">
+        <span class="min-w-0 break-words text-xs text-muted-foreground">
           Last synced: {{ lastSyncedAt() ?? 'Not yet' }}
         </span>
-        <div class="ml-auto flex flex-wrap items-center gap-2">
+        <div class="ml-auto flex max-w-full flex-wrap items-center gap-2">
           <button
             type="button"
             class="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
@@ -127,7 +127,7 @@
               data-testid="sync-conflict"
             >
               <div class="min-w-0">
-                <p class="font-mono text-xs">{{ conflict.id }}</p>
+                <p class="break-all font-mono text-xs">{{ conflict.id }}</p>
                 <p class="text-xs text-muted-foreground">
                   Server revision {{ conflict.serverRevision }} · local change not overwritten
                 </p>
@@ -165,9 +165,9 @@
         </div>
       }
 
-      <div class="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
+      <div class="grid min-w-0 gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
         <aside class="flex min-w-0 flex-col gap-4">
-          <div class="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
+          <div class="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
             <label class="relative flex items-center">
               <span class="sr-only">Search secrets</span>
               <svg
@@ -177,7 +177,7 @@
               ></svg>
               <input
                 type="search"
-                class="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm text-foreground"
+                class="h-10 w-full min-w-0 rounded-lg border border-border bg-background pl-9 pr-3 text-sm text-foreground"
                 placeholder="Search title, user, provider, tag…"
                 data-testid="vault-secret-search"
                 [value]="query()"
@@ -205,10 +205,10 @@
 
         <div class="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
           <form
-            class="flex h-fit flex-col gap-4 rounded-2xl border border-border bg-surface p-5"
+            class="flex h-fit min-w-0 flex-col gap-4 rounded-2xl border border-border bg-surface p-5"
             (submit)="$event.preventDefault(); saveSecret()"
           >
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <h2 class="text-base font-semibold">
                 {{ editingId() === null ? 'New secret' : 'Edit secret' }}
               </h2>
@@ -227,7 +227,7 @@
             <label class="flex flex-col gap-1.5 text-sm font-medium">
               Kind
               <select
-                class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                class="h-10 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
                 data-testid="secret-kind"
                 (change)="onKindChange($event)"
               >
@@ -243,7 +243,7 @@
               Title
               <input
                 type="text"
-                class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                class="h-10 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
                 placeholder="Secret title"
                 data-testid="secret-title"
                 [value]="field('title')"
@@ -258,7 +258,7 @@
                   <input
                     type="url"
                     spellcheck="false"
-                    class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                    class="h-10 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
                     placeholder="https://example.com"
                     data-testid="secret-url"
                     [value]="field('url')"
@@ -273,7 +273,7 @@
                   <input
                     type="text"
                     spellcheck="false"
-                    class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                    class="h-10 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
                     data-testid="secret-username"
                     [value]="field('username')"
                     (input)="onFieldInput('username', $event)"
@@ -319,7 +319,7 @@
                   Provider
                   <input
                     type="text"
-                    class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                    class="h-10 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
                     placeholder="e.g. Stripe"
                     [value]="field('provider')"
                     (input)="onFieldInput('provider', $event)"
@@ -330,7 +330,7 @@
                   <input
                     type="text"
                     spellcheck="false"
-                    class="h-10 rounded-lg border border-border bg-background px-3 font-mono text-sm text-foreground"
+                    class="h-10 w-full min-w-0 rounded-lg border border-border bg-background px-3 font-mono text-sm text-foreground"
                     [value]="field('key')"
                     (input)="onFieldInput('key', $event)"
                   />
@@ -374,7 +374,7 @@
                     Engine
                     <input
                       type="text"
-                      class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                      class="h-10 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
                       placeholder="PostgreSQL"
                       [value]="field('engine')"
                       (input)="onFieldInput('engine', $event)"
@@ -385,7 +385,7 @@
                     <input
                       type="text"
                       inputmode="numeric"
-                      class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                      class="h-10 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
                       placeholder="5432"
                       [value]="field('port')"
                       (input)="onFieldInput('port', $event)"
@@ -397,7 +397,7 @@
                   <input
                     type="text"
                     spellcheck="false"
-                    class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                    class="h-10 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
                     [value]="field('host')"
                     (input)="onFieldInput('host', $event)"
                   />
@@ -408,7 +408,7 @@
                     <input
                       type="text"
                       spellcheck="false"
-                      class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                      class="h-10 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
                       [value]="field('database')"
                       (input)="onFieldInput('database', $event)"
                     />
@@ -418,7 +418,7 @@
                     <input
                       type="text"
                       spellcheck="false"
-                      class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                      class="h-10 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
                       [value]="field('username')"
                       (input)="onFieldInput('username', $event)"
                     />
@@ -500,7 +500,7 @@
                     <input
                       type="text"
                       spellcheck="false"
-                      class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                      class="h-10 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
                       [value]="field('host')"
                       (input)="onFieldInput('host', $event)"
                     />
@@ -510,7 +510,7 @@
                     <input
                       type="text"
                       spellcheck="false"
-                      class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                      class="h-10 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
                       [value]="field('username')"
                       (input)="onFieldInput('username', $event)"
                     />
@@ -521,7 +521,7 @@
                   <textarea
                     rows="3"
                     spellcheck="false"
-                    class="resize-y rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs text-foreground"
+                    class="w-full min-w-0 resize-y rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs text-foreground"
                     [value]="field('publicKey')"
                     (input)="onFieldInput('publicKey', $event)"
                   ></textarea>
@@ -597,7 +597,7 @@
                   <input
                     type="text"
                     spellcheck="false"
-                    class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                    class="h-10 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
                     [value]="field('ssid')"
                     (input)="onFieldInput('ssid', $event)"
                   />
@@ -607,7 +607,7 @@
                     Security
                     <input
                       type="text"
-                      class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                      class="h-10 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
                       placeholder="WPA2"
                       [value]="field('security')"
                       (input)="onFieldInput('security', $event)"
@@ -644,7 +644,7 @@
                   Service
                   <input
                     type="text"
-                    class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                    class="h-10 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
                     [value]="field('service')"
                     (input)="onFieldInput('service', $event)"
                   />
@@ -654,7 +654,7 @@
                   <textarea
                     rows="5"
                     spellcheck="false"
-                    class="resize-y rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs text-foreground"
+                    class="w-full min-w-0 resize-y rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs text-foreground"
                     data-testid="secret-recovery-codes"
                     [value]="field('codes')"
                     (input)="onFieldInput('codes', $event)"
@@ -667,7 +667,7 @@
                   <textarea
                     rows="6"
                     spellcheck="false"
-                    class="resize-y rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
+                    class="w-full min-w-0 resize-y rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
                     data-testid="secret-note-content"
                     [value]="field('content')"
                     (input)="onFieldInput('content', $event)"
@@ -681,7 +681,7 @@
                 Notes
                 <textarea
                   rows="2"
-                  class="resize-y rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
+                  class="w-full min-w-0 resize-y rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
                   [value]="field('notes')"
                   (input)="onFieldInput('notes', $event)"
                 ></textarea>
@@ -692,7 +692,7 @@
               Tags
               <input
                 type="text"
-                class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                class="h-10 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
                 placeholder="work, finance"
                 data-testid="secret-tags"
                 [value]="draftTags()"
@@ -711,7 +711,7 @@
             </label>
 
             <div class="flex flex-col gap-2 border-t border-border pt-3">
-              <div class="flex items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Custom fields
                 </h3>
@@ -798,8 +798,8 @@
                   class="flex flex-col gap-3 rounded-xl border border-border bg-surface-muted p-3"
                   data-testid="password-generator"
                 >
-                  <div class="flex items-center justify-between gap-2">
-                    <div class="inline-flex rounded-lg border border-border bg-background p-1 text-xs font-medium">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="inline-flex max-w-full flex-wrap rounded-lg border border-border bg-background p-1 text-xs font-medium">
                       <button
                         type="button"
                         class="rounded-md px-2.5 py-1"
@@ -935,9 +935,9 @@
                     <ul class="flex flex-col gap-1.5">
                       @for (entry of editSecret.payload.passwordHistory; track $index) {
                         <li
-                          class="flex items-center justify-between gap-2 rounded-lg border border-border bg-background px-2 py-1.5 font-mono text-[11px]"
+                          class="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-border bg-background px-2 py-1.5 font-mono text-[11px]"
                         >
-                          <span class="truncate">{{ entry.value }}</span>
+                          <span class="min-w-0 break-all">{{ entry.value }}</span>
                           <span class="shrink-0 text-[10px] text-muted-foreground">
                             {{ entry.changedAt }}
                           </span>
@@ -975,7 +975,7 @@
           </form>
 
           <div class="flex min-w-0 flex-col gap-4">
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <h2 class="text-base font-semibold">Secrets</h2>
               <span class="text-xs text-muted-foreground">
                 {{ filteredSecrets().length }} shown · {{ health().total }} total
@@ -1008,12 +1008,12 @@
               <ul class="flex flex-col gap-3">
                 @for (secret of filteredSecrets(); track secret.id) {
                   <li
-                    class="flex flex-col gap-2.5 rounded-2xl border border-border bg-surface p-4"
+                    class="flex min-w-0 flex-col gap-2.5 rounded-2xl border border-border bg-surface p-4"
                     [class.border-primary]="editingId() === secret.id"
                     data-testid="secret-card"
                   >
-                    <div class="flex items-start justify-between gap-3">
-                      <div class="min-w-0">
+                    <div class="flex min-w-0 flex-wrap items-start justify-between gap-3">
+                      <div class="min-w-0 flex-1">
                         <div class="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
@@ -1030,7 +1030,7 @@
                               <svg lucideStarOff [size]="15"></svg>
                             }
                           </button>
-                          <span class="truncate text-sm font-semibold">{{ secret.payload.title }}</span>
+                          <span class="min-w-0 break-words text-sm font-semibold">{{ secret.payload.title }}</span>
                           <span
                             class="rounded-full bg-accent px-2 py-0.5 text-[10px] font-medium text-accent-foreground"
                           >
@@ -1052,7 +1052,7 @@
                           }
                         </div>
                         @if (summaryText(secret).length > 0) {
-                          <p class="mt-1 truncate text-xs text-muted-foreground">
+                          <p class="mt-1 break-all text-xs text-muted-foreground">
                             {{ summaryText(secret) }}
                           </p>
                         }
@@ -1068,7 +1068,7 @@
                           </div>
                         }
                       </div>
-                      <div class="flex shrink-0 items-center gap-1.5">
+                      <div class="flex shrink-0 flex-wrap items-center gap-1.5">
                         @if (primaryPassword(secret).length > 0) {
                           <button
                             type="button"
@@ -1108,12 +1108,12 @@
 
       @if (confirmDeleteId()) {
         <div
-          class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/55 p-4 backdrop-blur-[3px]"
           role="presentation"
           (click)="cancelDelete()"
         >
           <div
-            class="w-full max-w-sm rounded-2xl border border-border bg-surface p-5 shadow-2xl"
+            class="wd-modal my-4 w-full max-w-sm rounded-2xl p-5"
             role="alertdialog"
             aria-modal="true"
             aria-label="Delete secret"
@@ -1173,7 +1173,7 @@
             type="password"
             autocomplete="new-password"
             spellcheck="false"
-            class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+            class="h-10 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
             placeholder="Enter a strong vault passphrase"
             data-testid="synced-setup-passphrase"
             [value]="passphrase()"
@@ -1228,7 +1228,7 @@
             type="password"
             autocomplete="current-password"
             spellcheck="false"
-            class="h-10 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+            class="h-10 w-full min-w-0 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
             placeholder="Enter your vault passphrase"
             data-testid="synced-unlock-passphrase"
             [value]="passphrase()"

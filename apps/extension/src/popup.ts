@@ -112,12 +112,12 @@ function describeError(error: unknown): string {
 function describeDraft(draft: CaptureDraft): string {
   if (draft.kind === 'note') {
     const title = draft.note.title.length > 0 ? draft.note.title : 'Untitled note';
-    return `Note Â· ${title}`;
+    return `Note · ${title}`;
   }
   if (draft.kind === 'link') {
-    return `Link Â· ${draft.link.title.length > 0 ? draft.link.title : draft.link.url}`;
+    return `Link · ${draft.link.title.length > 0 ? draft.link.title : draft.link.url}`;
   }
-  return `Task Â· ${draft.task.title}`;
+  return `Task · ${draft.task.title}`;
 }
 
 function lockVault(): void {
@@ -152,7 +152,7 @@ function render(): void {
   byId<HTMLElement>('tab-preview').textContent =
     tabUrl.length === 0
       ? 'No active page detected.'
-      : `${state.activeTab.title.length > 0 ? `${state.activeTab.title} â€” ` : ''}${tabUrl}`;
+      : `${state.activeTab.title.length > 0 ? `${state.activeTab.title} — ` : ''}${tabUrl}`;
   byId<HTMLButtonElement>('save-tab-button').disabled = !safeTab;
 
   const hint = byId<HTMLElement>('capture-hint');

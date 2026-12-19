@@ -1,4 +1,12 @@
-import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
@@ -59,6 +67,7 @@ function fieldValue(event: Event): string {
 
 @Component({
   selector: 'app-links-page',
+  host: { '(document:keydown.escape)': 'cancelDelete()' },
   imports: [
     RouterLink,
     LucideClock,
@@ -85,6 +94,7 @@ function fieldValue(event: Event): string {
     LucideX,
   ],
   templateUrl: './links.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LinksPage {
   protected readonly auth = inject(AuthService);

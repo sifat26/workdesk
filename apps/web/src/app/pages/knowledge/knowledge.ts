@@ -1,4 +1,12 @@
-﻿import { Component, computed, DestroyRef, HostListener, inject, signal } from '@angular/core';
+﻿import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  HostListener,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -124,6 +132,7 @@ function isAllowedPdfFile(file: File): boolean {
     LucideX,
   ],
   templateUrl: './knowledge.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class KnowledgePage {
   protected readonly auth = inject(AuthService);
@@ -425,7 +434,11 @@ export class KnowledgePage {
 
   @HostListener('document:keydown.escape')
   protected onEscapePressed(): void {
-    if (this.lightboxSrc() !== null) this.closeLightbox();
+    if (this.lightboxSrc() !== null) {
+      this.closeLightbox();
+      return;
+    }
+    if (this.confirmDeleteId() !== null) this.cancelDelete();
   }
 
   protected onPreviewContainerClick(event: MouseEvent): void {

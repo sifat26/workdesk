@@ -1,17 +1,28 @@
-import { Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiError, type DeviceResponse } from '@workdesk/api-client';
 import {
+  LucideCheck,
   LucideInfo,
   LucideLaptop,
   LucideLoaderCircle,
   LucideLogOut,
+  LucideMoon,
+  LucidePalette,
   LucidePlus,
   LucideShieldCheck,
+  LucideSun,
   LucideTrash,
 } from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
 import { DevicesService } from '../../core/devices.service';
+import {
+  ACCENT_PRESETS,
+  ThemeService,
+  type AccentName,
+  type Theme,
+} from '../../core/theme.service';
+import { ToastService } from '../../core/toast.service';
 import { VaultSessionService } from '../../core/vault-session.service';
 import { VaultBackupPanel } from '../../shared/vault-backup-panel';
 import { VaultRecoveryPanel } from '../../shared/vault-recovery-panel';
@@ -25,23 +36,31 @@ function fieldValue(event: Event): string {
   selector: 'app-settings-page',
   imports: [
     RouterLink,
+    LucideCheck,
     LucideInfo,
     LucideLaptop,
     LucideLoaderCircle,
     LucideLogOut,
+    LucideMoon,
+    LucidePalette,
     LucidePlus,
     LucideShieldCheck,
+    LucideSun,
     LucideTrash,
     VaultBackupPanel,
     VaultRecoveryPanel,
   ],
   templateUrl: './settings.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SettingsPage {
+  protected readonly themeService = inject(ThemeService);
   private readonly auth = inject(AuthService);
   private readonly devicesService = inject(DevicesService);
   private readonly vaultSession = inject(VaultSessionService);
+  private readonly toasts = inject(ToastService);
 
+  protected readonly accentPresets = ACCENT_PRESETS;
   protected readonly status = this.auth.status;
   protected readonly user = this.auth.user;
   protected readonly autolockMinutes = this.vaultSession.autolockMinutes;
@@ -62,6 +81,23 @@ export class SettingsPage {
     void this.auth.initialize().then(() => {
       if (this.auth.user() !== null) void this.loadDevices();
     });
+  }
+
+  protected setTheme(theme: Theme): void {
+    this.themeService.setTheme(theme);
+    this.toasts.show(
+      theme === 'dark' ? 'Soft Charcoal Dark Mode' : 'Warm Paper Light Mode',
+      'Theme preference saved on this device.',
+      'info',
+    );
+  }
+
+  protected setAccent(accent: AccentName): void {
+    this.themeService.setAccent(accent);
+    const preset = ACCENT_PRESETS.find((entry) => entry.id === accent);
+    if (preset !== undefined) {
+      this.toasts.show(`${preset.label} accent`, 'Applied across every WorkDesk module.', 'info');
+    }
   }
 
   protected onDeviceNameInput(event: Event): void {
@@ -93,6 +129,11 @@ export class SettingsPage {
       await this.devicesService.enroll(name);
       this.deviceName.set('');
       await this.loadDevices();
+      this.toasts.show(
+        'Device enrolled',
+        'A new refresh token was issued for this device.',
+        'success',
+      );
     } catch (error) {
       this.error.set(this.describeError(error));
     } finally {
@@ -116,6 +157,11 @@ export class SettingsPage {
       await this.devicesService.revoke(deviceId);
       this.confirmRevokeId.set(null);
       await this.loadDevices();
+      this.toasts.show(
+        'Device revoked',
+        'Its active refresh tokens are no longer valid.',
+        'warning',
+      );
     } catch (error) {
       this.error.set(this.describeError(error));
     } finally {

@@ -62,6 +62,7 @@ function isAutofillCategory(value: string): value is AutofillCategory {
 
 @Component({
   selector: 'app-autofill-page',
+  host: { '(document:keydown.escape)': 'cancelDelete()' },
   imports: [
     RouterLink,
     LucideCheck,

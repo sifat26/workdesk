@@ -1,4 +1,11 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { downloadTextFile, sanitizeFilename } from '../core/download';
@@ -9,6 +16,7 @@ import { VaultSessionService } from '../core/vault-session.service';
   selector: 'app-vault-recovery-panel',
   imports: [RouterLink],
   templateUrl: './vault-recovery-panel.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VaultRecoveryPanel {
   private readonly auth = inject(AuthService);

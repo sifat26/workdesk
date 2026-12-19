@@ -1,8 +1,14 @@
-import { Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LucideArrowRight, LucideDatabase, LucideSparkles } from '@lucide/angular';
+import {
+  LucideArrowRight,
+  LucideLock,
+  LucideLockOpen,
+  LucideShieldCheck,
+  LucideSparkles,
+} from '@lucide/angular';
 import { AuthService } from '../../core/auth.service';
-import { NAV_ITEMS, type NavItem } from '../../core/navigation';
+import { NAV_GROUP_ORDER, NAV_ITEMS } from '../../core/navigation';
 import { SyncEngineService } from '../../core/sync-engine.service';
 import { VaultItemsService } from '../../core/vault-items.service';
 import { VaultSessionService } from '../../core/vault-session.service';
@@ -10,8 +16,17 @@ import { AppNavIcon } from '../../shared/nav-icon';
 
 @Component({
   selector: 'app-overview-page',
-  imports: [RouterLink, AppNavIcon, LucideArrowRight, LucideDatabase, LucideSparkles],
+  imports: [
+    RouterLink,
+    AppNavIcon,
+    LucideArrowRight,
+    LucideLock,
+    LucideLockOpen,
+    LucideShieldCheck,
+    LucideSparkles,
+  ],
   templateUrl: './overview.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OverviewPage {
   private readonly auth = inject(AuthService);
@@ -19,7 +34,10 @@ export class OverviewPage {
   private readonly vaultItems = inject(VaultItemsService);
   private readonly syncEngine = inject(SyncEngineService);
 
-  protected readonly modules: readonly NavItem[] = NAV_ITEMS.filter((item) => item.path !== '/');
+  protected readonly moduleGroups = NAV_GROUP_ORDER.map((group) => ({
+    group,
+    items: NAV_ITEMS.filter((item) => item.path !== '/' && item.group === group),
+  }));
   protected readonly authStatus = this.auth.status;
   protected readonly user = this.auth.user;
   protected readonly vaultUnlocked = this.vaultSession.unlocked;

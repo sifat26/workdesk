@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ApiError } from '@workdesk/api-client';
 import {
@@ -33,6 +33,7 @@ function fieldValue(event: Event): string {
     LucideUser,
   ],
   templateUrl: './auth.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AuthPage {
   private readonly auth = inject(AuthService);
